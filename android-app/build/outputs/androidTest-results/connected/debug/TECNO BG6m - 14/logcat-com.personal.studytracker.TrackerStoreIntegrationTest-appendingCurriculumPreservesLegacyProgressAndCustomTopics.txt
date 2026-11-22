@@ -1,2 +1,19 @@
-11-21 14:24:16.895 26272 26285 I TestRunner: started: appendingCurriculumPreservesLegacyProgressAndCustomTopics(com.personal.studytracker.TrackerStoreIntegrationTest)
-11-21 14:24:17.030 26272 26285 I TestRunner: finished: appendingCurriculumPreservesLegacyProgressAndCustomTopics(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 13:18:48.513 24991 25048 I TestRunner: started: appendingCurriculumPreservesLegacyProgressAndCustomTopics(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 13:18:48.520 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.520 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.544 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.544 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.582 23153 23160 W System  : A resource failed to call close.
+11-22 13:18:48.582 23153 23160 W System  : A resource failed to call close.
+11-22 13:18:48.582 23153 23160 W System  : A resource failed to call close.
+11-22 13:18:48.582 23153 23160 W System  : A resource failed to call close.
+11-22 13:18:48.582 23153 23160 W System  : A resource failed to call close.
+11-22 13:18:48.582 23153 23160 W System  : A resource failed to call close.
+11-22 13:18:48.582 23153 23160 W System  : A resource failed to call close.
+11-22 13:18:48.583 23153 23160 W System  : A resource failed to call close.
+11-22 13:18:48.585 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.585 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.589 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.589 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.601   601   637 I BTAudioHalDeviceProxyAIDL: Suspend: session_type=A2DP_SOFTWARE_ENCODING_DATAPATH, cookie=0x100, state=STARTED request
+11-22 13:18:48.603 24991 25048 I TestRunner: finished: appendingCurriculumPreservesLegacyProgressAndCustomTopics(com.personal.studytracker.TrackerStoreIntegrationTest)

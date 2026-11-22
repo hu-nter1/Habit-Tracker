@@ -33,6 +33,10 @@ final class TimerAlarmScheduler {
     static final String KEY_CYCLE_REMAINING_SECONDS = "cycle_remaining_seconds";
     static final String KEY_CYCLE_BREAK_MINUTES = "cycle_break_minutes";
     static final String KEY_CYCLE_LONG_BREAK_MINUTES = "cycle_long_break_minutes";
+    static final String KEY_CYCLE_CONFIG_VERSION = "cycle_config_version";
+    static final String KEY_CYCLE_FOCUS_PLAN = "cycle_focus_plan";
+    static final String KEY_CYCLE_BREAK_PLAN = "cycle_break_plan";
+    static final String KEY_CYCLE_FOCUS_COMPLETIONS = "cycle_focus_completions";
     static final String KEY_INTENTION = "intention";
     static final String KEY_RECAP = "recap";
     static final String KEY_DISTRACTIONS = "distractions";
@@ -45,6 +49,49 @@ final class TimerAlarmScheduler {
     static final String KIND_SNOOZE = "snooze";
     private static final int TIMER_REQUEST = 5821;
     private static final int SNOOZE_REQUEST = 5822;
+
+    static boolean isValidCycleFocusMinutes(int minutes) {
+        return minutes >= 5 && minutes <= 720;
+    }
+
+    static boolean isValidCycleBreakMinutes(int minutes) {
+        return minutes >= 1 && minutes <= 720;
+    }
+
+    static int cycleRoundSeconds(int remainingFocusSeconds, int focusMinutes) {
+        if (remainingFocusSeconds <= 0 || !isValidCycleFocusMinutes(focusMinutes)) return 0;
+        return Math.min(focusMinutes * 60, remainingFocusSeconds);
+    }
+
+    static int cycleRoundCount(int totalFocusMinutes, int focusMinutes) {
+        if (totalFocusMinutes <= 0 || !isValidCycleFocusMinutes(focusMinutes)) return 0;
+        return (totalFocusMinutes + focusMinutes - 1) / focusMinutes;
+    }
+
+    static int cyclePlanSize(String encodedPlan, boolean focusPlan) {
+        if (encodedPlan == null || encodedPlan.isEmpty()) return 0;
+        String[] durations = encodedPlan.split(",", -1);
+        for (String value : durations) {
+            try {
+                int minutes = Integer.parseInt(value);
+                if (focusPlan ? minutes != 0 && !isValidCycleFocusMinutes(minutes)
+                        : !isValidCycleBreakMinutes(minutes)) return 0;
+            } catch (NumberFormatException exception) {
+                return 0;
+            }
+        }
+        return durations.length;
+    }
+
+    static int cyclePlanMinutes(String encodedPlan, int index, boolean focusPlan) {
+        int size = cyclePlanSize(encodedPlan, focusPlan);
+        if (index < 0 || index >= size) return 0;
+        try {
+            return Integer.parseInt(encodedPlan.split(",", -1)[index]);
+        } catch (NumberFormatException exception) {
+            return 0;
+        }
+    }
 
     static boolean canScheduleExact(Context context) {
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);

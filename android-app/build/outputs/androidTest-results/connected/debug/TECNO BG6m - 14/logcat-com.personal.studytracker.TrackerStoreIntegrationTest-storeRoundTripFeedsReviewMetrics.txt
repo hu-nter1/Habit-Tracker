@@ -1,2 +1,50 @@
-11-21 14:24:17.036 26272 26285 I TestRunner: started: storeRoundTripFeedsReviewMetrics(com.personal.studytracker.TrackerStoreIntegrationTest)
-11-21 14:24:17.195 26272 26285 I TestRunner: finished: storeRoundTripFeedsReviewMetrics(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 13:18:48.607 24991 25048 I TestRunner: started: storeRoundTripFeedsReviewMetrics(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 13:18:48.615 15986 15997 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3370 btif_av_stream_started_ready: btif_av_stream_started_ready: Peer xx:xx:xx:xx:3b:39 : state=3 flags=0x0(None) ready=1
+11-22 13:18:48.616 15986 15997 I bt_stack: [INFO:a2dp_encoding_aidl.cc(119)] SuspendRequest: accepted
+11-22 13:18:48.617 15986 15997 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3308 btif_av_stream_suspend: btif_av_stream_suspend
+11-22 13:18:48.618 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:2234 ProcessEvent: virtual bool BtifAvStateMachine::StateStarted::ProcessEvent(uint32_t, void *): Peer xx:xx:xx:xx:3b:39 : event=BTIF_AV_SUSPEND_STREAM_REQ_EVT(0x1e) flags=0x0(None)
+11-22 13:18:48.618 15986 16021 I bt_btif_a2dp_source: packages/modules/Bluetooth/system/btif/src/btif_a2dp_source.cc:793 btif_a2dp_source_set_tx_flush: btif_a2dp_source_set_tx_flush: enable=true state=STATE_RUNNING
+11-22 13:18:48.618 15986 16021 I bt_bta_av: packages/modules/Bluetooth/system/bta/av/bta_av_api.cc:286 BTA_AvStop: BTA_AvStop: bta_handle=0x41 suspend=true
+11-22 13:18:48.621 15986 16021 E bt_btif : packages/modules/Bluetooth/system/main/bte_logmsg.cc:105 LogMsg: bta_av_str_stopped: peer xx:xx:xx:xx:3b:39 bta_handle:0x41 audio_open_cnt:1, p_data 0xed3eed00 start:1
+11-22 13:18:48.624 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.624 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.626 15986 16021 I bluetooth: packages/modules/Bluetooth/system/bta/dm/bta_dm_pm.cc:860 bta_dm_pm_ssr: Found connected service:Audio gateway app_id:0 peer:xx:xx:xx:xx:3b:39 spec_name:sniff_capable
+11-22 13:18:48.626 15986 16021 I bluetooth: packages/modules/Bluetooth/system/bta/dm/bta_dm_pm.cc:860 bta_dm_pm_ssr: Found connected service:Advanced audio/video app_id:0 peer:xx:xx:xx:xx:3b:39 spec_name:sniff_capable
+11-22 13:18:48.626 15986 16021 I bluetooth: packages/modules/Bluetooth/system/bta/dm/bta_dm_pm.cc:860 bta_dm_pm_ssr: Found connected service:Advanced audio/video app_id:1 peer:xx:xx:xx:xx:3b:39 spec_name:sniff_capable
+11-22 13:18:48.626 15986 16021 I bt_btm_pm: packages/modules/Bluetooth/system/stack/acl/btm_pm.cc:331 BTM_SetSsrParams: No controller support for sniff subrating
+11-22 13:18:48.653 15986 16021 I l2c_utils: packages/modules/Bluetooth/system/stack/l2cap/l2c_utils.cc:2335 l2cu_set_acl_priority_unisoc: Set ACL priority: Normal Mode
+11-22 13:18:48.655 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.655 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.658 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.658 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.661 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.661 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.699 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.699 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.703 15986 16027 E bluetooth: packages/modules/Bluetooth/system/gd/hci/acl_manager/classic_impl.h:618 on_qos_setup_complete: Received on_qos_setup_complete with error code UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE
+11-22 13:18:48.704 15986 16021 I bluetooth: packages/modules/Bluetooth/system/bta/dm/bta_dm_pm.cc:860 bta_dm_pm_ssr: Found connected service:Audio gateway app_id:0 peer:xx:xx:xx:xx:3b:39 spec_name:sniff_capable
+11-22 13:18:48.705 15986 16021 I bluetooth: packages/modules/Bluetooth/system/bta/dm/bta_dm_pm.cc:860 bta_dm_pm_ssr: Found connected service:Advanced audio/video app_id:0 peer:xx:xx:xx:xx:3b:39 spec_name:sniff_capable
+11-22 13:18:48.705 15986 16021 I bluetooth: packages/modules/Bluetooth/system/bta/dm/bta_dm_pm.cc:860 bta_dm_pm_ssr: Found connected service:Advanced audio/video app_id:1 peer:xx:xx:xx:xx:3b:39 spec_name:sniff_capable
+11-22 13:18:48.705 15986 16021 I bt_btm_pm: packages/modules/Bluetooth/system/stack/acl/btm_pm.cc:331 BTM_SetSsrParams: No controller support for sniff subrating
+11-22 13:18:48.705 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:2284 ProcessEvent: virtual bool BtifAvStateMachine::StateStarted::ProcessEvent(uint32_t, void *): Peer xx:xx:xx:xx:3b:39 : event=BTA_AV_SUSPEND_EVT(0xf) status=0 initiator=1 flags=0x1(LOCAL_SUSPEND_PENDING)
+11-22 13:18:48.705 15986 16021 I bt_btif_a2dp: packages/modules/Bluetooth/system/btif/src/btif_a2dp.cc:142 btif_a2dp_on_suspended: btif_a2dp_on_suspended: ## ON A2DP SUSPENDED ## p_av_suspend=0xec4f98f8
+11-22 13:18:48.705 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3497 btif_av_get_peer_sep: Peer xx:xx:xx:xx:3b:39 SEP is Sink (1)
+11-22 13:18:48.705 15986 16021 I bt_btif_a2dp_source: packages/modules/Bluetooth/system/btif/src/btif_a2dp_source.cc:758 btif_a2dp_source_on_suspended: btif_a2dp_source_on_suspended: state=STATE_RUNNING
+11-22 13:18:48.705 15986 16021 I bt_btif_a2dp_source: packages/modules/Bluetooth/system/btif/src/btif_a2dp_source.cc:634 btif_a2dp_source_stop_audio_req: btif_a2dp_source_stop_audio_req: state=STATE_RUNNING
+11-22 13:18:48.705 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:2593 btif_report_audio_state: btif_report_audio_state: peer_address=xx:xx:xx:xx:3b:39 state=1
+11-22 13:18:48.706 15986 16055 I bt_btif_a2dp_source: packages/modules/Bluetooth/system/btif/src/btif_a2dp_source.cc:845 btif_a2dp_source_audio_tx_stop_event: btif_a2dp_source_audio_tx_stop_event: streaming true state=STATE_RUNNING
+11-22 13:18:48.708 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.708 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.710 15986 16031 I BluetoothA2dpServiceJni: bta2dp_audio_state_callback
+11-22 13:18:48.711  1055  1253 D InputReader: dispatchTouches action DOWN now(ns): 315954085661319
+11-22 13:18:48.711  1055  1253 D InputReader: notifyMotion call dispatcher
+11-22 13:18:48.715 15986 16031 D A2dpNativeInterface: onAudioStateChanged: A2dpStackEvent {type:EVENT_TYPE_AUDIO_STATE_CHANGED, device:XX:XX:XX:XX:3B:39, value1:STOPPED}
+11-22 13:18:48.717 15986 16055 W bt_stack: [WARNING:client_interface_aidl.cc(471)] ReadAudioData: 20992/28672 no data 10 ms
+11-22 13:18:48.718 15986 16052 D A2dpStateMachine: handleMessage: E msg.what=101
+11-22 13:18:48.719 15986 16052 D A2dpStateMachine: processMsg: Connected
+11-22 13:18:48.722 15986 16052 D A2dpStateMachine: Connected process message(XX:XX:XX:XX:3B:39): STACK_EVENT
+11-22 13:18:48.722 15986 16052 D A2dpStateMachine: Connected: stack event: A2dpStackEvent {type:EVENT_TYPE_AUDIO_STATE_CHANGED, device:XX:XX:XX:XX:3B:39, value1:STOPPED}
+11-22 13:18:48.723 15986 16052 I A2dpStateMachine: Connected: stopped playing: XX:XX:XX:XX:3B:39
+11-22 13:18:48.723 15986 16055 I bt_stack: [INFO:a2dp_encoding_aidl.cc(524)] ack_stream_suspended: result=SUCCESS_FINISHED
+11-22 13:18:48.723 15986 16052 D A2dpStateMachine: A2DP Playing state : device: XX:XX:XX:XX:3B:39 State:PLAYING->NOT_PLAYING
+11-22 13:18:48.731 24991 25048 I TestRunner: finished: storeRoundTripFeedsReviewMetrics(com.personal.studytracker.TrackerStoreIntegrationTest)

@@ -109,8 +109,20 @@ final class TrackerStore {
         long loggedAtMillis;
     }
 
+    static final class JobApplication {
+        String id;
+        String company, role, date, status, notes;
+    }
+
+    static final class Achievement {
+        String id;
+        String sourceKey, text, date;
+        boolean postedToLinkedIn;
+    }
+
     static final class Review {
         String blocker = "", change = "", notes = "";
+        String studyComparison = "";
     }
 
     static final class Topic {
@@ -130,11 +142,17 @@ final class TrackerStore {
         final String id;
         String text;
         boolean done;
+        boolean milestone;
 
         TopicItem(String id, String text, boolean done) {
+            this(id, text, done, false);
+        }
+
+        TopicItem(String id, String text, boolean done, boolean milestone) {
             this.id = id;
             this.text = text;
             this.done = done;
+            this.milestone = milestone;
         }
     }
 
@@ -145,8 +163,12 @@ final class TrackerStore {
     private final List<TargetEntry> targets = new ArrayList<>();
     private final List<Session> sessions = new ArrayList<>();
     private final List<ReadingLog> readingLogs = new ArrayList<>();
+    private final List<JobApplication> jobApplications = new ArrayList<>();
+    private final List<Achievement> achievements = new ArrayList<>();
     private final Map<String, Review> reviews = new LinkedHashMap<>();
     private final Map<String, String> studyComparisons = new LinkedHashMap<>();
+    private final Map<String, String> studyComparisonReasons = new LinkedHashMap<>();
+    private final Map<String, String> dailyEvents = new LinkedHashMap<>();
     private final List<Topic> topics = new ArrayList<>();
     private boolean topicsSectionFound;
     private int topicsCurriculumVersion;
@@ -251,9 +273,23 @@ final class TrackerStore {
     List<PlanItem> getPlans() { return Collections.unmodifiableList(plans); }
     List<Session> getSessions() { return Collections.unmodifiableList(sessions); }
     List<ReadingLog> getReadingLogs() { return Collections.unmodifiableList(readingLogs); }
+    List<JobApplication> getJobApplications() {
+        return Collections.unmodifiableList(jobApplications);
+    }
+    List<Achievement> getAchievements() {
+        return Collections.unmodifiableList(achievements);
+    }
     List<Topic> getTopics() { return Collections.unmodifiableList(topics); }
     Map<String, String> getStudyComparisons() {
         return Collections.unmodifiableMap(studyComparisons);
+    }
+
+    Map<String, String> getStudyComparisonReasons() {
+        return Collections.unmodifiableMap(studyComparisonReasons);
+    }
+
+    Map<String, String> getDailyEvents() {
+        return Collections.unmodifiableMap(dailyEvents);
     }
     boolean isCurriculumMigrationPending() { return curriculumMigrationPending; }
 
@@ -285,7 +321,32 @@ final class TrackerStore {
         return review == null ? new Review() : review;
     }
 
+    void setWeeklyStudyComparison(String weekStart, String comparison) throws IOException {
+        LocalDate week;
+        try {
+            week = LocalDate.parse(weekStart);
+        } catch (DateTimeParseException exception) {
+            throw new IOException("Choose a valid week for the study comparison.", exception);
+        }
+        if (week.getDayOfWeek().getValue() != 1 || week.isAfter(LocalDate.now())) {
+            throw new IOException("Choose a current or previous week for the comparison.");
+        }
+        if (comparison == null || (!STUDY_MORE.equals(comparison)
+                && !STUDY_SAME.equals(comparison) && !STUDY_LESS.equals(comparison)
+                && !STUDY_NONE.equals(comparison))) {
+            throw new IOException("Choose More, About the same, Less, or No study.");
+        }
+        Review review = reviews.computeIfAbsent(weekStart, key -> new Review());
+        review.studyComparison = comparison;
+        save();
+    }
+
     void setStudyComparison(String day, String comparison) throws IOException {
+        setStudyComparison(day, comparison,
+                studyComparisonReasons.getOrDefault(day, ""));
+    }
+
+    void setStudyComparison(String day, String comparison, String reason) throws IOException {
         LocalDate date;
         try {
             date = LocalDate.parse(day);
@@ -297,12 +358,50 @@ final class TrackerStore {
         }
         if (comparison == null || comparison.isEmpty()) {
             studyComparisons.remove(day);
+            studyComparisonReasons.remove(day);
         } else if (STUDY_MORE.equals(comparison) || STUDY_SAME.equals(comparison)
                 || STUDY_LESS.equals(comparison) || STUDY_NONE.equals(comparison)) {
             studyComparisons.put(day, comparison);
+            if (reason == null || reason.trim().isEmpty()) {
+                studyComparisonReasons.remove(day);
+            } else {
+                studyComparisonReasons.put(day, reason.trim());
+            }
         } else {
             throw new IOException("Choose More, About the same, Less, or No study.");
         }
+        save();
+    }
+
+    void saveDailyLog(String day, String comparison, String reason, String events)
+            throws IOException {
+        LocalDate date;
+        try {
+            date = LocalDate.parse(day);
+        } catch (DateTimeParseException | NullPointerException exception) {
+            throw new IOException("Choose a valid date for the daily log.", exception);
+        }
+        if (date.isAfter(LocalDate.now())) {
+            throw new IOException("You can log today or an earlier day.");
+        }
+        if (comparison == null || comparison.isEmpty()) {
+            studyComparisons.remove(day);
+            studyComparisonReasons.remove(day);
+        } else {
+            if (!STUDY_MORE.equals(comparison) && !STUDY_SAME.equals(comparison)
+                    && !STUDY_LESS.equals(comparison) && !STUDY_NONE.equals(comparison)) {
+                throw new IOException("Choose a valid study comparison.");
+            }
+            studyComparisons.put(day, comparison);
+            if (reason == null || reason.trim().isEmpty()) {
+                studyComparisonReasons.remove(day);
+            } else {
+                studyComparisonReasons.put(day, reason.trim());
+            }
+        }
+        String eventNote = events == null ? "" : events.trim();
+        if (eventNote.isEmpty()) dailyEvents.remove(day);
+        else dailyEvents.put(day, eventNote);
         save();
     }
 
@@ -578,6 +677,13 @@ final class TrackerStore {
     void addReadingLog(String day, String topicId, int durationMinutes,
                        int pagesRead, String notes)
             throws IOException {
+        Topic topic = topicId == null || topicId.isEmpty() ? null : findTopic(topicId);
+        addReadingLogForTarget(day, topic == null ? "Reading" : topic.name,
+                durationMinutes, pagesRead, notes);
+    }
+
+    void addReadingLogForTarget(String day, String target, int durationMinutes,
+                                int pagesRead, String notes) throws IOException {
         LocalDate date;
         try {
             date = LocalDate.parse(day);
@@ -591,12 +697,14 @@ final class TrackerStore {
             throw new IOException("Reading time must be between 1 and 720 minutes.");
         }
         validatePagesRead(pagesRead);
-        Topic topic = findTopic(topicId);
+        String targetName = target == null ? "" : target.trim();
+        if (targetName.isEmpty()) throw new IOException("Enter a reading target.");
+        Topic topic = findTopicByName(targetName);
         ReadingLog reading = new ReadingLog();
         reading.id = UUID.randomUUID().toString();
         reading.date = date.toString();
-        reading.topicId = topic.id;
-        reading.topic = topic.name;
+        reading.topicId = topic == null ? "" : topic.id;
+        reading.topic = targetName;
         reading.durationMinutes = durationMinutes;
         reading.pagesRead = pagesRead;
         reading.notes = notes == null ? "" : notes.trim();
@@ -607,6 +715,13 @@ final class TrackerStore {
 
     void updateReadingLog(String id, String day, String topicId,
                           int durationMinutes, int pagesRead, String notes) throws IOException {
+        Topic topic = findTopic(topicId);
+        updateReadingLogForTarget(id, day, topic.name, durationMinutes, pagesRead, notes);
+    }
+
+    void updateReadingLogForTarget(String id, String day, String target,
+                                   int durationMinutes, int pagesRead, String notes)
+            throws IOException {
         LocalDate date;
         try {
             date = LocalDate.parse(day);
@@ -620,15 +735,24 @@ final class TrackerStore {
             throw new IOException("Reading time must be between 1 and 720 minutes.");
         }
         validatePagesRead(pagesRead);
-        Topic topic = findTopic(topicId);
+        String targetName = target == null ? "" : target.trim();
+        if (targetName.isEmpty()) throw new IOException("Enter a reading target.");
+        Topic topic = findTopicByName(targetName);
         ReadingLog reading = findReadingLog(id);
         reading.date = date.toString();
-        reading.topicId = topic.id;
-        reading.topic = topic.name;
+        reading.topicId = topic == null ? "" : topic.id;
+        reading.topic = targetName;
         reading.durationMinutes = durationMinutes;
         reading.pagesRead = pagesRead;
         reading.notes = notes == null ? "" : notes.trim();
         save();
+    }
+
+    private Topic findTopicByName(String name) {
+        for (Topic topic : topics) {
+            if (topic.name.equalsIgnoreCase(name)) return topic;
+        }
+        return null;
     }
 
     private static void validatePagesRead(int pagesRead) throws IOException {
@@ -644,11 +768,48 @@ final class TrackerStore {
 
     void saveReview(String weekStart, String blocker, String change, String notes)
             throws IOException {
-        Review review = new Review();
+        Review review = reviews.get(weekStart);
+        if (review == null) review = new Review();
         review.blocker = blocker;
         review.change = change;
         review.notes = notes;
         reviews.put(weekStart, review);
+        save();
+    }
+
+    void addJobApplication(String company, String role, String date,
+                           String status, String notes) throws IOException {
+        validateJobApplication(company, role, date, status);
+        JobApplication application = new JobApplication();
+        application.id = UUID.randomUUID().toString();
+        application.company = company.trim();
+        application.role = role.trim();
+        application.date = date;
+        application.status = status;
+        application.notes = notes == null ? "" : notes.trim();
+        jobApplications.add(application);
+        save();
+    }
+
+    void updateJobApplication(String id, String company, String role, String date,
+                              String status, String notes) throws IOException {
+        validateJobApplication(company, role, date, status);
+        JobApplication application = findJobApplication(id);
+        application.company = company.trim();
+        application.role = role.trim();
+        application.date = date;
+        application.status = status;
+        application.notes = notes == null ? "" : notes.trim();
+        save();
+    }
+
+    void deleteJobApplication(String id) throws IOException {
+        jobApplications.remove(findJobApplication(id));
+        save();
+    }
+
+    void setAchievementPosted(String id, boolean posted) throws IOException {
+        findAchievement(id).postedToLinkedIn = posted;
         save();
     }
 
@@ -672,8 +833,13 @@ final class TrackerStore {
     }
 
     void addTopicItem(String topicId, String text) throws IOException {
+        addTopicItem(topicId, text, false);
+    }
+
+    void addTopicItem(String topicId, String text, boolean milestone) throws IOException {
         requireText(text, "Sub-item");
-        findTopic(topicId).items.add(new TopicItem(UUID.randomUUID().toString(), text.trim(), false));
+        findTopic(topicId).items.add(new TopicItem(
+                UUID.randomUUID().toString(), text.trim(), false, milestone));
         save();
     }
 
@@ -684,7 +850,40 @@ final class TrackerStore {
     }
 
     void setTopicItemDone(String topicId, String itemId, boolean done) throws IOException {
-        findTopicItem(topicId, itemId).done = done;
+        Topic topic = findTopic(topicId);
+        TopicItem item = findTopicItem(topicId, itemId);
+        item.done = done;
+        if (done) {
+            if (item.milestone) {
+                recordAchievement("milestone:" + topic.id + ":" + item.id,
+                        "Milestone: " + item.text);
+            }
+            if (!topic.items.isEmpty()) {
+                boolean complete = true;
+                for (TopicItem topicItem : topic.items) {
+                    if (!topicItem.done) {
+                        complete = false;
+                        break;
+                    }
+                }
+                if (complete) {
+                    recordAchievement("topic:" + topic.id,
+                            "Completed topic: " + topic.name);
+                }
+            }
+        }
+        save();
+    }
+
+    void setTopicItemMilestone(String topicId, String itemId, boolean milestone)
+            throws IOException {
+        Topic topic = findTopic(topicId);
+        TopicItem item = findTopicItem(topicId, itemId);
+        item.milestone = milestone;
+        if (milestone && item.done) {
+            recordAchievement("milestone:" + topic.id + ":" + item.id,
+                    "Milestone: " + item.text);
+        }
         save();
     }
 
@@ -708,6 +907,52 @@ final class TrackerStore {
     private Topic findTopic(String id) throws IOException {
         for (Topic topic : topics) if (topic.id.equals(id)) return topic;
         throw new IOException("That topic no longer exists.");
+    }
+
+    private JobApplication findJobApplication(String id) throws IOException {
+        for (JobApplication application : jobApplications) {
+            if (application.id.equals(id)) return application;
+        }
+        throw new IOException("That job application no longer exists.");
+    }
+
+    private Achievement findAchievement(String id) throws IOException {
+        for (Achievement achievement : achievements) {
+            if (achievement.id.equals(id)) return achievement;
+        }
+        throw new IOException("That achievement no longer exists.");
+    }
+
+    private static void validateJobApplication(String company, String role, String date,
+                                               String status) throws IOException {
+        requireText(company, "Company name");
+        requireText(role, "Role title");
+        LocalDate appliedDate;
+        try {
+            appliedDate = LocalDate.parse(date);
+        } catch (DateTimeParseException | NullPointerException exception) {
+            throw new IOException("Choose a valid application date.", exception);
+        }
+        if (appliedDate.isAfter(LocalDate.now())) {
+            throw new IOException("Application date cannot be in the future.");
+        }
+        if (!"Applied".equals(status) && !"Interview".equals(status)
+                && !"Rejected".equals(status) && !"Offer".equals(status)
+                && !"No response".equals(status)) {
+            throw new IOException("Choose a valid job application status.");
+        }
+    }
+
+    private void recordAchievement(String sourceKey, String text) {
+        for (Achievement achievement : achievements) {
+            if (sourceKey.equals(achievement.sourceKey)) return;
+        }
+        Achievement achievement = new Achievement();
+        achievement.id = UUID.randomUUID().toString();
+        achievement.sourceKey = sourceKey;
+        achievement.text = text;
+        achievement.date = LocalDate.now().toString();
+        achievements.add(achievement);
     }
 
     private TopicItem findTopicItem(String topicId, String itemId) throws IOException {
@@ -873,7 +1118,9 @@ final class TrackerStore {
                     if ("habits".equals(tag) || "daily_checks".equals(tag)
                             || "plans".equals(tag) || "target_entries".equals(tag) || "sessions".equals(tag)
                             || "reading_logs".equals(tag) || "reviews".equals(tag)
-                            || "topics".equals(tag) || "study_comparisons".equals(tag)) {
+                            || "topics".equals(tag) || "study_comparisons".equals(tag)
+                            || "job_applications".equals(tag) || "achievements".equals(tag)
+                            || "daily_events".equals(tag)) {
                         section = tag;
                         if ("topics".equals(tag)) {
                             topicsSectionFound = true;
@@ -898,7 +1145,34 @@ final class TrackerStore {
                         }
                         topics.get(topics.size() - 1).items.add(new TopicItem(
                                 attr(parser, "id"), attr(parser, "text"),
-                                Boolean.parseBoolean(attr(parser, "done"))));
+                                Boolean.parseBoolean(attr(parser, "done")),
+                                Boolean.parseBoolean(attr(parser, "milestone"))));
+                    } else if ("application".equals(tag)
+                            && "job_applications".equals(section)) {
+                        JobApplication application = new JobApplication();
+                        application.id = attr(parser, "id");
+                        application.company = attr(parser, "company");
+                        application.role = attr(parser, "role");
+                        application.date = attr(parser, "date");
+                        application.status = attr(parser, "status");
+                        application.notes = attr(parser, "notes");
+                        validateJobApplication(application.company, application.role,
+                                application.date, application.status);
+                        jobApplications.add(application);
+                    } else if ("achievement".equals(tag) && "achievements".equals(section)) {
+                        Achievement achievement = new Achievement();
+                        achievement.id = attr(parser, "id");
+                        achievement.sourceKey = attr(parser, "source_key");
+                        achievement.text = attr(parser, "text");
+                        achievement.date = attr(parser, "date");
+                        achievement.postedToLinkedIn = Boolean.parseBoolean(
+                                attr(parser, "posted_to_linkedin"));
+                        if (achievement.id.isEmpty() || achievement.sourceKey.isEmpty()
+                                || achievement.text.isEmpty()) {
+                            throw new IOException("Achievement in tracker XML is invalid.");
+                        }
+                        LocalDate.parse(achievement.date);
+                        achievements.add(achievement);
                     } else if ("habit".equals(tag) && "habits".equals(section)) {
                         habits.add(new Habit(attr(parser, "id"), attr(parser, "name"),
                                 Boolean.parseBoolean(attr(parser, "core")),
@@ -972,6 +1246,14 @@ final class TrackerStore {
                         review.blocker = attr(parser, "blocker");
                         review.change = attr(parser, "change");
                         review.notes = attr(parser, "notes");
+                        review.studyComparison = attr(parser, "study_comparison");
+                        if (!review.studyComparison.isEmpty()
+                                && !STUDY_MORE.equals(review.studyComparison)
+                                && !STUDY_SAME.equals(review.studyComparison)
+                                && !STUDY_LESS.equals(review.studyComparison)
+                                && !STUDY_NONE.equals(review.studyComparison)) {
+                            throw new IOException("Weekly study comparison in tracker XML is invalid.");
+                        }
                         reviews.put(currentReviewWeek, review);
                     } else if ("comparison".equals(tag)
                             && "study_comparisons".equals(section)) {
@@ -982,6 +1264,12 @@ final class TrackerStore {
                             throw new IOException("Study comparison in tracker XML is invalid.");
                         }
                         studyComparisons.put(date, value);
+                        String reason = attr(parser, "reason");
+                        if (!reason.isEmpty()) studyComparisonReasons.put(date, reason);
+                    } else if ("event".equals(tag) && "daily_events".equals(section)) {
+                        String date = attr(parser, "date");
+                        String note = attr(parser, "notes");
+                        if (!note.isEmpty()) dailyEvents.put(date, note);
                     }
                 } else if (event == XmlPullParser.END_TAG) {
                     String tag = parser.getName();
@@ -992,7 +1280,11 @@ final class TrackerStore {
                     if ("habits".equals(tag) || "daily_checks".equals(tag)
                             || "plans".equals(tag) || "target_entries".equals(tag) || "sessions".equals(tag)
                             || "reading_logs".equals(tag) || "reviews".equals(tag)
-                            || "topics".equals(tag) || "study_comparisons".equals(tag)) section = "";
+                            || "topics".equals(tag) || "study_comparisons".equals(tag)
+                            || "job_applications".equals(tag) || "achievements".equals(tag)
+                            || "daily_events".equals(tag)) {
+                        section = "";
+                    }
                 }
             }
         } catch (Exception exception) {
@@ -1131,6 +1423,7 @@ final class TrackerStore {
                 xml.attribute(null, "blocker", review.blocker);
                 xml.attribute(null, "change", review.change);
                 xml.attribute(null, "notes", review.notes);
+                xml.attribute(null, "study_comparison", review.studyComparison);
                 xml.endTag(null, "review");
             }
             xml.endTag(null, "reviews");
@@ -1142,9 +1435,50 @@ final class TrackerStore {
                 xml.startTag(null, "comparison");
                 xml.attribute(null, "date", date);
                 xml.attribute(null, "value", studyComparisons.get(date));
+                String reason = studyComparisonReasons.get(date);
+                if (reason != null && !reason.isEmpty()) {
+                    xml.attribute(null, "reason", reason);
+                }
                 xml.endTag(null, "comparison");
             }
             xml.endTag(null, "study_comparisons");
+
+            xml.startTag(null, "daily_events");
+            List<String> eventDates = new ArrayList<>(dailyEvents.keySet());
+            Collections.sort(eventDates);
+            for (String date : eventDates) {
+                xml.startTag(null, "event");
+                xml.attribute(null, "date", date);
+                xml.attribute(null, "notes", dailyEvents.get(date));
+                xml.endTag(null, "event");
+            }
+            xml.endTag(null, "daily_events");
+
+            xml.startTag(null, "job_applications");
+            for (JobApplication application : jobApplications) {
+                xml.startTag(null, "application");
+                xml.attribute(null, "id", application.id);
+                xml.attribute(null, "company", application.company);
+                xml.attribute(null, "role", application.role);
+                xml.attribute(null, "date", application.date);
+                xml.attribute(null, "status", application.status);
+                xml.attribute(null, "notes", application.notes);
+                xml.endTag(null, "application");
+            }
+            xml.endTag(null, "job_applications");
+
+            xml.startTag(null, "achievements");
+            for (Achievement achievement : achievements) {
+                xml.startTag(null, "achievement");
+                xml.attribute(null, "id", achievement.id);
+                xml.attribute(null, "source_key", achievement.sourceKey);
+                xml.attribute(null, "text", achievement.text);
+                xml.attribute(null, "date", achievement.date);
+                xml.attribute(null, "posted_to_linkedin",
+                        Boolean.toString(achievement.postedToLinkedIn));
+                xml.endTag(null, "achievement");
+            }
+            xml.endTag(null, "achievements");
 
             xml.startTag(null, "topics");
             xml.attribute(null, "curriculum_version",
@@ -1159,6 +1493,7 @@ final class TrackerStore {
                     xml.attribute(null, "id", item.id);
                     xml.attribute(null, "text", item.text);
                     xml.attribute(null, "done", Boolean.toString(item.done));
+                    xml.attribute(null, "milestone", Boolean.toString(item.milestone));
                     xml.endTag(null, "item");
                 }
                 xml.endTag(null, "topic");

@@ -28,15 +28,20 @@ apks_to_install {
 }
 
 INFO: No installables found in test fixture. Nothing to install.
-INFO: Installing [/home/king/Desktop/Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk] on device 192.168.40.235:41063.
-INFO: Installing [/home/king/Desktop/Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk] on device 192.168.40.235:41063.
+INFO: Installing [/home/king/Desktop/Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk] on device 192.168.40.235:37065.
+INFO: Installing [/home/king/Desktop/Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk] on device 192.168.40.235:37065.
 INFO: Start logcat streaming.
 INFO: Running Android Instrumentation driver.
 INFO: Copying files from device to host: /sdcard/Android/media/com.personal.studytracker/additional_test_output to /home/king/Desktop/Tracker/android-app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/TECNO BG6m - 14
 INFO: Stop logcat streaming.
-INFO: Uninstalling com.personal.studytracker for device 192.168.40.235:41063.
-INFO: Uninstalling com.personal.studytracker.test for device 192.168.40.235:41063.
+INFO: Uninstalling com.personal.studytracker for device 192.168.40.235:37065.
+INFO: Uninstalling com.personal.studytracker.test for device 192.168.40.235:37065.
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.jobApplicationsAndAchievementsPersistWithoutDuplicates: PASSED
 INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.appendingCurriculumPreservesLegacyProgressAndCustomTopics: PASSED
 INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.storeRoundTripFeedsReviewMetrics: PASSED
 INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.invalidPlansAndFutureCompletionAreRejected: PASSED
 INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.curriculumDefinitionsHaveUniqueNamesAndSteps: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.cycleDurationsValidateAndFitTotalFocusTime: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.curriculumTopicsUnlockFromCurrentChecklistProgress: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.weeklyComparisonDoesNotOverwriteDailyComparisonsOrNotes: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.invalidJobApplicationsAreRejectedWithoutSaving: PASSED

@@ -1,7 +1,7 @@
 EXECUTING: /data/Android/Sdk/build-tools/34.0.0/aapt dump badging /home/king/Desktop/Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk
-CURRENT_WORKING_DIRECTORY: /home/king/Desktop/Tracker
-START_TIME: 2026-11-21 14:24:19.595
-START_TIME-NANOS: 2026-11-21 14:24:19.595595153
+CURRENT_WORKING_DIRECTORY: /home/king/Desktop/Tracker/android-app
+START_TIME: 2026-11-22 13:18:51.972
+START_TIME-NANOS: 2026-11-22 13:18:51.972221238
 ENVIRONMENT:
 
 *****************************************
@@ -23,7 +23,7 @@ supports-any-density: 'true'
 locales: '--_--'
 densities: '160'
 ===================
-END_TIME: 2026-11-21 14:24:19.607
-END_TIME-NANOS: 2026-11-21 14:24:19.607523634
-DURATION: 11ms
+END_TIME: 2026-11-22 13:18:51.982
+END_TIME-NANOS: 2026-11-22 13:18:51.982796432
+DURATION: 10ms
 EXIT CODE: 0

@@ -12,26 +12,43 @@
         android:layout_height="wrap_content"
         android:background="@color/primary"
         android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="6dp">
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textColor="@color/surface"
-            android:textSize="17sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.02"
-            android:textStyle="bold" />
+        android:paddingStart="16dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/app_name"
+                android:textColor="@color/surface"
+                android:textSize="17sp"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.02"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/settings_button"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Settings"
+                android:padding="8dp"
+                android:src="@drawable/ic_action_settings"
+                android:tint="@color/surface" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -44,31 +61,16 @@
                 android:gravity="center_vertical"
                 android:maxLines="1"
                 android:textColor="#E7F1EB"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/header_location"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:drawableStart="@drawable/ic_location"
-                android:drawablePadding="4dp"
-                android:ellipsize="end"
-                android:gravity="center_vertical"
-                android:maxLines="1"
-                android:paddingStart="6dp"
-                android:paddingEnd="6dp"
-                android:textColor="#D0E2D6"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="56dp"
         android:background="@color/surface"
-        android:elevation="2dp"
+        android:elevation="0dp"
         app:tabMode="fixed"
         app:tabGravity="fill"
         app:tabInlineLabel="false"
@@ -80,7 +82,7 @@
         app:tabTextColor="@color/text_secondary"
         app:tabSelectedTextColor="@color/primary"
         app:tabIndicatorColor="@color/secondary"
-        app:tabIndicatorHeight="3dp"
+        app:tabIndicatorHeight="0dp"
         app:tabRippleColor="@color/outline"
         app:tabTextAppearance="@style/TextAppearance.StudyTracker.Tab" />
 
@@ -96,7 +98,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="16dp"
-            android:paddingTop="8dp"
+            android:paddingTop="16dp"
             android:paddingEnd="16dp"
             android:paddingBottom="12dp" />
     </ScrollView>

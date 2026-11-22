@@ -1,12 +1,17 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.personal.studytracker.TrackerStoreIntegrationTest" tests="4" failures="0" errors="0" skipped="0" time="2.193" timestamp="2026-11-21T11:24:20" hostname="localhost">
+<testsuite name="com.personal.studytracker.TrackerStoreIntegrationTest" tests="9" failures="0" errors="0" skipped="0" time="3.027" timestamp="2026-11-22T10:18:52" hostname="localhost">
   <properties>
     <property name="device" value="TECNO BG6m - 14" />
     <property name="flavor" value="" />
     <property name="project" value=":" />
   </properties>
-  <testcase name="appendingCurriculumPreservesLegacyProgressAndCustomTopics" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.116" />
-  <testcase name="storeRoundTripFeedsReviewMetrics" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.004" />
-  <testcase name="invalidPlansAndFutureCompletionAreRejected" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.005" />
-  <testcase name="curriculumDefinitionsHaveUniqueNamesAndSteps" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.007" />
+  <testcase name="jobApplicationsAndAchievementsPersistWithoutDuplicates" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.431" />
+  <testcase name="appendingCurriculumPreservesLegacyProgressAndCustomTopics" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.021" />
+  <testcase name="storeRoundTripFeedsReviewMetrics" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.083" />
+  <testcase name="invalidPlansAndFutureCompletionAreRejected" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.048" />
+  <testcase name="curriculumDefinitionsHaveUniqueNamesAndSteps" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.008" />
+  <testcase name="cycleDurationsValidateAndFitTotalFocusTime" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.013" />
+  <testcase name="curriculumTopicsUnlockFromCurrentChecklistProgress" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.206" />
+  <testcase name="weeklyComparisonDoesNotOverwriteDailyComparisonsOrNotes" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.058" />
+  <testcase name="invalidJobApplicationsAreRejectedWithoutSaving" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.083" />
 </testsuite>

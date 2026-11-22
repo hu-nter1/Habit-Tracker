@@ -1,0 +1,2 @@
+11-22 13:18:48.770 24991 25048 I TestRunner: started: cycleDurationsValidateAndFitTotalFocusTime(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 13:18:48.775 24991 25048 I TestRunner: finished: cycleDurationsValidateAndFitTotalFocusTime(com.personal.studytracker.TrackerStoreIntegrationTest)

@@ -154,5 +154,65 @@ final class TrackerMetrics {
         return progress;
     }
 
+    static boolean isTopicUnlocked(TrackerStore store, TrackerStore.Topic topic) {
+        List<Curriculum.Definition> curriculum = Curriculum.all();
+        int topicIndex = -1;
+        for (int i = 0; i < curriculum.size(); i++) {
+            if (curriculum.get(i).name.equals(topic.name)) {
+                topicIndex = i;
+                break;
+            }
+        }
+        if (topicIndex <= 0) return true;
+
+        String prerequisiteName = curriculum.get(topicIndex - 1).name;
+        TrackerStore.Topic prerequisite = null;
+        for (TrackerStore.Topic candidate : store.getTopics()) {
+            if (prerequisiteName.equals(candidate.name)) {
+                prerequisite = candidate;
+                break;
+            }
+        }
+        if (prerequisite == null) return true;
+        if (prerequisite.items.isEmpty()) return false;
+        for (TrackerStore.TopicItem item : prerequisite.items) {
+            if (!item.done) return false;
+        }
+        return true;
+    }
+
+    static String prerequisiteTopicName(TrackerStore.Topic topic) {
+        List<Curriculum.Definition> curriculum = Curriculum.all();
+        for (int i = 1; i < curriculum.size(); i++) {
+            if (curriculum.get(i).name.equals(topic.name)) {
+                return curriculum.get(i - 1).name;
+            }
+        }
+        return "";
+    }
+
+    static TrackerStore.Topic currentActiveTopic(TrackerStore store) {
+        for (Curriculum.Definition definition : Curriculum.all()) {
+            TrackerStore.Topic topic = null;
+            for (TrackerStore.Topic candidate : store.getTopics()) {
+                if (definition.name.equals(candidate.name)) {
+                    topic = candidate;
+                    break;
+                }
+            }
+            if (topic == null || !isTopicUnlocked(store, topic)) continue;
+            if (topic.items.isEmpty()) return topic;
+            boolean complete = true;
+            for (TrackerStore.TopicItem item : topic.items) {
+                if (!item.done) {
+                    complete = false;
+                    break;
+                }
+            }
+            if (!complete) return topic;
+        }
+        return null;
+    }
+
     private TrackerMetrics() {}
 }

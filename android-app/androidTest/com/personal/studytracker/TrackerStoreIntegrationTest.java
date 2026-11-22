@@ -36,15 +36,17 @@ public final class TrackerStoreIntegrationTest {
 
     @After public void removeTemporaryStoreDirectory() throws IOException {
         if (directory == null || !directory.exists()) return;
-        File[] files = directory.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                if (!file.isFile() || !file.delete()) {
-                    throw new IOException("Could not remove test file " + file);
-                }
-            }
-        }
+        deleteTestFiles(directory);
         if (!directory.delete()) throw new IOException("Could not remove test directory");
+    }
+
+    private static void deleteTestFiles(File parent) throws IOException {
+        File[] files = parent.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            if (file.isDirectory()) deleteTestFiles(file);
+            if (!file.delete()) throw new IOException("Could not remove test file " + file);
+        }
     }
 
     @Test public void curriculumDefinitionsHaveUniqueNamesAndSteps() {
@@ -65,6 +67,161 @@ public final class TrackerStoreIntegrationTest {
         }
         assertEquals(13, names.size());
         assertEquals(143, stepCount);
+    }
+
+    @Test public void curriculumTopicsUnlockFromCurrentChecklistProgress() throws IOException {
+        TrackerStore store = new TrackerStore(directory);
+        TrackerStore.Topic linux = store.getTopics().get(0);
+        TrackerStore.Topic networking = store.getTopics().get(1);
+        TrackerStore.Topic scripting = store.getTopics().get(2);
+
+        assertTrue(TrackerMetrics.isTopicUnlocked(store, linux));
+        assertFalse(TrackerMetrics.isTopicUnlocked(store, networking));
+        assertFalse(TrackerMetrics.isTopicUnlocked(store, scripting));
+        assertEquals(linux, TrackerMetrics.currentActiveTopic(store));
+
+        for (TrackerStore.TopicItem item : linux.items) {
+            store.setTopicItemDone(linux.id, item.id, true);
+        }
+        assertTrue(TrackerMetrics.isTopicUnlocked(store, networking));
+        assertFalse(TrackerMetrics.isTopicUnlocked(store, scripting));
+        assertEquals(networking, TrackerMetrics.currentActiveTopic(store));
+
+        for (TrackerStore.TopicItem item : networking.items) {
+            store.setTopicItemDone(networking.id, item.id, true);
+        }
+        assertTrue(TrackerMetrics.isTopicUnlocked(store, scripting));
+        assertEquals(scripting, TrackerMetrics.currentActiveTopic(store));
+
+        store.setTopicItemDone(linux.id, linux.items.get(0).id, false);
+        assertFalse(TrackerMetrics.isTopicUnlocked(store, networking));
+    }
+
+    @Test public void cycleDurationsValidateAndFitTotalFocusTime() {
+        assertFalse(TimerAlarmScheduler.isValidCycleFocusMinutes(4));
+        assertTrue(TimerAlarmScheduler.isValidCycleFocusMinutes(5));
+        assertTrue(TimerAlarmScheduler.isValidCycleBreakMinutes(1));
+        assertFalse(TimerAlarmScheduler.isValidCycleBreakMinutes(0));
+        assertEquals(5, TimerAlarmScheduler.cycleRoundCount(120, 25));
+        assertEquals(25 * 60, TimerAlarmScheduler.cycleRoundSeconds(120 * 60, 25));
+        assertEquals(20 * 60, TimerAlarmScheduler.cycleRoundSeconds(20 * 60, 25));
+        assertEquals(0, TimerAlarmScheduler.cycleRoundSeconds(0, 25));
+        assertEquals(4, TimerAlarmScheduler.cyclePlanSize("25,25,25,25", true));
+        assertEquals(5, TimerAlarmScheduler.cyclePlanMinutes("25,50,90", 0, true));
+        assertEquals(50, TimerAlarmScheduler.cyclePlanMinutes("25,50,90", 1, true));
+        assertEquals(1, TimerAlarmScheduler.cyclePlanSize("0", true));
+        assertEquals(0, TimerAlarmScheduler.cyclePlanSize("5,ten,5", false));
+    }
+
+    @Test public void weeklyComparisonDoesNotOverwriteDailyComparisonsOrNotes()
+            throws IOException {
+        TrackerStore store = new TrackerStore(directory);
+        LocalDate today = LocalDate.now();
+        String monday = today.with(DayOfWeek.MONDAY).toString();
+        store.setStudyComparison(today.toString(), TrackerStore.STUDY_LESS);
+        store.setWeeklyStudyComparison(monday, TrackerStore.STUDY_MORE);
+        store.saveReview(monday, "blocker", "change", "notes");
+
+        TrackerStore reloaded = new TrackerStore(directory);
+        assertEquals(TrackerStore.STUDY_LESS,
+                reloaded.getStudyComparisons().get(today.toString()));
+        assertEquals(TrackerStore.STUDY_MORE,
+                reloaded.getReview(monday).studyComparison);
+        assertEquals("blocker", reloaded.getReview(monday).blocker);
+        assertEquals("notes", reloaded.getReview(monday).notes);
+    }
+
+    @Test public void dailyLogPersistsComparisonReasonAndPastDayEvents() throws IOException {
+        TrackerStore store = new TrackerStore(directory);
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        String yesterdayText = yesterday.toString();
+        store.saveDailyLog(yesterdayText, TrackerStore.STUDY_LESS,
+                "I had family commitments", "Visited my parents and took a long walk.");
+
+        TrackerStore reloaded = new TrackerStore(directory);
+        assertEquals(TrackerStore.STUDY_LESS,
+                reloaded.getStudyComparisons().get(yesterdayText));
+        assertEquals("I had family commitments",
+                reloaded.getStudyComparisonReasons().get(yesterdayText));
+        assertEquals("Visited my parents and took a long walk.",
+                reloaded.getDailyEvents().get(yesterdayText));
+
+        reloaded.saveDailyLog(yesterdayText, "", "", "Updated day notes.");
+        TrackerStore updated = new TrackerStore(directory);
+        assertFalse(updated.getStudyComparisons().containsKey(yesterdayText));
+        assertFalse(updated.getStudyComparisonReasons().containsKey(yesterdayText));
+        assertEquals("Updated day notes.", updated.getDailyEvents().get(yesterdayText));
+    }
+
+    @Test public void dailyLogRejectsFutureDatesWithoutChangingExistingData()
+            throws IOException {
+        TrackerStore store = new TrackerStore(directory);
+        String today = LocalDate.now().toString();
+        store.saveDailyLog(today, TrackerStore.STUDY_MORE, "Had extra time", "Studied.");
+        try {
+            store.saveDailyLog(LocalDate.now().plusDays(1).toString(),
+                    TrackerStore.STUDY_LESS, "Future", "Future event");
+            fail("Expected future daily logs to be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("today or an earlier day"));
+        }
+        TrackerStore reloaded = new TrackerStore(directory);
+        assertEquals(TrackerStore.STUDY_MORE,
+                reloaded.getStudyComparisons().get(today));
+        assertEquals("Had extra time", reloaded.getStudyComparisonReasons().get(today));
+        assertEquals("Studied.", reloaded.getDailyEvents().get(today));
+    }
+
+    @Test public void jobApplicationsAndAchievementsPersistWithoutDuplicates()
+            throws IOException {
+        TrackerStore store = new TrackerStore(directory);
+        store.addJobApplication("Example Co", "SOC Analyst", LocalDate.now().toString(),
+                "Applied", "Follow up next week");
+        TrackerStore.Topic topic = store.getTopics().get(0);
+        TrackerStore.TopicItem milestone = topic.items.get(0);
+        store.setTopicItemMilestone(topic.id, milestone.id, true);
+        store.setTopicItemDone(topic.id, milestone.id, true);
+        store.setTopicItemDone(topic.id, milestone.id, false);
+        store.setTopicItemDone(topic.id, milestone.id, true);
+
+        store.addTopic("One-step topic", "");
+        TrackerStore.Topic custom = store.getTopics().get(store.getTopics().size() - 1);
+        store.addTopicItem(custom.id, "Finish");
+        TrackerStore.TopicItem finalItem = custom.items.get(0);
+        store.setTopicItemDone(custom.id, finalItem.id, true);
+        assertEquals(2, store.getAchievements().size());
+
+        TrackerStore.Achievement postedAchievement = store.getAchievements().get(0);
+        store.setAchievementPosted(postedAchievement.id, true);
+        TrackerStore reloaded = new TrackerStore(directory);
+        assertEquals(1, reloaded.getJobApplications().size());
+        TrackerStore.JobApplication application = reloaded.getJobApplications().get(0);
+        assertEquals("Example Co", application.company);
+        assertEquals("SOC Analyst", application.role);
+        assertEquals("Follow up next week", application.notes);
+        assertEquals(2, reloaded.getAchievements().size());
+        assertTrue(reloaded.getAchievements().get(0).postedToLinkedIn);
+        assertTrue(reloaded.getTopics().get(0).items.get(0).milestone);
+        assertTrue(reloaded.getTopics().get(0).items.get(0).done);
+    }
+
+    @Test public void invalidJobApplicationsAreRejectedWithoutSaving() throws IOException {
+        TrackerStore store = new TrackerStore(directory);
+        try {
+            store.addJobApplication("", "Analyst", LocalDate.now().toString(),
+                    "Applied", "");
+            fail("Expected the company name to be required");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("Company name"));
+        }
+        try {
+            store.addJobApplication("Example Co", "Analyst",
+                    LocalDate.now().plusDays(1).toString(), "Applied", "");
+            fail("Expected future application dates to be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("future"));
+        }
+        assertTrue(store.getJobApplications().isEmpty());
     }
 
     @Test public void storeRoundTripFeedsReviewMetrics() throws IOException {
@@ -91,6 +248,7 @@ public final class TrackerStoreIntegrationTest {
         store.setStudyComparison(day, TrackerStore.STUDY_MORE);
         store.setStudyComparison(today.minusDays(1).toString(), TrackerStore.STUDY_LESS);
         store.addReadingLog(day, topic.id, 15, 3, "Test reading");
+        store.addReadingLogForTarget(day, "Philosophy", 90, 0, "");
         store.saveReview(monday, "distraction", "shorter sessions", "test note");
 
         TrackerStore reloaded = new TrackerStore(directory);
@@ -110,8 +268,10 @@ public final class TrackerStoreIntegrationTest {
                 reloaded.getStudyComparisons().get(day));
         assertEquals(TrackerStore.STUDY_LESS,
                 reloaded.getStudyComparisons().get(today.minusDays(1).toString()));
-        assertEquals(1, reloaded.getReadingLogs().size());
+        assertEquals(2, reloaded.getReadingLogs().size());
         assertEquals(3, reloaded.getReadingLogs().get(0).pagesRead);
+        assertEquals("Philosophy", reloaded.getReadingLogs().get(1).topic);
+        assertEquals("", reloaded.getReadingLogs().get(1).topicId);
         assertEquals("distraction", reloaded.getReview(monday).blocker);
         assertTrue(reloaded.getTopics().get(0).items.get(0).done);
 
@@ -120,10 +280,16 @@ public final class TrackerStoreIntegrationTest {
         assertEquals(1, week.allHabitsDays);
         assertEquals(1, week.longestStreak);
         assertEquals(1.0, week.targetSuccessRate, 0.0);
-        assertEquals(40 * 60, week.sessionSeconds);
+        assertEquals(130 * 60, week.sessionSeconds);
         TrackerMetrics.CurriculumProgress progress = TrackerMetrics.curriculum(reloaded);
         assertEquals(1, progress.completedItems);
         assertEquals(143, progress.totalItems);
+
+        reloaded.updateReadingLogForTarget(reloaded.getReadingLogs().get(1).id,
+                today.minusDays(1).toString(), "Computer Science", 60, 0, "");
+        TrackerStore targetReloaded = new TrackerStore(directory);
+        assertEquals(today.minusDays(1).toString(), targetReloaded.getReadingLogs().get(1).date);
+        assertEquals("Computer Science", targetReloaded.getReadingLogs().get(1).topic);
     }
 
     @Test public void invalidPlansAndFutureCompletionAreRejected() throws IOException {

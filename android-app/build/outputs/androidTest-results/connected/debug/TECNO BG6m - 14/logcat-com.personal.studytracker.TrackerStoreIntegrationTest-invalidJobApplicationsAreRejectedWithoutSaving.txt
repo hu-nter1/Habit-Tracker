@@ -1,0 +1,6 @@
+11-22 13:18:49.118 24991 25048 I TestRunner: started: invalidJobApplicationsAreRejectedWithoutSaving(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 13:18:49.137 23153 23153 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive input boolean: sm=mini_waveform_statemachine input=dark_mode_bool value=true
+11-22 13:18:49.137 23153 23153 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive input number: sm=mini_waveform_statemachine input=color_mode_num value=0.0
+11-22 13:18:49.137 23153 23153 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive input number: sm=mini_waveform_statemachine input=color_num value=1.0
+11-22 13:18:49.138 23153 23153 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive input number: sm=mini_waveform_statemachine input=audio_input_num value=42.01446
+11-22 13:18:49.195 24991 25048 I TestRunner: finished: invalidJobApplicationsAreRejectedWithoutSaving(com.personal.studytracker.TrackerStoreIntegrationTest)

@@ -1,0 +1,139 @@
+11-22 13:18:48.104 24991 25048 I TestRunner: started: jobApplicationsAndAchievementsPersistWithoutDuplicates(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 13:18:48.106 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.106 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.130 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.130 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.152 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.152 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.161 25053 25053 I AidlLazyServiceRegistrar: Registering service android.hardware.drm.IDrmFactory/widevine
+11-22 13:18:48.164 25025 25042 I DrmUtils: found IDrmFactory. Instance name:[android.hardware.drm.IDrmFactory/widevine]
+11-22 13:18:48.166 25053 25053 I WVCdm-DrmFactory: [app][com.transsion.screenrecorder] calling virtual ::ndk::ScopedAStatus wvdrm::hardware::drm::widevine::WVDrmFactory::createDrmPlugin(const aidl::android::hardware::drm::Uuid &, const std::string &, std::shared_ptr< ::aidl::android::hardware::drm::IDrmPlugin> *)
+11-22 13:18:48.167 25053 25053 D WVCdm   : Instantiating CDM.
+11-22 13:18:48.169 25053 25053 D WVCdm   : [cdm_engine.cpp(582):QueryStatus] security_level = Default, query_token = WidevineCdmVersion
+11-22 13:18:48.169 25053 25053 I WVCdm   : [file_utils.cpp(38):Exists] stat failed: ENOENT
+11-22 13:18:48.169 25053 25053 I WVCdm   : [oemcrypto_adapter_dynamic.cpp(849):Initialize] Level 3 Build Info (v17): OEMCrypto Level3 Code Feb  2 2023 05:14:35 28923 ARM 32bit APIv17.1
+11-22 13:18:48.169 25053 25055 I WVCdm   : [(0):] Level3 Library 28923 Feb  2 2023 05:14:35
+11-22 13:18:48.177 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.178 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.185 25053 25053 I WVCdm   : [oemcrypto_adapter_dynamic.cpp(863):Initialize] L3 Initialized. Trying L1.
+11-22 13:18:48.185 25053 25053 W WVCdm   : [oemcrypto_adapter_dynamic.cpp(875):Initialize] Could not load liboemcrypto.so. Falling back to L3.  dlopen failed: library "liboemcrypto.so" not found
+11-22 13:18:48.185 25053 25053 E WVCdm   : [oemcrypto_adapter_dynamic.cpp(1327):ValidateOrInstallL1KeyboxOrCert] L1 not initialized. Falling back to L3
+11-22 13:18:48.185 25053 25053 I WVCdm   : [file_utils.cpp(38):Exists] stat failed: ENOENT
+11-22 13:18:48.185 25053 25053 W WVCdm   : [oemcrypto_adapter_dynamic.cpp(1526):OEMCrypto_InitializeAndCheckKeybox] Keybox error: 25. Falling back to L3.
+11-22 13:18:48.185 25053 25053 E WVCdm   : [oemcrypto_adapter_dynamic.cpp(908):Level1Terminate] L1 Terminate not needed
+11-22 13:18:48.185 25053 25053 D WVCdm   : [crypto_session.cpp(444):CacheVersion] OEMCrypto version (default security level): 17.1
+11-22 13:18:48.185 25053 25053 D WVCdm   : [crypto_session.cpp(453):CacheVersion] OEMCrypto version (L3 security level): 17.1
+11-22 13:18:48.186 25053 25053 D WVCdm   : [cdm_engine.cpp(582):QueryStatus] security_level = Default, query_token = DeviceID
+11-22 13:18:48.186 25053 25053 D WVCdm   : [crypto_session.cpp(898):Open] Opening crypto session: requested_security_level = Default
+11-22 13:18:48.186 25053 25053 D WVCdm   : [usage_table_header.cpp(162):Init] security_level = L3
+11-22 13:18:48.187 25053 25053 D WVCdm   : [usage_table_header.cpp(514):DetermineTableCapacity] capacity = unlimited, security_level = L3
+11-22 13:18:48.187 25053 25053 I WVCdm   : [usage_table_header.cpp(203):RestoreTable] Found usage table to restore: entry_count = 1
+11-22 13:18:48.189 25053 25053 I WVCdm   : [file_utils.cpp(38):Exists] stat failed: ENOENT
+11-22 13:18:48.191 25053 25053 E WVCdm   : [wv_content_decryption_module.cpp(430):GetMetricsInternal] Cdm Identifier not found
+11-22 13:18:48.193 25053 25053 E WVCdm   : [wv_content_decryption_module.cpp(511):CloseCdm] Cdm Identifier not found
+11-22 13:18:48.193 25053 25053 E WVCdm   : Failed to close cdm. status 12
+11-22 13:18:48.195 25053 25053 I WVCdm   : [(0):] L3 Terminate.
+11-22 13:18:48.199 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.199 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.204 25025 25042 W .screenrecorder: Monitor::Inflate: Install failed 0x72062460
+11-22 13:18:48.212 25025 25042 D CompatibilityChangeReporter: Compat change id reported: 170188668; UID 10185; state: ENABLED
+11-22 13:18:48.221 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.221 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.236 25025 25042 D CompatibilityChangeReporter: Compat change id reported: 263076149; UID 10185; state: ENABLED
+11-22 13:18:48.250 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.250 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.250 23153 23275 I DuoLog  : [Learning R&D - Video Call]: [video-call-lib] Received message: ServerPongMessage
+11-22 13:18:48.255 25025 25042 W System.err: java.lang.SecurityException: Need android.permission.BLUETOOTH_CONNECT permission for android.content.AttributionSource@8f9171d2: getName
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3078)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.os.Parcel.createException(Parcel.java:3062)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.os.Parcel.readException(Parcel.java:3045)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.os.Parcel.readException(Parcel.java:2987)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.bluetooth.IBluetoothManager$Stub$Proxy.getName(IBluetoothManager.java:680)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.bluetooth.BluetoothAdapter.getName(BluetoothAdapter.java:1649)
+11-22 13:18:48.257 25025 25042 W System.err: 	at com.transsion.sdk.oneid.data.EnvironInfo.<init>(SourceFile:295)
+11-22 13:18:48.257 25025 25042 W System.err: 	at com.transsion.sdk.oneid.data.GroupFpInfo.<init>(SourceFile:216)
+11-22 13:18:48.257 25025 25042 W System.err: 	at b4.h.handleMessage(SourceFile:994)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.os.Looper.loopOnce(Looper.java:205)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.os.Looper.loop(Looper.java:294)
+11-22 13:18:48.257 25025 25042 W System.err: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-22 13:18:48.261 23153 23275 V DuoLog  : [Learning R&D - Video Call]: [video-call-lib] Pong received: (271.081ms)
+11-22 13:18:48.261 23153 23275 I DuoLog  : [Learning R&D - Video Call]: [video-call-lib] Connection quality update (271.081ms): GOOD -> FAIR
+11-22 13:18:48.267 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.267 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.277  1055  1787 W TelephonyPermissions: reportAccessDeniedToReadIdentifiers:com.transsion.screenrecorder:getSerial:-1
+11-22 13:18:48.278 25025 25042 W libc    : Access denied finding property "ro.serialno"
+11-22 13:18:48.274 25025 25025 W com.transsion.screenrecorder: type=1400 audit(0.0:359466): avc:  denied  { read } for  comm=4F6E65494420576F726B6572 name="u:object_r:serialno_prop:s0" dev="tmpfs" ino=359 scontext=u:r:platform_app:s0:c512,c768 tcontext=u:object_r:serialno_prop:s0 tclass=file permissive=0 app=com.transsion.screenrecorder
+11-22 13:18:48.289 24993 25007 W ocess.gservices: Monitor::Inflate: Install failed 0x72061750
+11-22 13:18:48.290 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.290 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.314 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.314 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.336 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.336 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.359 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.359 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.382 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.382 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.406 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.406 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.425  1392  1392 D TranSignalStrengthComponentImpl: [LTE] dbm: -95
+11-22 13:18:48.426  1392  1392 D TranSignalStrengthComponentImpl: [LTE] dbm: -95
+11-22 13:18:48.428  1055  1149 D TranSignalStrengthComponentImpl: [LTE] dbm: -95
+11-22 13:18:48.428  1392  1902 I TranPhoneInterfaceManager: MPSTCB - onSignalStrengthsChanged
+11-22 13:18:48.428  1392  1902 D TranPhoneInterfaceManager: [onSignalStrengthsChanged]
+11-22 13:18:48.428  1392  1902 D TranSmartAllocController: mDefaultDataSubId = 5  subId = 2
+11-22 13:18:48.428  1392  1902 D TranSmartAllocController: mSupport = true  mBwAllocEnable = true mSimReady =true  mScreenOn =true
+11-22 13:18:48.429  1392  1392 D TranSignalStrengthComponentImpl: [LTE] dbm: -94
+11-22 13:18:48.429  1392  1392 D TranSignalStrengthComponentImpl: [LTE] dbm: -94
+11-22 13:18:48.431  1392  1902 I TranPhoneInterfaceManager: MPSTCB - onSignalStrengthsChanged
+11-22 13:18:48.431  1392  1902 D TranPhoneInterfaceManager: [onSignalStrengthsChanged]
+11-22 13:18:48.431  1055  1149 D TranSignalStrengthComponentImpl: [LTE] dbm: -94
+11-22 13:18:48.432  1392  1902 D TranSmartAllocController: mDefaultDataSubId = 5  subId = 5
+11-22 13:18:48.433  1392  1902 D TranSmartAllocController: mSupport = true  mBwAllocEnable = true mSimReady =true  mScreenOn =true
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkLayerFormat <149>: checkLayerFormat: Format(1)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkTransform <44>: checkTransform: Transform(0), SRCRect(0,0)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkAFBCBlockSize <105>: checkAFBCBlockSize: compressed(1),format(1), pitch(720), vstride(1616)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkLayerFormat <149>: checkLayerFormat: Format(1)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkTransform <44>: checkTransform: Transform(0), SRCRect(0,0)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkAFBCBlockSize <105>: checkAFBCBlockSize: compressed(1),format(1), pitch(720), vstride(80)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkLayerFormat <149>: checkLayerFormat: Format(1)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkTransform <44>: checkTransform: Transform(0), SRCRect(0,0)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkAFBCBlockSize <105>: checkAFBCBlockSize: compressed(1),format(1), pitch(720), vstride(80)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkLayerFormat <149>: checkLayerFormat: Format(1)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkTransform <44>: checkTransform: Transform(0), SRCRect(0,0)
+11-22 13:18:48.436   609   706 I DPUModule: DpuR5P0::checkAFBCBlockSize <105>: checkAFBCBlockSize: compressed(1),format(1), pitch(720), vstride(80)
+11-22 13:18:48.436   609   706 D DPUModule: [] support: 0
+11-22 13:18:48.439  1392  1392 D UpLinkDataController: onSignalStrengthsChanged
+11-22 13:18:48.440  1432  2430 D BLASTBufferQueue: [VRI[StatusBar]#3](f:0,a:3) PendingRelease=2, PendingBuffersToHold=1, SyncedFrameNumbers=0, lacfnr:45732, lapfnr:45732
+11-22 13:18:48.440  1432  2430 D BLASTBufferQueue: [VRI[StatusBar]#3](f:0,a:2) PendingRelease=1, PendingBuffersToHold=1, SyncedFrameNumbers=0, lacfnr:45732, lapfnr:45732
+11-22 13:18:48.442  1392  6192 D UpLinkDataController: IdleState.processMessage:2
+11-22 13:18:48.444 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.444 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.448  1392  2110 W TelephonyPermissions: reportAccessDeniedToReadIdentifiers:com.transsion.screenrecorder:getSubscriberIdForSubscriber:1
+11-22 13:18:48.450  1432  1432 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+11-22 13:18:48.452  1432  1432 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+11-22 13:18:48.452   609   706 I DPUModule: DpuR5P0::checkLayerFormat <149>: checkLayerFormat: Format(1)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkTransform <44>: checkTransform: Transform(0), SRCRect(0,0)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkAFBCBlockSize <105>: checkAFBCBlockSize: compressed(1),format(1), pitch(720), vstride(1616)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkLayerFormat <149>: checkLayerFormat: Format(1)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkTransform <44>: checkTransform: Transform(0), SRCRect(0,0)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkAFBCBlockSize <105>: checkAFBCBlockSize: compressed(1),format(1), pitch(720), vstride(80)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkLayerFormat <149>: checkLayerFormat: Format(1)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkTransform <44>: checkTransform: Transform(0), SRCRect(0,0)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkAFBCBlockSize <105>: checkAFBCBlockSize: compressed(1),format(1), pitch(720), vstride(80)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkLayerFormat <149>: checkLayerFormat: Format(1)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkTransform <44>: checkTransform: Transform(0), SRCRect(0,0)
+11-22 13:18:48.453   609   706 I DPUModule: DpuR5P0::checkAFBCBlockSize <105>: checkAFBCBlockSize: compressed(1),format(1), pitch(720), vstride(80)
+11-22 13:18:48.453   609   706 D DPUModule: [] support: 0
+11-22 13:18:48.456 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.456 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.460  1392  2111 W TelephonyPermissions: reportAccessDeniedToReadIdentifiers:com.transsion.screenrecorder:getImeiForSlot:2
+11-22 13:18:48.458 25025 25025 W com.transsion.screenrecorder: type=1400 audit(0.0:359467): avc:  denied  { read } for  comm=4F6E65494420576F726B6572 name="u:object_r:vendor_security_patch_level_prop:s0" dev="tmpfs" ino=473 scontext=u:r:platform_app:s0:c512,c768 tcontext=u:object_r:vendor_security_patch_level_prop:s0 tclass=file permissive=0 app=com.transsion.screenrecorder
+11-22 13:18:48.464 25025 25042 W libc    : Access denied finding property "ro.vendor.build.security_patch"
+11-22 13:18:48.474 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.474 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.494 23153 23158 I com.duolingo: Background concurrent mark compact GC freed 19MB AllocSpace bytes, 85(2644KB) LOS objects, 47% free, 26MB/50MB, paused 678us,9.786ms total 465.732ms
+11-22 13:18:48.497 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:48.497 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:48.509 24991 25048 I TestRunner: finished: jobApplicationsAndAchievementsPersistWithoutDuplicates(com.personal.studytracker.TrackerStoreIntegrationTest)

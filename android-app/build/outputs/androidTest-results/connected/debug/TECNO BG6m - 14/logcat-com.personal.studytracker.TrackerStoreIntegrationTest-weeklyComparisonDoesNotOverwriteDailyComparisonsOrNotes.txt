@@ -1,0 +1,20 @@
+11-22 13:18:49.056 24991 25048 I TestRunner: started: weeklyComparisonDoesNotOverwriteDailyComparisonsOrNotes(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 13:18:49.056 23153 23153 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive input boolean: sm=mini_waveform_statemachine input=dark_mode_bool value=true
+11-22 13:18:49.057 10468 10478 I adbd    : jdwp connection from 25057
+11-22 13:18:49.057 23153 23153 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive input number: sm=mini_waveform_statemachine input=color_mode_num value=0.0
+11-22 13:18:49.057 23153 23153 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive input number: sm=mini_waveform_statemachine input=color_num value=1.0
+11-22 13:18:49.058 23153 23153 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive input number: sm=mini_waveform_statemachine input=audio_input_num value=42.11959
+11-22 13:18:49.059 25057 25057 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-22 13:18:49.074   608   642 I mali_gralloc: allocate: id=2600000c951, hal_format=RGBA8888, mali_format=RGBA8888, afbc=SPLIT, usage=GPU_RW|BACKBUF, size=43x43(10240), stride=48, name=SurfaceTexture-0-23153-8
+11-22 13:18:49.075 23153 24088 D mali_gralloc: register: id=2600000c951, handle=0xea745d40, importpid=-1, gRegisteredHandles=17
+11-22 13:18:49.076 25057 25057 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10142; state: ENABLED
+11-22 13:18:49.076 25057 25057 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10142; state: ENABLED
+11-22 13:18:49.078   633  1505 I AudioPolicyService: portid:3570,io:750,allowcapture:1,appstate:2
+11-22 13:18:49.078   633  1505 I AudioPolicyService: portid:3570,io:750,allowcapture:1,appstate:2
+11-22 13:18:49.081 25057 25057 D os.SingleLiceFactory: instance successfully. com.transsion.typeface.v1.TypefaceLice@d7a8018 from android.graphics.IGraphicLice
+11-22 13:18:49.082 25057 25057 D os.LiceInfo: instance successfully. com.transsion.graphics.GraphicLice@a30df9f from android.graphics.IGraphicLice
+11-22 13:18:49.082 25057 25057 W gle.android.tts: Monitor::Inflate: Install failed 0x7265bc60
+11-22 13:18:49.084   633   854 I AudioPolicyService: portid:3570,io:750,allowcapture:1,appstate:2
+11-22 13:18:49.114 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 13:18:49.114 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 13:18:49.115 24991 25048 I TestRunner: finished: weeklyComparisonDoesNotOverwriteDailyComparisonsOrNotes(com.personal.studytracker.TrackerStoreIntegrationTest)

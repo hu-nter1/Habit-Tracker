@@ -1,20 +1,72 @@
-# 2026-11-21T11:24:20.580276834Z:
+# 2026-11-22T10:18:52.990732125Z:
 test_suite_meta_data {
-  scheduled_test_case_count: 4
+  scheduled_test_case_count: 9
 }
 test_status: PASSED
 test_result {
   test_case {
     test_class: "TrackerStoreIntegrationTest"
     test_package: "com.personal.studytracker"
-    test_method: "appendingCurriculumPreservesLegacyProgressAndCustomTopics"
+    test_method: "jobApplicationsAndAchievementsPersistWithoutDuplicates"
     start_time {
-      seconds: 1795260258
-      nanos: 97000000
+      seconds: 1795342729
+      nanos: 796000000
     }
     end_time {
-      seconds: 1795260258
-      nanos: 229000000
+      seconds: 1795342730
+      nanos: 196000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/logcat-com.personal.studytracker.TrackerStoreIntegrationTest-jobApplicationsAndAchievementsPersistWithoutDuplicates.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "TrackerStoreIntegrationTest"
+    test_package: "com.personal.studytracker"
+    test_method: "appendingCurriculumPreservesLegacyProgressAndCustomTopics"
+    start_time {
+      seconds: 1795342730
+      nanos: 287000000
+    }
+    end_time {
+      seconds: 1795342730
+      nanos: 292000000
     }
   }
   test_status: PASSED
@@ -61,12 +113,12 @@ test_result {
     test_package: "com.personal.studytracker"
     test_method: "storeRoundTripFeedsReviewMetrics"
     start_time {
-      seconds: 1795260258
-      nanos: 364000000
+      seconds: 1795342730
+      nanos: 323000000
     }
     end_time {
-      seconds: 1795260258
-      nanos: 389000000
+      seconds: 1795342730
+      nanos: 400000000
     }
   }
   test_status: PASSED
@@ -113,12 +165,12 @@ test_result {
     test_package: "com.personal.studytracker"
     test_method: "invalidPlansAndFutureCompletionAreRejected"
     start_time {
-      seconds: 1795260258
-      nanos: 420000000
+      seconds: 1795342730
+      nanos: 408000000
     }
     end_time {
-      seconds: 1795260258
-      nanos: 423000000
+      seconds: 1795342730
+      nanos: 438000000
     }
   }
   test_status: PASSED
@@ -165,12 +217,12 @@ test_result {
     test_package: "com.personal.studytracker"
     test_method: "curriculumDefinitionsHaveUniqueNamesAndSteps"
     start_time {
-      seconds: 1795260258
-      nanos: 436000000
+      seconds: 1795342730
+      nanos: 456000000
     }
     end_time {
-      seconds: 1795260258
-      nanos: 438000000
+      seconds: 1795342730
+      nanos: 466000000
     }
   }
   test_status: PASSED
@@ -181,6 +233,214 @@ test_result {
     }
     source_path {
       path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/logcat-com.personal.studytracker.TrackerStoreIntegrationTest-curriculumDefinitionsHaveUniqueNamesAndSteps.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "TrackerStoreIntegrationTest"
+    test_package: "com.personal.studytracker"
+    test_method: "cycleDurationsValidateAndFitTotalFocusTime"
+    start_time {
+      seconds: 1795342730
+      nanos: 486000000
+    }
+    end_time {
+      seconds: 1795342730
+      nanos: 502000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/logcat-com.personal.studytracker.TrackerStoreIntegrationTest-cycleDurationsValidateAndFitTotalFocusTime.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "TrackerStoreIntegrationTest"
+    test_package: "com.personal.studytracker"
+    test_method: "curriculumTopicsUnlockFromCurrentChecklistProgress"
+    start_time {
+      seconds: 1795342730
+      nanos: 521000000
+    }
+    end_time {
+      seconds: 1795342730
+      nanos: 730000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/logcat-com.personal.studytracker.TrackerStoreIntegrationTest-curriculumTopicsUnlockFromCurrentChecklistProgress.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "TrackerStoreIntegrationTest"
+    test_package: "com.personal.studytracker"
+    test_method: "weeklyComparisonDoesNotOverwriteDailyComparisonsOrNotes"
+    start_time {
+      seconds: 1795342730
+      nanos: 735000000
+    }
+    end_time {
+      seconds: 1795342730
+      nanos: 786000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/logcat-com.personal.studytracker.TrackerStoreIntegrationTest-weeklyComparisonDoesNotOverwriteDailyComparisonsOrNotes.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "TrackerStoreIntegrationTest"
+    test_package: "com.personal.studytracker"
+    test_method: "invalidJobApplicationsAreRejectedWithoutSaving"
+    start_time {
+      seconds: 1795342730
+      nanos: 793000000
+    }
+    end_time {
+      seconds: 1795342730
+      nanos: 871000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/king/Desktop/Tracker/android-app/build/outputs/androidTest-results/connected/debug/TECNO BG6m - 14/logcat-com.personal.studytracker.TrackerStoreIntegrationTest-invalidJobApplicationsAreRejectedWithoutSaving.txt"
     }
   }
   output_artifact {

@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.util.Log;
 
 import java.io.IOException;
@@ -79,11 +81,30 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                     TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS, 0);
             int roundSeconds = durationSeconds;
             remainingSeconds = Math.max(0, remainingSeconds - roundSeconds);
-            prefs.edit()
+            SharedPreferences.Editor cycleProgress = prefs.edit()
                     .putInt(TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS, remainingSeconds)
-                    .apply();
-            if (remainingSeconds > 0) {
-                startBreak(context, prefs, completedRounds, 5, sessionId);
+                    .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, completedRounds)
+                    .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_COMPLETIONS,
+                            prefs.getInt(
+                                    TimerAlarmScheduler.KEY_CYCLE_FOCUS_COMPLETIONS, 0) + 1);
+            cycleProgress.apply();
+            boolean configuredPlan = prefs.getInt(
+                    TimerAlarmScheduler.KEY_CYCLE_CONFIG_VERSION, 0) >= 2;
+            int focusPlanSize = TimerAlarmScheduler.cyclePlanSize(
+                    prefs.getString(TimerAlarmScheduler.KEY_CYCLE_FOCUS_PLAN, ""), true);
+            int breakPlanSize = TimerAlarmScheduler.cyclePlanSize(
+                    prefs.getString(TimerAlarmScheduler.KEY_CYCLE_BREAK_PLAN, ""), false);
+            if (configuredPlan && (focusPlanSize == 0 || focusPlanSize != breakPlanSize
+                    || (completedRounds < focusPlanSize) != (remainingSeconds > 0))) {
+                Log.e(TAG, "Cannot continue focus cycle: the saved visual plan is inconsistent");
+                finishInvalidCycle(context, prefs);
+                return;
+            }
+            boolean hasNextFocus = configuredPlan
+                    ? completedRounds < focusPlanSize
+                    : remainingSeconds > 0;
+            if (hasNextFocus && remainingSeconds > 0) {
+                startBreak(context, prefs, completedRounds, sessionId);
             } else {
                 prefs.edit()
                         .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
@@ -123,7 +144,22 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
     }
 
     private void startBreak(Context context, SharedPreferences prefs,
-                            int completedRounds, int breakMinutes, String sessionId) {
+                            int completedRounds, String sessionId) {
+        boolean legacyCycle = prefs.getInt(
+                TimerAlarmScheduler.KEY_CYCLE_CONFIG_VERSION, 0) < 1;
+        boolean configuredPlan = prefs.getInt(
+                TimerAlarmScheduler.KEY_CYCLE_CONFIG_VERSION, 0) >= 2;
+        int breakMinutes = configuredPlan
+                ? TimerAlarmScheduler.cyclePlanMinutes(
+                        prefs.getString(TimerAlarmScheduler.KEY_CYCLE_BREAK_PLAN, ""),
+                        completedRounds - 1, false)
+                : legacyCycle ? 5 : prefs.getInt(
+                        TimerAlarmScheduler.KEY_CYCLE_BREAK_MINUTES, 0);
+        if (!TimerAlarmScheduler.isValidCycleBreakMinutes(breakMinutes)) {
+            Log.e(TAG, "Cannot continue focus cycle: saved break duration is invalid");
+            finishInvalidCycle(context, prefs);
+            return;
+        }
         long now = System.currentTimeMillis();
         int durationSeconds = breakMinutes * 60;
         String token = UUID.randomUUID().toString();
@@ -148,15 +184,31 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .apply();
         TimerAlarmScheduler.scheduleTimer(context, now + durationSeconds * 1000L, token);
         FocusTimerNotificationService.showOrUpdate(context);
+        cuePhaseTransition(context);
         notifyActivity(context);
     }
 
     private void startNextFocusRound(Context context, SharedPreferences prefs) {
         int remainingSeconds = prefs.getInt(
                 TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS, 0);
-        int durationSeconds = remainingSeconds > 0
-                ? Math.min(30 * 60, remainingSeconds)
-                : 30 * 60;
+        int configVersion = prefs.getInt(
+                TimerAlarmScheduler.KEY_CYCLE_CONFIG_VERSION, 0);
+        boolean configuredPlan = configVersion >= 2;
+        boolean legacyCycle = configVersion < 1;
+        int focusMinutes = configuredPlan
+                ? TimerAlarmScheduler.cyclePlanMinutes(
+                        prefs.getString(TimerAlarmScheduler.KEY_CYCLE_FOCUS_PLAN, ""),
+                        prefs.getInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, 0), true)
+                : legacyCycle ? 30 : prefs.getInt(
+                        TimerAlarmScheduler.KEY_CYCLE_FOCUS_MINUTES, 0);
+        if (!TimerAlarmScheduler.isValidCycleFocusMinutes(focusMinutes)
+                || remainingSeconds <= 0) {
+            Log.e(TAG, "Cannot continue focus cycle: saved focus duration is invalid");
+            finishInvalidCycle(context, prefs);
+            return;
+        }
+        int durationSeconds = TimerAlarmScheduler.cycleRoundSeconds(
+                remainingSeconds, focusMinutes);
         long now = System.currentTimeMillis();
         String token = UUID.randomUUID().toString();
         prefs.edit()
@@ -178,7 +230,32 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .apply();
         TimerAlarmScheduler.scheduleTimer(context, now + durationSeconds * 1000L, token);
         FocusTimerNotificationService.showOrUpdate(context);
+        cuePhaseTransition(context);
         notifyActivity(context);
+    }
+
+    private void finishInvalidCycle(Context context, SharedPreferences prefs) {
+        prefs.edit()
+                .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
+                .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
+                .apply();
+        TimerAlarmScheduler.cancelTimer(context);
+        FocusTimerNotificationService.stop(context);
+        startAlarmService(context, "Focus cycle stopped",
+                "The saved cycle settings are incomplete. Your completed focus rounds remain saved.");
+        notifyActivity(context);
+    }
+
+    private void cuePhaseTransition(Context context) {
+        Vibrator vibrator = context.getSystemService(Vibrator.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && vibrator != null && vibrator.hasVibrator()) {
+            vibrator.vibrate(VibrationEffect.createOneShot(
+                    160, VibrationEffect.DEFAULT_AMPLITUDE));
+        }
     }
 
     private void notifyActivity(Context context) {
