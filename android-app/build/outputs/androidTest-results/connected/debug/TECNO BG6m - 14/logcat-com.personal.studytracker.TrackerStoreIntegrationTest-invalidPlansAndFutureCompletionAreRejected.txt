@@ -1,6 +1,0 @@
-11-22 13:18:48.734 24991 25048 I TestRunner: started: invalidPlansAndFutureCompletionAreRejected(com.personal.studytracker.TrackerStoreIntegrationTest)
-11-22 13:18:48.735   601   614 I BTAudioSessionAidl: ReportControlStatus - status=SUCCESS for SessionType=A2DP_SOFTWARE_ENCODING_DATAPATH, bluetooth_audio=0x0100 suspended
-11-22 13:18:48.735   601   614 I BTAudioHalDeviceProxyAIDL: control_result_cb: session_type=A2DP_SOFTWARE_ENCODING_DATAPATH, cookie=0x100, previous_state=SUSPENDING, status=SUCCESS
-11-22 13:18:48.735 15986 16055 I a2dp_aac_encoder: packages/modules/Bluetooth/system/stack/a2dp/a2dp_aac_encoder.cc:470 a2dp_aac_feeding_reset: a2dp_aac_feeding_reset: PCM bytes 4057 per tick 23 ms
-11-22 13:18:48.735   601   637 I BTAudioHalDeviceProxyAIDL: Suspend: session_type=A2DP_SOFTWARE_ENCODING_DATAPATH, cookie=0x100, state=STANDBY done
-11-22 13:18:48.758 24991 25048 I TestRunner: finished: invalidPlansAndFutureCompletionAreRejected(com.personal.studytracker.TrackerStoreIntegrationTest)

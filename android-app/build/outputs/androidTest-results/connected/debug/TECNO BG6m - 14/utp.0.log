@@ -10,6 +10,10 @@ INFO: Configuring Android Instrumentation driver: android_instrumentation_runtim
       key: "additionalTestOutputDir"
       value: "/sdcard/Android/media/com.personal.studytracker/additional_test_output"
     }
+    args_map {
+      key: "class"
+      value: "com.personal.studytracker.TrackerStoreIntegrationTest#focusPhaseTransitionPlaysTwoBeepTonesOnDevice"
+    }
   }
 }
 am_instrument_timeout: 31536000
@@ -36,12 +40,4 @@ INFO: Copying files from device to host: /sdcard/Android/media/com.personal.stud
 INFO: Stop logcat streaming.
 INFO: Uninstalling com.personal.studytracker for device 192.168.40.235:37065.
 INFO: Uninstalling com.personal.studytracker.test for device 192.168.40.235:37065.
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.jobApplicationsAndAchievementsPersistWithoutDuplicates: PASSED
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.appendingCurriculumPreservesLegacyProgressAndCustomTopics: PASSED
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.storeRoundTripFeedsReviewMetrics: PASSED
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.invalidPlansAndFutureCompletionAreRejected: PASSED
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.curriculumDefinitionsHaveUniqueNamesAndSteps: PASSED
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.cycleDurationsValidateAndFitTotalFocusTime: PASSED
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.curriculumTopicsUnlockFromCurrentChecklistProgress: PASSED
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.weeklyComparisonDoesNotOverwriteDailyComparisonsOrNotes: PASSED
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.invalidJobApplicationsAreRejectedWithoutSaving: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.focusPhaseTransitionPlaysTwoBeepTonesOnDevice: PASSED

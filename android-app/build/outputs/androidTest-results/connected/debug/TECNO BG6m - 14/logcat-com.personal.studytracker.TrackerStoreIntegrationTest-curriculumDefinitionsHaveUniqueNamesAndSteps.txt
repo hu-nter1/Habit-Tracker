@@ -1,5 +1,0 @@
-11-22 13:18:48.761 24991 25048 I TestRunner: started: curriculumDefinitionsHaveUniqueNamesAndSteps(com.personal.studytracker.TrackerStoreIntegrationTest)
-11-22 13:18:48.764  1055  1253 I InputReader: processEventsLocked: type=3 Count=4 code=57 value=-1 deviceId=1 when=315954138151000
-11-22 13:18:48.764  1055  1253 D InputReader: dispatchTouches action UP now(ns): 315954138434203
-11-22 13:18:48.764  1055  1253 D InputReader: notifyMotion call dispatcher
-11-22 13:18:48.767 24991 25048 I TestRunner: finished: curriculumDefinitionsHaveUniqueNamesAndSteps(com.personal.studytracker.TrackerStoreIntegrationTest)

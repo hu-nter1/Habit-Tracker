@@ -18,6 +18,9 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -354,6 +357,20 @@ public final class TrackerStoreIntegrationTest {
         assertTrue(hasTopic(reloaded, "custom-topic", "My topic"));
         assertTrue(reloaded.getTopics().get(0).items.get(0).done);
         assertTrue(reloaded.getTopics().get(2).items.get(0).done);
+    }
+
+    @Test public void focusPhaseTransitionPlaysTwoBeepTonesOnDevice() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        CountDownLatch completed = new CountDownLatch(1);
+        AtomicInteger beepCount = new AtomicInteger(-1);
+        TimerAlarmReceiver.playPhaseTransitionCue(context, count -> {
+            beepCount.set(count);
+            completed.countDown();
+        });
+
+        assertTrue("Transition cue did not finish in time",
+                completed.await(3, TimeUnit.SECONDS));
+        assertEquals(2, beepCount.get());
     }
 
     private static boolean hasTopic(TrackerStore store, String id, String name) {

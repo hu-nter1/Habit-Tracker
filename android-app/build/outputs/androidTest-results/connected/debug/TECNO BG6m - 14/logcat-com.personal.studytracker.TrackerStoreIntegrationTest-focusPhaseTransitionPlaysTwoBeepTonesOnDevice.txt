@@ -1,0 +1,133 @@
+11-22 15:30:41.291  7038  7053 I TestRunner: started: focusPhaseTransitionPlaysTwoBeepTonesOnDevice(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-22 15:30:41.374   633  1294 V AudioPolicyManagerCustomImplwhale: profile or devices is null, no need check
+11-22 15:30:41.375   619   619 D enhanceHAL: sunlightRead: current ambient = 128
+11-22 15:30:41.376   633  1294 I APM_AudioPolicyManager: selectOutput new bestOutput 749 criteria 0 100 0 0 0 0 0 0
+11-22 15:30:41.398   633  1001 I AudioFlinger: acquireWakeLock_l() AudioOut_2D status 0
+11-22 15:30:41.398   633   978 I AudioFlinger: acquireWakeLock_l() AudioOut_D status 0
+11-22 15:30:41.402   633 16569 I AudioFlinger: acquireWakeLock_l() AudioOut_2F5 status 0
+11-22 15:30:41.402   633   981 I AudioFlinger: acquireWakeLock_l() AudioOut_15 status 0
+11-22 15:30:41.402   633 16568 I AudioFlinger: acquireWakeLock_l() AudioOut_2ED status 0
+11-22 15:30:41.402   633   989 I AudioFlinger: acquireWakeLock_l() AudioOut_25 status 0
+11-22 15:30:41.403   633 16569 D AudioFlinger: ro.audio.silent is ignored since no output device is set
+11-22 15:30:41.403   633   981 D AudioFlinger: ro.audio.silent is ignored since no output device is set
+11-22 15:30:41.403   633   989 D AudioFlinger: ro.audio.silent is ignored since no output device is set
+11-22 15:30:41.408  7038  7055 I AudioTrack: set(): streamType -1, sampleRate 0, format 0x1, channelMask 0x1, frameCount 882, flags 0, notificationFrames 0, sessionId 0, transferType 1, uid -1, pid -1
+11-22 15:30:41.409  7038  7055 I AudioTrack: set(): Building AudioTrack with attributes: usage=5 content=0 flags=0x100 tags=[]
+11-22 15:30:41.419   633  1294 D AudioFlinger: checkAttributionSourcePackage: Call getPackagesForUid begin
+11-22 15:30:41.420   633  1294 D AudioFlinger: checkAttributionSourcePackage: Call getPackagesForUid end
+11-22 15:30:41.423   633  1294 D AudioPolicyIntefaceImpl: getOutputForAttr: Call allowPlaybackCapture begin
+11-22 15:30:41.426   633  1294 D AudioPolicyIntefaceImpl: getOutputForAttr: Call allowPlaybackCapture end
+11-22 15:30:41.427   633  1294 I APM_AudioPolicyManager: getOutputForAttrInt() attributes={ Content type: AUDIO_CONTENT_TYPE_UNKNOWN Usage: AUDIO_USAGE_NOTIFICATION Source: AUDIO_SOURCE_INVALID Flags: 0x100 Tags:  } stream=AUDIO_STREAM_NOTIFICATION session 26729 selectedDeviceId 0
+11-22 15:30:41.429   633  1294 I APM_AudioPolicyManager: getOutputForAttrInt() device {AUDIO_DEVICE_OUT_BLUETOOTH_A2DP, @:SUPPRESSED}, sampling rate 0, format 0x1, channel mask 0x1, flags 0x4 stream AUDIO_STREAM_NOTIFICATION
+11-22 15:30:41.429   633  1294 I AudioPolicyManagerCustomImplwhale: isHifiEnable: hifi audio playback not enabled in this product
+11-22 15:30:41.429   633  1294 V AudioPolicyManagerCustomImplwhale: profile or devices is null, no need check
+11-22 15:30:41.429   633  1294 I APM_AudioPolicyManager: selectOutput new bestOutput 749 criteria 0 100 0 0 0 0 4 0
+11-22 15:30:41.429   633  1294 I APM_AudioPolicyManager: getOutputForAttrInt returns output 749 selectedDeviceId 3238
+11-22 15:30:41.429   633  1294 I APM_AudioPolicyManager: getOutputForAttr() returns output 749 requestedPortId 0 selectedDeviceId 3238 for port ID 3816
+11-22 15:30:41.431   633  1294 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000004) and output flags (00000000)
+11-22 15:30:41.463   633  1294 D AudioFlinger: Client defaulted notificationFrames to 882 for frameCount 9450
+11-22 15:30:41.468   633  1294 D AF::TrackHandle: getPackagesForUid: Call getPackagesForUid begin
+11-22 15:30:41.470   633  1294 D AF::TrackHandle: getPackagesForUid: Call getPackagesForUid end
+11-22 15:30:41.470   633  1294 D AF::TrackHandle: checkPlayAudioForUsage: OpPlayAudio begin
+11-22 15:30:41.472   633  1294 D AF::TrackHandle: OpPlayAudio: track:3181 usage:5 not muted
+11-22 15:30:41.472   633  1294 D AF::TrackHandle: onFirstRef: Call startWatchingMode begin
+11-22 15:30:41.475   633  1294 D AF::TrackHandle: onFirstRef: Call startWatchingMode end
+11-22 15:30:41.481  7038  7055 I AudioTrack: createTrack_l(0): AUDIO_OUTPUT_FLAG_FAST denied by server; frameCount 882 -> 9450
+11-22 15:30:41.494  7038  7055 I AudioTrack: start(3816): prior state:STATE_STOPPED
+11-22 15:30:41.495   633  1294 I APM_AudioPolicyManager: startOutput portId 3816
+11-22 15:30:41.495   633  1294 I APM_AudioPolicyManager: startOutput() output 749, stream 5, session 26729
+11-22 15:30:41.495   633  1294 I AudioPolicyManagerCustomBase: startOutputSetInt portId=3816 mOutputs.size=6
+11-22 15:30:41.495   633  1294 I AudioPolicyManagerCustomBase: startOutputSetInt out portId 3816
+11-22 15:30:41.497   633  1294 I APM_AudioPolicyManager: getNewOutputDevices selected devices {AUDIO_DEVICE_OUT_BLUETOOTH_A2DP, @:SUPPRESSED}
+11-22 15:30:41.498   633  1294 I APM_AudioPolicyManager: getNewOutputDevices selected devices AUDIO_DEVICE_NONE
+11-22 15:30:41.498   633  1294 I APM_AudioPolicyManager: setOutputDevices device {AUDIO_DEVICE_OUT_BLUETOOTH_A2DP, @:SUPPRESSED} delayMs 0
+11-22 15:30:41.502   633  1294 I AudioPolicyManagerCustomBase: startOutputSetEnd portId=3816 status=0
+11-22 15:30:41.502   633  1294 I AudioPolicyManagerCustomBase: startOutputSetEnd out portId 3816
+11-22 15:30:41.503   633  1294 D AudioFlinger: addTrack_l() Track ID 3181 stream type 5 is not supported by DTS
+11-22 15:30:41.503   633  1294 D audioserver: FGS Logger Transaction failed
+11-22 15:30:41.503   633  1294 D audioserver: -129
+11-22 15:30:41.506  7038  7056 I AudioTrack: stop(3816): prior state:STATE_ACTIVE
+11-22 15:30:41.506  7038  7056 D AudioTrack: stop(3816): called with 3528 frames delivered
+11-22 15:30:41.513  1055  1772 D SceneRecognizer: notifySceneStatusChanged: notify 1 receivers
+11-22 15:30:41.535   601   637 I BTAudioSessionAidl: UpdateSourceMetadata - SessionType=A2DP_SOFTWARE_ENCODING_DATAPATH,1 track(s)
+11-22 15:30:41.537   619   619 D enhanceHAL: sunlightRead: current ambient = 122
+11-22 15:30:41.538   601  7871 I BTAudioHalStream: out_write: state=STANDBY first time bytes=1792
+11-22 15:30:41.538   601  7871 I BTAudioHalDeviceProxyAIDL: Start: session_type=A2DP_SOFTWARE_ENCODING_DATAPATH, cookie=0x100, state=STANDBY, mono=false request
+11-22 15:30:41.580 15986  3146 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3370 btif_av_stream_started_ready: btif_av_stream_started_ready: Peer xx:xx:xx:xx:3b:39 : state=2 flags=0x0(None) ready=0
+11-22 15:30:41.587 15986  3146 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3341 btif_av_stream_ready: btif_av_stream_ready: Peer xx:xx:xx:xx:3b:39 : state=2, flags=0x0(None)
+11-22 15:30:41.598 15986  3146 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3256 btif_av_stream_start_with_latency: btif_av_stream_start_with_latency
+11-22 15:30:41.603 15986  3146 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3265 btif_av_stream_start_with_latency: peer_address=xx:xx:xx:xx:3b:39 event=BTIF_AV_START_STREAM_REQ_EVT(0x1c) use_latency_mode=false
+11-22 15:30:41.616 15986  3146 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3497 btif_av_get_peer_sep: Peer xx:xx:xx:xx:3b:39 SEP is Sink (1)
+11-22 15:30:41.617 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:1987 ProcessEvent: virtual bool BtifAvStateMachine::StateOpened::ProcessEvent(uint32_t, void *): Peer xx:xx:xx:xx:3b:39 : event=BTIF_AV_START_STREAM_REQ_EVT(0x1c) flags=0x0(None)
+11-22 15:30:41.617 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:1992 ProcessEvent: Stream use_latency_mode=false
+11-22 15:30:41.621 15986 16021 I bt_bta_av: packages/modules/Bluetooth/system/bta/av/bta_av_api.cc:222 BTA_AvStart: Starting audio/video stream data transfer bta_handle:65, use_latency_mode:false
+11-22 15:30:41.621 15986 16021 I bt_bta_av: packages/modules/Bluetooth/system/bta/av/bta_av_aact.cc:1854 bta_av_do_start: A2dp stream start peer:xx:xx:xx:xx:3b:39 sco_occupied:false av_role:0x0 started:false wait:0x0
+11-22 15:30:41.624 15986  3146 I bt_stack: [INFO:a2dp_encoding_aidl.cc(98)] StartRequest: accepted
+11-22 15:30:41.635 15986 16021 I bt_btm_pm: packages/modules/Bluetooth/system/stack/acl/btm_pm.cc:269 BTM_SetPowerMode: Setting power mode for peer:xx:xx:xx:xx:3b:39 current_mode:immediate:sniff[2] new_mode:forced:active[0]
+11-22 15:30:41.635 15986 16021 I bt_btm_pm: packages/modules/Bluetooth/system/stack/acl/btm_pm.cc:570 btm_pm_snd_md_req: Switching from immediate:sniff[0x02] to immediate:active[0x00]
+11-22 15:30:41.659 15986 16031 I BluetoothAdapterService: getActiveDevices: A2dp device: XX:XX:XX:XX:3B:39
+11-22 15:30:41.694 15986 16021 I bt_l2cap: packages/modules/Bluetooth/system/stack/l2cap/l2c_api.cc:1096 L2CA_UseLatencyMode: BDA: 41:42:7e:8f:3b:39, use_latency_mode: false
+11-22 15:30:41.695 15986 16021 I bt_bta_av: packages/modules/Bluetooth/system/bta/av/bta_av_aact.cc:1920 bta_av_do_start: bta_av_do_start: peer xx:xx:xx:xx:3b:39 start requested: sco_occupied:false role:0x10 started:false wait:0x0
+11-22 15:30:41.699   619   619 D enhanceHAL: sunlightRead: current ambient = 135
+11-22 15:30:41.716   602   602 D bt_vendor: op for BT_VND_OP_LPM_WAKE_SET_STATE
+11-22 15:30:41.722 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 15:30:41.722 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 15:30:41.725 15986 16021 I bt_btm_pm: packages/modules/Bluetooth/system/stack/acl/btm_pm.cc:684 btm_pm_proc_cmd_status: Clearing pending power mode link state:immediate:pending
+11-22 15:30:41.725 15986 16021 E bluetooth: packages/modules/Bluetooth/system/bta/dm/bta_dm_pm.cc:1087 bta_dm_pm_btm_status: Received unknown power mode status event:5
+11-22 15:30:41.728 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 15:30:41.728 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 15:30:41.787  7038  7055 I AudioTrack: start(3816): prior state:STATE_STOPPED
+11-22 15:30:41.790  7038  7056 I AudioTrack: stop(3816): prior state:STATE_ACTIVE
+11-22 15:30:41.790  7038  7056 D AudioTrack: stop(3816): called with 3528 frames delivered
+11-22 15:30:41.844  1392  1392 D TranSignalStrengthComponentImpl: [LTE] dbm: -97
+11-22 15:30:41.844  1392  1392 D TranSignalStrengthComponentImpl: [LTE] dbm: -97
+11-22 15:30:41.846  1392  1902 I TranPhoneInterfaceManager: MPSTCB - onSignalStrengthsChanged
+11-22 15:30:41.846  1392  1902 D TranPhoneInterfaceManager: [onSignalStrengthsChanged]
+11-22 15:30:41.846  1392  1902 D TranSmartAllocController: mDefaultDataSubId = 5  subId = 5
+11-22 15:30:41.846  1392  1902 D TranSmartAllocController: mSupport = true  mBwAllocEnable = true mSimReady =true  mScreenOn =true
+11-22 15:30:41.847  1055  1149 D TranSignalStrengthComponentImpl: [LTE] dbm: -97
+11-22 15:30:41.848  1392  1392 D UpLinkDataController: onSignalStrengthsChanged
+11-22 15:30:41.849  1392  6192 D UpLinkDataController: IdleState.processMessage:2
+11-22 15:30:41.849  1432  1432 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+11-22 15:30:41.861   619   619 D enhanceHAL: sunlightRead: current ambient = 151
+11-22 15:30:41.876 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 15:30:41.877 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 15:30:41.878 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 15:30:41.878 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 15:30:41.879 15986 16021 I bt_btm_pm: packages/modules/Bluetooth/system/stack/acl/btm_pm.cc:724 btm_pm_proc_mode_change: Power mode switched from immediate:pending[5] to immediate:active[0]
+11-22 15:30:41.880 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 15:30:41.880 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 15:30:41.881 15986 16027 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:123 drop: Dropping event MAX_SLOTS_CHANGE
+11-22 15:30:41.881 15986 16021 I bt_bta_av: packages/modules/Bluetooth/system/bta/av/bta_av_aact.cc:2252 bta_av_start_ok: bta_av_start_ok: peer xx:xx:xx:xx:3b:39 bta_handle:0x41 wait:0x0 role:0x10 local_tsep:0
+11-22 15:30:41.881 15986 16021 I l2c_utils: packages/modules/Bluetooth/system/stack/l2cap/l2c_utils.cc:2331 l2cu_set_acl_priority_unisoc: Set ACL priority: High Priority Mode
+11-22 15:30:41.885 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 15:30:41.885 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 15:30:41.888 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+11-22 15:30:41.888 15986 16029 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+11-22 15:30:41.889 15986 16027 E bluetooth: packages/modules/Bluetooth/system/gd/hci/acl_manager/classic_impl.h:618 on_qos_setup_complete: Received on_qos_setup_complete with error code UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE
+11-22 15:30:41.893 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:2007 ProcessEvent: virtual bool BtifAvStateMachine::StateOpened::ProcessEvent(uint32_t, void *): Peer xx:xx:xx:xx:3b:39 : event=BTA_AV_START_EVT(0x4) status=0 suspending=0 initiator=1 flags=0x4(PENDING_START)
+11-22 15:30:41.894 15986 16021 I bt_stack: [INFO:btif_a2dp.cc(53)] btif_a2dp_on_started: ## ON A2DP STARTED ## peer xx:xx:xx:xx:3b:39 p_av_start:0xec4f96d0
+11-22 15:30:41.894 15986 16021 I bt_stack: [INFO:btif_a2dp.cc(74)] btif_a2dp_on_started: peer xx:xx:xx:xx:3b:39 status:0 suspending:false initiator:true
+11-22 15:30:41.895 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:3497 btif_av_get_peer_sep: Peer xx:xx:xx:xx:3b:39 SEP is Sink (1)
+11-22 15:30:41.895 15986 16021 I bt_btif_a2dp_source: packages/modules/Bluetooth/system/btif/src/btif_a2dp_source.cc:627 btif_a2dp_source_start_audio_req: btif_a2dp_source_start_audio_req: state=STATE_RUNNING
+11-22 15:30:41.895 15986 16021 I bt_stack: [INFO:a2dp_encoding_aidl.cc(506)] ack_stream_started: result=SUCCESS_FINISHED
+11-22 15:30:41.895 15986 16055 I bt_btif_a2dp_source: packages/modules/Bluetooth/system/btif/src/btif_a2dp_source.cc:800 btif_a2dp_source_audio_tx_start_event: btif_a2dp_source_audio_tx_start_event: streaming false state=STATE_RUNNING
+11-22 15:30:41.896 15986 16055 I a2dp_aac_encoder: packages/modules/Bluetooth/system/stack/a2dp/a2dp_aac_encoder.cc:470 a2dp_aac_feeding_reset: a2dp_aac_feeding_reset: PCM bytes 4057 per tick 23 ms
+11-22 15:30:41.896   601   614 I BTAudioProviderStub: streamStarted - SessionType=A2DP_SOFTWARE_ENCODING_DATAPATH, status=SUCCESS
+11-22 15:30:41.896   601   614 I BTAudioSessionAidl: ReportControlStatus - status=SUCCESS for SessionType=A2DP_SOFTWARE_ENCODING_DATAPATH, bluetooth_audio=0x0100 started
+11-22 15:30:41.897   601   614 I BTAudioHalDeviceProxyAIDL: control_result_cb: session_type=A2DP_SOFTWARE_ENCODING_DATAPATH, cookie=0x100, previous_state=STARTING, status=SUCCESS
+11-22 15:30:41.897   601  7871 I BTAudioHalDeviceProxyAIDL: Start: session_type=A2DP_SOFTWARE_ENCODING_DATAPATH, cookie=0x100, state=STARTED, mono=false done
+11-22 15:30:41.897 15986 16021 I bt_btif_a2dp_sink: packages/modules/Bluetooth/system/btif/src/btif_a2dp_sink.cc:585 btif_a2dp_sink_set_rx_flush: btif_a2dp_sink_set_rx_flush: enable=false
+11-22 15:30:41.897 15986 16021 I btif_av : packages/modules/Bluetooth/system/btif/src/btif_av.cc:2593 btif_report_audio_state: btif_report_audio_state: peer_address=xx:xx:xx:xx:3b:39 state=2
+11-22 15:30:41.898   633 16568 W AudioFlinger: write blocked for 360 msecs, 39 delayed writes, thread 749
+11-22 15:30:41.907 15986 16031 I BluetoothA2dpServiceJni: bta2dp_audio_state_callback
+11-22 15:30:41.910  7038  7055 D AudioTrack: destructor portId(3816)
+11-22 15:30:41.911  7038  7055 I AudioTrack: stop(3816): prior state:STATE_STOPPED
+11-22 15:30:41.929   601   637 D dtsaudio: set volume state to 0.004
+11-22 15:30:41.930 15986 16031 D A2dpNativeInterface: onAudioStateChanged: A2dpStackEvent {type:EVENT_TYPE_AUDIO_STATE_CHANGED, device:XX:XX:XX:XX:3B:39, value1:STARTED}
+11-22 15:30:41.931   601   637 I BTAudioSessionAidl: UpdateSourceMetadata - SessionType=A2DP_SOFTWARE_ENCODING_DATAPATH,1 track(s)
+11-22 15:30:41.932 15986 16052 D A2dpStateMachine: handleMessage: E msg.what=101
+11-22 15:30:41.932 15986 16052 D A2dpStateMachine: processMsg: Connected
+11-22 15:30:41.935 15986 16052 D A2dpStateMachine: Connected process message(XX:XX:XX:XX:3B:39): STACK_EVENT
+11-22 15:30:41.935 15986 16052 D A2dpStateMachine: Connected: stack event: A2dpStackEvent {type:EVENT_TYPE_AUDIO_STATE_CHANGED, device:XX:XX:XX:XX:3B:39, value1:STARTED}
+11-22 15:30:41.935  7038  7053 I TestRunner: finished: focusPhaseTransitionPlaysTwoBeepTonesOnDevice(com.personal.studytracker.TrackerStoreIntegrationTest)

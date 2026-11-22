@@ -2455,13 +2455,23 @@ public final class MainActivity extends AppCompatActivity {
         TextView topicLabel = fieldLabel(timerRunning ? "SESSION TARGET" : "STUDY TARGET");
         timerCard.addView(topicLabel);
         timerCard.addView(timerTopic);
-        if (!timerCurriculumStep.isEmpty()) {
-            addCardHintTo(timerCard, "Curriculum step · " + timerCurriculumStep);
-        }
         String timerSoundValue = timerPrefs.getString(TimerAlarmScheduler.KEY_SOUND, "");
         Uri timerSound = timerSoundValue.isEmpty() ? null : Uri.parse(timerSoundValue);
         Uri displayedTimerSound = timerSound == null
                 ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : timerSound;
+        MaterialButton timerSoundButton = outlinedButton();
+        stylePageOutlinedButton(timerSoundButton);
+        timerSoundButton.setText("Timer alarm sound · "
+                + getRingtoneTitle(displayedTimerSound));
+        timerSoundButton.setContentDescription("Choose timer alarm sound");
+        timerSoundButton.setOnClickListener(view -> chooseTimerSound(timerSound));
+        LinearLayout.LayoutParams timerSoundButtonParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        timerSoundButtonParams.bottomMargin = dp(12);
+        timerCard.addView(timerSoundButton, timerSoundButtonParams);
+        if (!timerCurriculumStep.isEmpty()) {
+            addCardHintTo(timerCard, "Curriculum step · " + timerCurriculumStep);
+        }
 
         FrameLayout timerFace = new FrameLayout(this);
         timerProgress = new CircularProgressIndicator(this);
@@ -3135,21 +3145,16 @@ public final class MainActivity extends AppCompatActivity {
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE);
         String sessionId = prefs.getString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, "");
         if (sessionId.isEmpty()) return;
-        EditText recap = input("What went well or needs another pass?",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                        | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        recap.setMinLines(2);
-        recap.setMaxLines(5);
         new AlertDialog.Builder(this)
-                .setTitle("Session reflection")
-                .setMessage("Add an optional note to this saved session.")
-                .setView(recap)
-                .setNegativeButton("Skip", (dialog, which) -> prefs.edit()
-                        .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply())
-                .setPositiveButton("Save note", (dialog, which) -> runStoreAction(() -> {
-                    store.updateSessionRecap(sessionId, recap.getText().toString());
+                .setTitle("Keep this session?")
+                .setMessage("Choose whether to keep this timer session in your history.")
+                .setNegativeButton("Dismiss session", (dialog, which) -> runStoreAction(() -> {
+                    store.deleteSession(sessionId);
                     prefs.edit().remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply();
+                    render();
                 }))
+                .setPositiveButton("Save session", (dialog, which) -> prefs.edit()
+                        .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply())
                 .setCancelable(false)
                 .show();
     }
@@ -4029,6 +4034,8 @@ public final class MainActivity extends AppCompatActivity {
                     && "Free study / Review".equals(selectedTopicName))) {
                 selectedPosition = names.size() - 1;
             }
+            names.add("Other activity...");
+            ids.add("other-activity");
         }
         field.setAdapter(new ArrayAdapter<String>(this, 0, names) {
             @Override public View getView(int position, View convertView,
@@ -4050,6 +4057,11 @@ public final class MainActivity extends AppCompatActivity {
         field.setDropDownHeight(dp(420));
         field.setMinHeight(dp(48));
         field.setOnItemClickListener((parent, view, position, itemId) -> {
+            if (includeFreeStudy && field == timerTopic
+                    && "other-activity".equals(ids.get(position))) {
+                promptForTimerActivity(field);
+                return;
+            }
             field.setTag(ids.get(position));
             if (includeFreeStudy && field == timerTopic) {
                 timerTopicIdValue = ids.get(position);
@@ -4063,6 +4075,35 @@ public final class MainActivity extends AppCompatActivity {
         field.setOnClickListener(view -> field.showDropDown());
         field.setContentDescription(hint + ". Tap to choose a topic.");
         return field;
+    }
+
+    private void promptForTimerActivity(MaterialAutoCompleteTextView field) {
+        EditText activityName = input("Activity name", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Time another activity")
+                .setMessage("Name the activity to save its time separately from your study targets.")
+                .setView(activityName)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Use activity", null)
+                .create();
+        dialog.setOnCancelListener(ignored -> field.setText(timerTopicValue, false));
+        dialog.setOnShowListener(ignored ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+                    String value = activityName.getText().toString().trim();
+                    if (value.isEmpty()) {
+                        activityName.setError("Enter an activity name");
+                        return;
+                    }
+                    timerTopicIdValue = "";
+                    timerTopicValue = value;
+                    timerTopicOverridden = true;
+                    timerCurriculumStep = "";
+                    field.setTag("");
+                    field.setText(value, false);
+                    dialog.dismiss();
+                }));
+        dialog.show();
     }
 
     private List<String> readingTargetNames() {
@@ -4088,6 +4129,15 @@ public final class MainActivity extends AppCompatActivity {
             if (!savedTarget.isEmpty() && !isRemovedReadingTarget(savedTarget)
                     && !targets.contains(savedTarget)) {
                 targets.add(savedTarget);
+            }
+        }
+        for (TrackerStore.Session session : store.getSessions()) {
+            if (session.topicId == null || session.topicId.isEmpty()) {
+                String savedActivity = topicNameForSession(session);
+                if (!savedActivity.isEmpty() && !isRemovedReadingTarget(savedActivity)
+                        && !targets.contains(savedActivity)) {
+                    targets.add(savedActivity);
+                }
             }
         }
         return targets;

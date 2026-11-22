@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -15,6 +17,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
+import java.util.function.IntConsumer;
 
 public final class TimerAlarmReceiver extends BroadcastReceiver {
     private static final String TAG = "StudyTrackerAlarm";
@@ -250,12 +253,47 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
     }
 
     private void cuePhaseTransition(Context context) {
+        BroadcastReceiver.PendingResult pendingResult = goAsync();
+        playPhaseTransitionCue(context, beepCount -> {
+            if (beepCount != 2) {
+                Log.e(TAG, "Focus phase transition played " + beepCount + " of 2 beeps");
+            }
+            pendingResult.finish();
+        });
+    }
+
+    static void playPhaseTransitionCue(Context context, IntConsumer onComplete) {
         Vibrator vibrator = context.getSystemService(Vibrator.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && vibrator != null && vibrator.hasVibrator()) {
             vibrator.vibrate(VibrationEffect.createOneShot(
                     160, VibrationEffect.DEFAULT_AMPLITUDE));
         }
+        Thread beepThread = new Thread(() -> {
+            ToneGenerator toneGenerator = null;
+            int beepCount = 0;
+            try {
+                toneGenerator = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+                for (int beep = 0; beep < 3; beep++) {
+                    if (toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, 220)) {
+                        beepCount++;
+                    }
+                    Thread.sleep(220);
+                    toneGenerator.stopTone();
+                    if (beep < 2) Thread.sleep(180);
+                }
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                Log.w(TAG, "Focus phase transition beeps were interrupted after "
+                        + beepCount + " beeps", exception);
+            } catch (RuntimeException exception) {
+                Log.e(TAG, "Could not play focus phase transition beeps", exception);
+            } finally {
+                if (toneGenerator != null) toneGenerator.release();
+                onComplete.accept(beepCount);
+            }
+        }, "focus-phase-beep");
+        beepThread.start();
     }
 
     private void notifyActivity(Context context) {
