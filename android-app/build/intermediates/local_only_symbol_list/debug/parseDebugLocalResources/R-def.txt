@@ -39,6 +39,7 @@ drawable ic_action_chevron_right
 drawable ic_action_more
 drawable ic_action_pause
 drawable ic_action_play
+drawable ic_action_stop
 drawable ic_launcher_foreground
 drawable ic_location
 drawable ic_tab_daily

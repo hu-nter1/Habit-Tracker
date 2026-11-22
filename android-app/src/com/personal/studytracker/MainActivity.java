@@ -3,6 +3,7 @@ package com.personal.studytracker;
 import android.app.AlertDialog;
 import android.Manifest;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -38,6 +39,7 @@ import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -47,6 +49,8 @@ import android.widget.Toast;
 import android.app.DatePickerDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.snackbar.Snackbar;
+import androidx.core.content.ContextCompat;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
@@ -84,7 +88,7 @@ public final class MainActivity extends AppCompatActivity {
     private static final String BUTTON_DARK = "#173F37";
     private static final String BUTTON_SURFACE = "#214A40";
     private static final String BUTTON_OUTLINE = "#648C79";
-    private static final int ACTION_BUTTON_HEIGHT_DP = 48;
+    private static final int ACTION_BUTTON_HEIGHT_DP = 44;
     private static final String[] TABS = {
             "Today", "Habits", "Study", "Review", "Learn"
     };
@@ -109,14 +113,22 @@ public final class MainActivity extends AppCompatActivity {
     private LocalDate habitWeekStart = LocalDate.now().with(DayOfWeek.MONDAY);
     private boolean showHabitWeek = false;
     private boolean showAllTodayStreaks;
-    private boolean showTargets = false;
     private int sessionHistoryLimit = 20;
     private boolean remindersExpanded;
+    private boolean reviewComparisonExpanded;
+    private boolean reviewReflectionExpanded;
+    private boolean reviewMonthExpanded;
+    private boolean todayHabitsExpanded;
+    private boolean todayComingUpExpanded;
+    private boolean habitsChecklistExpanded;
     private String pendingReminderKind;
     private boolean timerRunning;
     private boolean timerPaused;
     private boolean timerStopwatch;
     private boolean stopwatchMode;
+    private boolean timerCycleEnabled;
+    private boolean timerCycleBreak;
+    private boolean cycleModeSelected;
     private boolean resetScrollOnRender;
     private boolean focusTimerReceiverRegistered;
     private long timerStartMillis;
@@ -128,11 +140,16 @@ public final class MainActivity extends AppCompatActivity {
     private String timerToken = "";
     private String timerTopicValue = "";
     private String timerTopicIdValue = "";
-    private boolean timerInterruptedValue;
+    private String timerIntentionValue = "";
+    private String timerRecapValue = "";
+    private String timerDistractionsValue = "";
+    private String timerCurriculumStep = "";
     private final Set<String> expandedTopics = new HashSet<>();
+    private String topicSearch = "";
+    private String habitSearch = "";
+    private String planSearch = "";
     private MaterialAutoCompleteTextView timerTopic;
     private EditText timerMinutes;
-    private CheckBox timerInterrupted;
     private TextView timerStatus;
     private TextView timerCountdown;
     private CircularProgressIndicator timerProgress;
@@ -143,11 +160,13 @@ public final class MainActivity extends AppCompatActivity {
     private TextView durationIntro;
     private TextView durationLabel;
     private LinearLayout timerPresets;
+    private EditText intentionInput;
     private LocationListener locationListener;
     private final Handler handler = new Handler();
     private final BroadcastReceiver focusTimerStateReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             restoreTimerState();
+            reloadStore();
             if (!timerRunning || timerPaused) handler.removeCallbacks(timerTick);
             else if ("Study".equals(activeTab)) handler.post(timerTick);
             if ("Study".equals(activeTab) || "Today".equals(activeTab)) render();
@@ -160,6 +179,8 @@ public final class MainActivity extends AppCompatActivity {
     private static final int REQUEST_EVENING_RINGTONE = 4105;
     private static final int REQUEST_PLAN_NOTIFICATIONS = 4106;
     private static final int REQUEST_TIMER_RINGTONE = 4107;
+    private static final int REQUEST_EXPORT_BACKUP = 4108;
+    private static final int REQUEST_IMPORT_BACKUP = 4109;
     private final Runnable clockTick = new Runnable() {
         @Override public void run() {
             if (headerDateTime != null) {
@@ -194,7 +215,7 @@ public final class MainActivity extends AppCompatActivity {
             startActivity(settings);
         } catch (RuntimeException exception) {
             Log.e(TAG, "Could not open alarm notification settings", exception);
-            Toast.makeText(this, "Open Day by Day's notification settings to enable alarms.",
+            Toast.makeText(this, "Open Sylvara's notification settings to enable alarms.",
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -214,7 +235,7 @@ public final class MainActivity extends AppCompatActivity {
             startActivity(settings);
         } catch (RuntimeException exception) {
             Log.e(TAG, "Could not open focus timer notification settings", exception);
-            Toast.makeText(this, "Open Day by Day's notification settings to enable timer notifications.",
+            Toast.makeText(this, "Open Sylvara's notification settings to enable timer notifications.",
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -272,7 +293,7 @@ public final class MainActivity extends AppCompatActivity {
             if (timerPaused) return;
             if (timerStopwatch) {
                 long elapsed = activeStopwatchSeconds(System.currentTimeMillis());
-                if (timerStatus != null) timerStatus.setText("Stopwatch in progress");
+                if (timerStatus != null) timerStatus.setText("Stopwatch");
                 if (timerCountdown != null) {
                     String elapsedLabel = formatStopwatchTime(elapsed);
                     timerCountdown.setText(elapsedLabel);
@@ -310,7 +331,7 @@ public final class MainActivity extends AppCompatActivity {
                 handler.postDelayed(this, 300);
                 return;
             }
-            timerStatus.setText("Focus session in progress");
+            timerStatus.setText(timerCycleBreak ? "Rest and reset" : "Focusing");
             if (timerCountdown != null) {
                 String countdown = formatClock((int) remaining);
                 timerCountdown.setText(countdown);
@@ -343,7 +364,7 @@ public final class MainActivity extends AppCompatActivity {
         PlanReminderReceiver.ensureNotificationChannel(this);
         content = findViewById(R.id.content);
         tabs = findViewById(R.id.tabs);
-        tabs.setMinimumHeight(dp(48));
+        tabs.setMinimumHeight(dp(44));
         scroll = findViewById(R.id.main_scroll);
         scroll.setBackground(new AnimatedPageBackground(
                 getDrawable(R.drawable.bg_botanical_overlay)));
@@ -351,9 +372,12 @@ public final class MainActivity extends AppCompatActivity {
         headerLocation = findViewById(R.id.header_location);
         setPressableText(headerLocation, "Show or refresh your area");
         headerLocation.setOnClickListener(view -> requestLocation());
-        remindersExpanded = getSharedPreferences(
-                DailyReminderScheduler.PREFS, MODE_PRIVATE)
-                .getBoolean("settings_expanded", false);
+        SharedPreferences appUiPrefs = getSharedPreferences(
+                DailyReminderScheduler.PREFS, MODE_PRIVATE);
+        remindersExpanded = appUiPrefs.getBoolean("settings_expanded", false);
+        todayHabitsExpanded = appUiPrefs.getBoolean("today_habits_expanded", false);
+        todayComingUpExpanded = appUiPrefs.getBoolean("today_coming_up_expanded", false);
+        habitsChecklistExpanded = appUiPrefs.getBoolean("habits_checklist_expanded", false);
         restoreTimerState();
         clockTick.run();
         requestLocation();
@@ -387,11 +411,8 @@ public final class MainActivity extends AppCompatActivity {
         super.onResume();
         if (!focusTimerReceiverRegistered) {
             IntentFilter filter = new IntentFilter(FocusTimerActionReceiver.ACTION_STATE_CHANGED);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(focusTimerStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                registerReceiver(focusTimerStateReceiver, filter);
-            }
+            ContextCompat.registerReceiver(this, focusTimerStateReceiver, filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             focusTimerReceiverRegistered = true;
         }
         if (headerDateTime != null) {
@@ -477,7 +498,25 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_TIMER_RINGTONE && resultCode == RESULT_OK) {
+        if (requestCode == REQUEST_EXPORT_BACKUP && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            try (java.io.OutputStream output = getContentResolver().openOutputStream(data.getData())) {
+                store.exportData(output);
+                Toast.makeText(this, "Backup exported", Toast.LENGTH_LONG).show();
+            } catch (IOException exception) {
+                showError(exception);
+            }
+        } else if (requestCode == REQUEST_IMPORT_BACKUP && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            try (java.io.InputStream input = getContentResolver().openInputStream(data.getData())) {
+                store.importData(input);
+                reloadStore();
+                render();
+                Toast.makeText(this, "Backup restored", Toast.LENGTH_LONG).show();
+            } catch (IOException exception) {
+                showError(exception);
+            }
+        } else if (requestCode == REQUEST_TIMER_RINGTONE && resultCode == RESULT_OK) {
             Uri sound = data == null ? null
                     : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
             getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
@@ -609,12 +648,18 @@ public final class MainActivity extends AppCompatActivity {
         timerToken = prefs.getString(TimerAlarmScheduler.KEY_TOKEN, "");
         timerTopicValue = prefs.getString(TimerAlarmScheduler.KEY_TOPIC, "");
         timerTopicIdValue = prefs.getString(TimerAlarmScheduler.KEY_TOPIC_ID, "");
+        timerIntentionValue = prefs.getString(TimerAlarmScheduler.KEY_INTENTION, "");
+        timerRecapValue = prefs.getString(TimerAlarmScheduler.KEY_RECAP, "");
+        timerDistractionsValue = prefs.getString(TimerAlarmScheduler.KEY_DISTRACTIONS, "");
+        timerCurriculumStep = prefs.getString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "");
+        timerCycleEnabled = prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false);
+        timerCycleBreak = prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false);
+        cycleModeSelected = timerCycleEnabled;
         timerStopwatch = prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false);
         stopwatchMode = prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH_MODE, false);
         if (timerTopicIdValue.isEmpty()) {
             timerTopicIdValue = topicIdForName(timerTopicValue);
         }
-        timerInterruptedValue = prefs.getBoolean(TimerAlarmScheduler.KEY_INTERRUPTED, false);
         if (timerRunning && !timerPaused && !timerStopwatch && !timerToken.isEmpty()) {
             long dueAt = Math.max(System.currentTimeMillis(), timerEndMillis);
             TimerAlarmScheduler.scheduleTimer(this, dueAt, timerToken);
@@ -669,6 +714,37 @@ public final class MainActivity extends AppCompatActivity {
             scroll.post(() -> scroll.scrollTo(0, 0));
         } else {
             restoreScrollAfterLayout(previousScroll);
+        }
+    }
+
+    private void renderTodayStudyComparison(LocalDate today) {
+        String saved = store.getStudyComparisons().get(today.toString());
+        LinearLayout card = addCardBody(content, Color.parseColor(GREEN));
+        card.addView(text("How was today compared with yesterday?", 15, true));
+        MaterialButton comparison = outlinedButton();
+        String[] labels = {"More", "Same", "Less", "No study"};
+        String[] values = {
+                TrackerStore.STUDY_MORE, TrackerStore.STUDY_SAME,
+                TrackerStore.STUDY_LESS, TrackerStore.STUDY_NONE
+        };
+        int selected = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(saved)) selected = i;
+        }
+        comparison.setText(saved == null ? "Choose comparison" : labels[selected]);
+        stylePageOutlinedButton(comparison);
+        comparison.setOnClickListener(view -> new AlertDialog.Builder(this)
+                .setTitle("Compared with yesterday")
+                .setItems(labels, (dialog, index) -> runStoreAction(() -> {
+                    store.setStudyComparison(today.toString(), values[index]);
+                    render();
+                }))
+                .show());
+        card.addView(comparison, cardParams());
+        if (saved == null) {
+            addCardHintTo(card, "This is your feeling, separate from measured focus and reading time.");
+        } else {
+            addCardHintTo(card, "Saved for today · tap to change");
         }
     }
 
@@ -732,12 +808,6 @@ public final class MainActivity extends AppCompatActivity {
         addMetricTile(secondMetrics, "Curriculum", String.format(Locale.getDefault(),
                 curriculum.totalItems == 0 ? "—" : "%.0f%%", curriculum.percentage()), AMBER);
         summary.addView(secondMetrics);
-        addSecondaryButton(summary, targetCount == 0
-                ? "Set a number goal" : "Review goals & targets", () -> {
-            showTargets = true;
-            selectTab("Study");
-        });
-
         MaterialButton focusButton = primaryButton();
         focusButton.setText(timerRunning ? "Return to your focus session" : "Start a focus session");
         focusButton.setIcon(getDrawable(R.drawable.ic_tab_sessions));
@@ -748,11 +818,9 @@ public final class MainActivity extends AppCompatActivity {
         focusButton.setOnClickListener(view -> selectTab("Study"));
         content.addView(focusButton, cardParams());
 
-        renderDailyReminders();
+        renderTodayStudyComparison(today);
 
-        sectionTitle("Today's plan");
-        renderPlanItems(content, today);
-        addSecondaryButton(content, "Add to today's plan", () -> openPlanDialog(null, today));
+        renderDailyReminders();
 
         sectionTitle("Today's habits");
         if (habits.isEmpty()) {
@@ -777,48 +845,38 @@ public final class MainActivity extends AppCompatActivity {
             progressParams.setMargins(dp(6), dp(2), dp(6), dp(4));
             habitProgress.addView(progress, progressParams);
 
-            for (TrackerStore.Habit habit : habits) {
-                LinearLayout body = addCardBody(content, Color.parseColor(
-                        habit.core ? AMBER : GREEN));
-                CheckBox check = new CheckBox(this);
-                check.setText(habit.name + (habit.core ? "  ·  Core" : ""));
-                styleCheckBox(check);
-                check.setChecked(checks != null
-                        && Boolean.TRUE.equals(checks.get(habit.id)));
-                check.setOnCheckedChangeListener((button, checked) -> runStoreAction(() -> {
-                    store.setCheck(habit.id, today.toString(), checked);
-                    render();
-                }));
-                body.addView(check);
+            LinearLayout habitToggleRow = row();
+            MaterialButton habitToggle = outlinedButton();
+            stylePageOutlinedButton(habitToggle);
+            habitToggle.setText(todayHabitsExpanded ? "Hide habit checkboxes" : "Check habits");
+            habitToggle.setOnClickListener(view -> {
+                todayHabitsExpanded = !todayHabitsExpanded;
+                getSharedPreferences(DailyReminderScheduler.PREFS, MODE_PRIVATE).edit()
+                        .putBoolean("today_habits_expanded", todayHabitsExpanded).apply();
+                render();
+            });
+            habitToggleRow.addView(habitToggle,
+                    new LinearLayout.LayoutParams(0, dp(48), 1));
+            content.addView(habitToggleRow, cardParams());
+
+            if (todayHabitsExpanded) {
+                for (TrackerStore.Habit habit : habits) {
+                    LinearLayout body = addCardBody(content, Color.parseColor(
+                            habit.core ? AMBER : GREEN));
+                    CheckBox check = new CheckBox(this);
+                    check.setText(habit.name + (habit.core ? "  ·  Core" : ""));
+                    styleCheckBox(check);
+                    check.setChecked(checks != null
+                            && Boolean.TRUE.equals(checks.get(habit.id)));
+                    check.setOnCheckedChangeListener((button, checked) -> runStoreAction(() -> {
+                        store.setCheck(habit.id, today.toString(), checked);
+                        render();
+                    }));
+                    body.addView(check);
+                }
             }
-            addSecondaryButton(content, "Manage habits & weekly view",
-                    () -> selectTab("Habits"));
         }
 
-        if (targetCount > 0) {
-            sectionTitle("Today's targets");
-            addHint(targetHits + " of " + targetCount
-                    + " targets met. Add or review entries in Targets.");
-        }
-        if (curriculum.totalItems > 0) {
-            sectionTitle("Learning progress");
-            addHint(curriculum.completedItems + " of " + curriculum.totalItems
-                    + " curriculum items complete.");
-            TrackerStore.Topic nextTopic = nextIncompleteTopic();
-            TrackerStore.TopicItem nextItem = nextIncompleteItem(nextTopic);
-            if (nextTopic == null || nextItem == null) {
-                addHint("You have completed every learning step. Add a topic whenever you're ready.");
-                addSecondaryButton(content, "Explore your learning path", () -> selectTab("Learn"));
-            } else {
-                addHint("Up next in " + nextTopic.name + ": " + nextItem.text);
-                addSecondaryButton(content, "Continue " + nextTopic.name, () -> {
-                    expandedTopics.add(nextTopic.id);
-                    selectTab("Learn");
-                });
-            }
-        }
-        renderComingUp(today);
-        renderStreakHighlights();
     }
 
     private void renderDailyReminders() {
@@ -1066,7 +1124,7 @@ public final class MainActivity extends AppCompatActivity {
 
         sectionTitle("A little momentum");
         int visibleCount = showAllTodayStreaks ? coreHabits.size()
-                : Math.min(3, coreHabits.size());
+                : Math.min(1, coreHabits.size());
         for (int i = 0; i < visibleCount; i++) {
             TrackerStore.Habit habit = coreHabits.get(i);
             TrackerMetrics.Streak streak = TrackerMetrics.streak(
@@ -1106,6 +1164,17 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderComingUp(LocalDate today) {
         sectionTitle("Coming up");
+        MaterialButton comingUpToggle = outlinedButton();
+        stylePageOutlinedButton(comingUpToggle);
+        comingUpToggle.setText(todayComingUpExpanded ? "Hide coming days" : "Show coming days");
+        comingUpToggle.setOnClickListener(view -> {
+            todayComingUpExpanded = !todayComingUpExpanded;
+            getSharedPreferences(DailyReminderScheduler.PREFS, MODE_PRIVATE).edit()
+                    .putBoolean("today_coming_up_expanded", todayComingUpExpanded).apply();
+            render();
+        });
+        content.addView(comingUpToggle, cardParams());
+        if (!todayComingUpExpanded) return;
         addHint("Make a little room for what matters over the next few days.");
         LinearLayout dates = row();
         for (int i = 1; i <= 3; i++) {
@@ -1120,9 +1189,9 @@ public final class MainActivity extends AppCompatActivity {
                     + (count == 0 ? "\nPlan" : "\n" + count + " planned");
             MaterialButton dayButton = outlinedButton();
             dayButton.setText(label);
-            dayButton.setTextSize(13);
+            dayButton.setTextSize(12);
             stylePageOutlinedButton(dayButton);
-            dayButton.setMinHeight(dp(84));
+            dayButton.setMinHeight(dp(56));
             dayButton.setInsetTop(0);
             dayButton.setInsetBottom(0);
             dayButton.setPadding(dp(4), dp(3), dp(4), dp(3));
@@ -1131,7 +1200,7 @@ public final class MainActivity extends AppCompatActivity {
                 selectTab("Habits");
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, dp(84), 1);
+                    0, dp(56), 1);
             params.setMargins(dp(3), 0, dp(3), 0);
             dates.addView(dayButton, params);
         }
@@ -1140,8 +1209,12 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderPlanItems(LinearLayout parent, LocalDate day) {
         List<TrackerStore.PlanItem> plans = new ArrayList<>();
+        String normalizedPlanSearch = planSearch.trim().toLowerCase(Locale.ROOT);
         for (TrackerStore.PlanItem plan : store.getPlans()) {
-            if (day.toString().equals(plan.date)) plans.add(plan);
+            if (!plan.occursOn(day)) continue;
+            if (!normalizedPlanSearch.isEmpty()
+                    && !plan.text.toLowerCase(Locale.ROOT).contains(normalizedPlanSearch)) continue;
+            plans.add(plan);
         }
         Collections.sort(plans, (first, second) -> {
             if (first.time.isEmpty()) return second.time.isEmpty() ? 0 : 1;
@@ -1149,22 +1222,26 @@ public final class MainActivity extends AppCompatActivity {
             return first.time.compareTo(second.time);
         });
         if (plans.isEmpty()) {
-            addHintTo(parent, "No plans yet. Add one small thing you'd like to make time for.");
+            addHintTo(parent, planSearch.isEmpty()
+                    ? "No plans yet. Add one small thing you'd like to make time for."
+                    : "No plans match this search.");
             return;
         }
         for (TrackerStore.PlanItem plan : plans) {
+            boolean planDone = plan.isDoneOn(day);
             LinearLayout body = addCardBody(parent, Color.parseColor(
-                    plan.done ? MUTED : GREEN));
+                    planDone ? MUTED : GREEN));
             LinearLayout planRow = row();
             CheckBox done = new CheckBox(this);
             styleCheckBox(done);
-            done.setChecked(plan.done);
-            LocalDate planDay = safeDate(plan.date);
-            done.setEnabled(planDay == null || !planDay.isAfter(LocalDate.now()));
+            done.setChecked(planDone);
+            done.setEnabled(!day.isAfter(LocalDate.now()));
             done.setContentDescription("Mark " + plan.text + " complete");
             done.setOnCheckedChangeListener((button, checked) -> runStoreAction(() -> {
-                store.setPlanDone(plan.id, checked);
-                if (checked) PlanReminderScheduler.cancelPlan(this, plan.id);
+                store.setPlanDone(plan.id, day, checked);
+                if (checked && plan.repeatDaysMask == 0) {
+                    PlanReminderScheduler.cancelPlan(this, plan.id);
+                }
                 else {
                     for (TrackerStore.PlanItem item : store.getPlans()) {
                         if (plan.id.equals(item.id)) {
@@ -1178,7 +1255,7 @@ public final class MainActivity extends AppCompatActivity {
             planRow.addView(done);
             LinearLayout details = vertical();
             TextView title = text(plan.text, 14, true);
-            if (plan.done) title.setPaintFlags(
+            if (planDone) title.setPaintFlags(
                     title.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
             details.addView(title);
             if (!plan.time.isEmpty()) {
@@ -1190,23 +1267,43 @@ public final class MainActivity extends AppCompatActivity {
                 }
                 addCardHintTo(details, range);
             }
+            if (plan.repeatDaysMask != 0) {
+                String[] weekdays = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+                List<String> repeats = new ArrayList<>();
+                for (int i = 0; i < weekdays.length; i++) {
+                    if ((plan.repeatDaysMask & (1 << i)) != 0) repeats.add(weekdays[i]);
+                }
+                addCardHintTo(details, "Repeats " + android.text.TextUtils.join(", ", repeats));
+            }
             planRow.addView(details, new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             FrameLayout more = iconActionButton(
                     R.drawable.ic_action_more, "More plan actions", dp(48), dp(48));
             more.setOnClickListener(view -> {
                 PopupMenu menu = new PopupMenu(this, more);
-                menu.getMenu().add("Edit");
+                menu.getMenu().add(day.isBefore(LocalDate.now()) ? "Reschedule" : "Edit");
                 menu.getMenu().add("Remove");
                 menu.setOnMenuItemClickListener(item -> {
-                    if ("Edit".contentEquals(item.getTitle())) openPlanDialog(plan, day);
+                    if ("Edit".contentEquals(item.getTitle())
+                            || "Reschedule".contentEquals(item.getTitle())) openPlanDialog(plan, day);
                     else new AlertDialog.Builder(this).setTitle("Remove this plan?")
                             .setMessage(plan.text).setNegativeButton("Keep", null)
                             .setPositiveButton("Remove", (dialog, which) ->
                                     runStoreAction(() -> {
+                                        TrackerStore.PlanItem removed = new TrackerStore.PlanItem(
+                                                plan.id, plan.date, plan.time, plan.endTime,
+                                                plan.text, plan.done, plan.repeatDaysMask);
+                                        removed.priority = plan.priority;
+                                        removed.completedDates.addAll(plan.completedDates);
                                         store.deletePlan(plan.id);
                                         PlanReminderScheduler.cancelPlan(this, plan.id);
                                         render();
+                                        Snackbar.make(content, "Plan removed", Snackbar.LENGTH_LONG)
+                                                .setAction("Undo", undoView -> runStoreAction(() -> {
+                                                    store.restorePlan(removed);
+                                                    PlanReminderScheduler.schedulePlan(this, removed);
+                                                    render();
+                                                })).show();
                                     })).show();
                     return true;
                 });
@@ -1220,12 +1317,12 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void openPlanDialog(TrackerStore.PlanItem existing, LocalDate day) {
-        LocalDate planDay = existing == null ? day : safeDate(existing.date);
-        if (planDay == null || planDay.isBefore(LocalDate.now())) {
-            Toast.makeText(this, "Plans can only be added or changed for today or a future day.",
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
+        LocalDate plannedDate = existing == null ? day
+                : existing.repeatDaysMask != 0 ? day : safeDate(existing.date);
+        if (plannedDate == null) return;
+        final LocalDate planDay = existing != null && existing.repeatDaysMask == 0
+                && plannedDate.isBefore(LocalDate.now())
+                ? LocalDate.now() : plannedDate;
         LinearLayout form = vertical();
         form.addView(text("Planned for " + planDay.format(DateTimeFormatter.ofPattern(
                 "EEEE, MMMM d", Locale.getDefault())), 13, true));
@@ -1238,17 +1335,55 @@ public final class MainActivity extends AppCompatActivity {
         TextView reminderHint = text("Set both times to reserve a time block and get a reminder at its start.",
                 11, false);
         reminderHint.setTextColor(Color.parseColor(MUTED));
+        CheckBox repeatWeekly = new CheckBox(this);
+        repeatWeekly.setText("Repeat weekly");
+        styleCheckBox(repeatWeekly);
+        LinearLayout weekdays = row();
+        weekdays.setGravity(Gravity.CENTER_VERTICAL);
+        HorizontalScrollView weekdayScroll = new HorizontalScrollView(this);
+        weekdayScroll.setHorizontalScrollBarEnabled(false);
+        weekdayScroll.addView(weekdays, new HorizontalScrollView.LayoutParams(
+                HorizontalScrollView.LayoutParams.WRAP_CONTENT,
+                HorizontalScrollView.LayoutParams.WRAP_CONTENT));
+        CheckBox[] weekdayChecks = new CheckBox[7];
+        String[] dayLabels = {"M", "T", "W", "T", "F", "S", "S"};
+        String[] dayNames = {"Monday", "Tuesday", "Wednesday", "Thursday",
+                "Friday", "Saturday", "Sunday"};
+        for (int i = 0; i < weekdayChecks.length; i++) {
+            CheckBox check = new CheckBox(this);
+            check.setText(dayLabels[i]);
+            check.setGravity(Gravity.CENTER);
+            check.setContentDescription(dayNames[i]);
+            styleCheckBox(check);
+            if (existing != null && (existing.repeatDaysMask & (1 << i)) != 0) {
+                check.setChecked(true);
+            }
+            weekdayChecks[i] = check;
+            weekdays.addView(check, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
         if (existing != null) {
             title.setText(existing.text);
             time.setText(existing.time);
             endTime.setText(existing.endTime);
+            repeatWeekly.setChecked(existing.repeatDaysMask != 0);
         }
+        weekdayScroll.setVisibility(repeatWeekly.isChecked() ? View.VISIBLE : View.GONE);
+        repeatWeekly.setOnCheckedChangeListener((button, checked) ->
+                weekdayScroll.setVisibility(checked ? View.VISIBLE : View.GONE));
         form.addView(title);
         addFieldLabel(form, "START");
         form.addView(time);
         addFieldLabel(form, "END");
         form.addView(endTime);
         form.addView(reminderHint);
+        form.addView(repeatWeekly);
+        form.addView(weekdayScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+        CheckBox highPriority = new CheckBox(this);
+        highPriority.setText("High priority");
+        styleCheckBox(highPriority);
+        if (existing != null) highPriority.setChecked(existing.priority == 2);
+        form.addView(highPriority);
         styleDialogContent(form);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(existing == null ? "Add to your plan" : "Edit plan")
@@ -1304,19 +1439,34 @@ public final class MainActivity extends AppCompatActivity {
                     }
                     String finalTime = timeValue;
                     String finalEndTime = endTimeValue;
+                    int repeatMask = 0;
+                    if (repeatWeekly.isChecked()) {
+                        for (int i = 0; i < weekdayChecks.length; i++) {
+                            if (weekdayChecks[i].isChecked()) repeatMask |= 1 << i;
+                        }
+                        if (repeatMask == 0) {
+                            Toast.makeText(this, "Choose at least one weekday.",
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                    }
+                    int finalRepeatMask = repeatMask;
+                    int finalPriority = highPriority.isChecked() ? 2 : 1;
                     runStoreAction(() -> {
                         if (planDay.isBefore(LocalDate.now())) {
                             title.setError("Plans can only be saved for today or a future day");
                             return;
                         }
                         if (existing == null) {
-                            store.addPlan(planDay.toString(), finalTime, finalEndTime, text);
+                            store.addPlan(planDay.toString(), finalTime, finalEndTime,
+                                    text, finalRepeatMask, finalPriority);
                             TrackerStore.PlanItem saved = store.getPlans().get(
                                     store.getPlans().size() - 1);
                             PlanReminderScheduler.schedulePlan(this, saved);
                         } else {
                             PlanReminderScheduler.cancelPlan(this, existing.id);
-                            store.updatePlan(existing.id, finalTime, finalEndTime, text);
+                            store.updatePlan(existing.id, planDay.toString(), finalTime,
+                                    finalEndTime, text, finalRepeatMask, finalPriority);
                             for (TrackerStore.PlanItem plan : store.getPlans()) {
                                 if (existing.id.equals(plan.id)) {
                                     PlanReminderScheduler.schedulePlan(this, plan);
@@ -1360,17 +1510,15 @@ public final class MainActivity extends AppCompatActivity {
         previousDay.setIcon(getDrawable(R.drawable.ic_action_chevron_left));
         previousDay.setIconTint(buttonStateColors(PAGE_TEXT, "#9AAF9F"));
         previousDay.setContentDescription("Previous day");
-        previousDay.setEnabled(habitDate.isAfter(LocalDate.now()));
+        previousDay.setEnabled(true);
         dateControls.addView(previousDay, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout.LayoutParams previousDayParams =
                 (LinearLayout.LayoutParams) previousDay.getLayoutParams();
         previousDayParams.setMargins(0, 0, dp(4), 0);
         previousDay.setLayoutParams(previousDayParams);
         previousDay.setOnClickListener(view -> {
-            if (habitDate.isAfter(LocalDate.now())) {
-                habitDate = habitDate.minusDays(1);
-                render();
-            }
+            habitDate = habitDate.minusDays(1);
+            render();
         });
         MaterialButton dateButton = outlinedButton();
         dateButton.setText(habitDate.equals(LocalDate.now()) ? "Today"
@@ -1384,7 +1532,7 @@ public final class MainActivity extends AppCompatActivity {
                     habitDate = LocalDate.of(year, month + 1, day);
                     render();
                 }, habitDate.getYear(), habitDate.getMonthValue() - 1, habitDate.getDayOfMonth());
-            picker.getDatePicker().setMinDate(LocalDate.now().atStartOfDay(ZoneId.systemDefault())
+            picker.getDatePicker().setMaxDate(LocalDate.now().atStartOfDay(ZoneId.systemDefault())
                     .toInstant().toEpochMilli());
             picker.show();
         });
@@ -1414,7 +1562,9 @@ public final class MainActivity extends AppCompatActivity {
             }
         }
         LinearLayout summary = addCardBody(content, Color.parseColor(GREEN));
+        boolean isPastDate = habitDate.isBefore(LocalDate.now());
         summary.addView(text(habitDate.equals(LocalDate.now()) ? "Today's check-in"
+                : isPastDate ? "Missed-day check-in"
                 : "Plan for " + habitDate.format(DateTimeFormatter.ofPattern(
                 "EEEE, MMM d", Locale.getDefault())), 13, true));
         summary.addView(text(habits.isEmpty() ? "Add a few habits to get started."
@@ -1432,19 +1582,48 @@ public final class MainActivity extends AppCompatActivity {
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(8)));
         }
 
-        sectionTitle("Plans for this day");
-        renderPlanItems(content, habitDate);
-        addSecondaryButton(content, "Add something to this day",
-                () -> openPlanDialog(null, habitDate));
-
-        sectionTitle(habitDate.equals(LocalDate.now()) ? "Your habits" : "Your plan");
+        sectionTitle(habitDate.equals(LocalDate.now()) ? "Your habits"
+                : habitDate.isBefore(LocalDate.now()) ? "Restore missed check-ins" : "Your plan");
+        if (habits.isEmpty()) {
+            addHint("No active habits. Add or restore a habit below.");
+        }
+        EditText habitSearchField = input("Search habits", InputType.TYPE_CLASS_TEXT);
+        habitSearchField.setText(habitSearch);
+        LinearLayout habitSearchRow = row();
+        habitSearchRow.addView(habitSearchField, new LinearLayout.LayoutParams(0, dp(44), 1));
+        MaterialButton habitSearchButton = miniButton(habitSearch.isEmpty() ? "Search" : "Clear");
+        habitSearchButton.setOnClickListener(view -> {
+            if (habitSearch.isEmpty()) habitSearch = habitSearchField.getText().toString().trim();
+            else habitSearch = "";
+            render();
+        });
+        LinearLayout.LayoutParams habitSearchButtonParams = new LinearLayout.LayoutParams(dp(72), dp(44));
+        habitSearchButtonParams.setMarginStart(dp(6));
+        habitSearchRow.addView(habitSearchButton, habitSearchButtonParams);
+        content.addView(habitSearchRow, cardParams());
         if (habits.isEmpty()) {
             addHint("Start small. Choose habits you can realistically repeat and build from there.");
         } else {
             if (habitDate.isAfter(LocalDate.now())) {
                 addHint("Pick the habits you want to focus on. Mark them complete when the day arrives.");
             }
-            for (TrackerStore.Habit habit : habits) {
+            String normalizedHabitSearch = habitSearch.trim().toLowerCase(Locale.ROOT);
+            MaterialButton checklistToggle = outlinedButton();
+            stylePageOutlinedButton(checklistToggle);
+            checklistToggle.setText(habitsChecklistExpanded ? "Hide checkboxes" : "Show checkboxes");
+            checklistToggle.setOnClickListener(view -> {
+                habitsChecklistExpanded = !habitsChecklistExpanded;
+                getSharedPreferences(DailyReminderScheduler.PREFS, MODE_PRIVATE).edit()
+                        .putBoolean("habits_checklist_expanded", habitsChecklistExpanded).apply();
+                render();
+            });
+            content.addView(checklistToggle, cardParams());
+            if (!habitsChecklistExpanded && normalizedHabitSearch.isEmpty()) {
+                addHint("Checkboxes are folded away. Open them when you are ready to check in.");
+            }
+            if (habitsChecklistExpanded || !normalizedHabitSearch.isEmpty()) for (TrackerStore.Habit habit : habits) {
+                if (!normalizedHabitSearch.isEmpty()
+                        && !habit.name.toLowerCase(Locale.ROOT).contains(normalizedHabitSearch)) continue;
                 LinearLayout body = addCardBody(content, Color.parseColor(
                         habit.core ? AMBER : GREEN));
                 LinearLayout habitRow = row();
@@ -1452,7 +1631,10 @@ public final class MainActivity extends AppCompatActivity {
                 check.setText(habit.name);
                 styleCheckBox(check);
                 check.setChecked(values != null && Boolean.TRUE.equals(values.get(habit.id)));
-                check.setEnabled(!habitDate.isAfter(LocalDate.now()));
+                int scheduleIndex = habitDate.getDayOfWeek().getValue() - 1;
+                boolean scheduledToday = (habit.scheduleMask & (1 << scheduleIndex)) != 0;
+                check.setEnabled(!habitDate.isAfter(LocalDate.now()) && scheduledToday);
+                if (!scheduledToday) check.setText(habit.name + " · Rest day");
                 check.setOnCheckedChangeListener((button, checked) -> runStoreAction(() -> {
                     if (!habitDate.isAfter(LocalDate.now())) {
                         store.setCheck(habit.id, habitDate.toString(), checked);
@@ -1466,30 +1648,30 @@ public final class MainActivity extends AppCompatActivity {
                     core.setTextColor(Color.parseColor(AMBER));
                     habitRow.addView(core);
                 }
-                MaterialButton edit = miniButton("Edit");
-                edit.setOnClickListener(view -> editHabit(habit));
-                LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
-                editParams.setMarginStart(dp(8));
-                habitRow.addView(edit, editParams);
+                setPressableView(habitRow, "Edit " + habit.name);
+                habitRow.setOnClickListener(view -> editHabit(habit));
                 body.addView(habitRow);
             }
         }
-        addPrimaryButton(content, habits.isEmpty() ? "Add your first habit" : "Add habit",
+        addPrimaryButton(content, habits.isEmpty() ? "Add habit" : "Add habit",
                 () -> editHabit(null));
 
-        MaterialButton weekToggle = outlinedButton();
-        stylePageOutlinedButton(weekToggle);
-        weekToggle.setText(showHabitWeek ? "Hide weekly overview" : "See weekly overview");
-        weekToggle.setOnClickListener(view -> {
-            showHabitWeek = !showHabitWeek;
-            render();
-        });
-        content.addView(weekToggle, cardParams());
-        if (showHabitWeek) {
-            sectionTitle("Weekly overview");
-            renderHabitWeek(habits);
+        List<TrackerStore.Habit> archivedHabits = store.getArchivedHabits();
+        if (!archivedHabits.isEmpty()) {
+            sectionTitle("Archived habits");
+            for (TrackerStore.Habit archived : archivedHabits) {
+                MaterialButton restore = outlinedButton();
+                stylePageOutlinedButton(restore);
+                restore.setText("Restore " + archived.name);
+                restore.setOnClickListener(view -> runStoreAction(() -> {
+                    store.updateHabit(archived.id, archived.name, archived.core,
+                            false, archived.scheduleMask);
+                    render();
+                }));
+                content.addView(restore, cardParams());
+            }
         }
+
     }
 
     private void renderHabitWeek(List<TrackerStore.Habit> habits) {
@@ -1590,6 +1772,63 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void showSettingsDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Settings")
+                .setItems(new String[]{
+                        "Backup & restore",
+                        "Alarm & notification settings",
+                        "Timer notification settings",
+                        "Location",
+                        "Exact alarm permission"
+                }, (dialog, index) -> {
+                    if (index == 0) showBackupDialog();
+                    else if (index == 1) openAlarmNotificationSettings();
+                    else if (index == 2) openFocusTimerNotificationSettings();
+                    else if (index == 3) requestLocation();
+                    else requestExactAlarmAccessIfNeeded();
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void showBackupDialog() {
+        LinearLayout form = vertical();
+        form.addView(text("Export a complete copy of all app data, or restore a previous backup.", 14, false));
+        styleDialogContent(form);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Backup & restore")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Restore", null)
+                .setPositiveButton("Export", null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/xml");
+                intent.putExtra(Intent.EXTRA_TITLE, "sylvara-" + LocalDate.now() + ".xml");
+                startActivityForResult(intent, REQUEST_EXPORT_BACKUP);
+                dialog.dismiss();
+            });
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
+                new AlertDialog.Builder(this)
+                        .setTitle("Restore backup?")
+                        .setMessage("The current app data will be replaced by the backup.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Choose backup", (restore, which) -> {
+                            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                            intent.addCategory(Intent.CATEGORY_OPENABLE);
+                            intent.setType("*/*");
+                            startActivityForResult(intent, REQUEST_IMPORT_BACKUP);
+                            dialog.dismiss();
+                        }).show();
+            });
+        });
+        dialog.show();
+    }
+
     private void editHabit(TrackerStore.Habit habit) {
         LinearLayout form = vertical();
         EditText name = input("Habit name", InputType.TYPE_CLASS_TEXT);
@@ -1600,6 +1839,17 @@ public final class MainActivity extends AppCompatActivity {
         if (habit != null) core.setChecked(habit.core);
         form.addView(name);
         form.addView(core);
+        form.addView(text("Scheduled days", 13, true));
+        CheckBox[] scheduleDays = new CheckBox[7];
+        String[] dayNames = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+        int habitScheduleMask = habit == null ? 127 : habit.scheduleMask;
+        for (int i = 0; i < scheduleDays.length; i++) {
+            scheduleDays[i] = new CheckBox(this);
+            scheduleDays[i].setText(dayNames[i]);
+            styleCheckBox(scheduleDays[i]);
+            scheduleDays[i].setChecked((habitScheduleMask & (1 << i)) != 0);
+            form.addView(scheduleDays[i]);
+        }
         styleDialogContent(form);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(habit == null ? "Add habit" : "Edit habit")
@@ -1614,28 +1864,65 @@ public final class MainActivity extends AppCompatActivity {
                         name.setError("Enter a habit name");
                         return;
                     }
+                    int computedScheduleMask = 0;
+                    for (int i = 0; i < scheduleDays.length; i++) {
+                        if (scheduleDays[i].isChecked()) computedScheduleMask |= 1 << i;
+                    }
+                    final int scheduleMask = computedScheduleMask;
+                    if (scheduleMask == 0) {
+                        name.setError("Choose at least one scheduled day");
+                        return;
+                    }
                     runStoreAction(() -> {
-                        if (habit == null) store.addHabit(value, core.isChecked());
-                        else store.updateHabit(habit.id, value, core.isChecked());
+                        if (habit == null) store.addHabit(value, core.isChecked(), scheduleMask);
+                        else store.updateHabit(habit.id, value, core.isChecked(),
+                                false, scheduleMask);
                         render();
                         dialog.dismiss();
                     });
                 }));
         if (habit != null) {
-            dialog.setButton(AlertDialog.BUTTON_NEUTRAL, "Remove", (d, which) -> {});
+            dialog.setButton(AlertDialog.BUTTON_NEUTRAL, "More", (d, which) -> {});
         }
         dialog.show();
         if (habit != null) {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view ->
                     new AlertDialog.Builder(this)
-                            .setTitle("Remove habit?")
-                            .setMessage("This also removes its saved daily check-ins.")
-                            .setNegativeButton("Cancel", null)
-                            .setPositiveButton("Remove", (d, which) -> runStoreAction(() -> {
-                                store.deleteHabit(habit.id);
-                                dialog.dismiss();
-                                render();
-                            })).show());
+                            .setTitle("Habit options")
+                            .setItems(new String[]{"Archive habit", "Delete permanently"},
+                                    (choice, index) -> {
+                                        if (index == 0) {
+                                            runStoreAction(() -> {
+                                                store.updateHabit(habit.id, habit.name,
+                                                        habit.core, true, habit.scheduleMask);
+                                                dialog.dismiss();
+                                                render();
+                                                Snackbar.make(content, "Habit archived", Snackbar.LENGTH_LONG)
+                                                        .setAction("Undo", undoView -> runStoreAction(() -> {
+                                                            store.updateHabit(habit.id, habit.name,
+                                                                    habit.core, false, habit.scheduleMask);
+                                                            render();
+                                                        })).show();
+                                            });
+                                        } else {
+                                            new AlertDialog.Builder(this)
+                                                    .setTitle("Delete habit permanently?")
+                                                    .setMessage("This also removes its saved daily check-ins.")
+                                                    .setNegativeButton("Cancel", null)
+                                                    .setPositiveButton("Delete",
+                                                            (d, which) -> runStoreAction(() -> {
+                                                                TrackerStore.Habit removed = habit;
+                                                                store.deleteHabit(habit.id);
+                                                                dialog.dismiss();
+                                                                render();
+                                                                Snackbar.make(content, "Habit deleted", Snackbar.LENGTH_LONG)
+                                                                        .setAction("Undo", undoView -> runStoreAction(() -> {
+                                                                            store.restoreHabit(removed);
+                                                                            render();
+                                                                        })).show();
+                                                            })).show();
+                                        }
+                                    }).show());
         }
     }
 
@@ -1760,7 +2047,7 @@ public final class MainActivity extends AppCompatActivity {
 
         focusSprout = new FocusSproutView();
         focusSprout.setDarkBackground(true);
-        LinearLayout.LayoutParams plantParams = new LinearLayout.LayoutParams(dp(56), dp(56));
+        LinearLayout.LayoutParams plantParams = new LinearLayout.LayoutParams(dp(44), dp(44));
         plantParams.setMarginStart(dp(8));
         heroContent.addView(focusSprout, plantParams);
 
@@ -1772,6 +2059,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderSessions() {
         addFocusHero();
+        renderStudyGarden();
         renderTimerAlarmControls();
         LinearLayout timerCard = addCardBody(content, getColor(R.color.timer_accent));
         timerMinutes = input("Minutes", InputType.TYPE_CLASS_NUMBER);
@@ -1782,70 +2070,95 @@ public final class MainActivity extends AppCompatActivity {
         durationIntro.setPadding(0, 0, 0, dp(4));
         timerCard.addView(durationIntro);
         durationLabel = fieldLabel("DURATION IN MINUTES");
+        durationLabel.setVisibility(stopwatchMode ? View.GONE : View.VISIBLE);
         timerCard.addView(durationLabel);
-        timerCard.addView(timerMinutes);
-        timerPresets = row();
-        MaterialButton preset25 = miniButton("25 min");
-        preset25.setContentDescription("Set focus timer to 25 minutes");
-        preset25.setOnClickListener(view -> timerMinutes.setText("25"));
-        timerPresets.addView(preset25, new LinearLayout.LayoutParams(
-                0, dp(48), 1));
-        MaterialButton preset50 = miniButton("50 min");
-        preset50.setContentDescription("Set focus timer to 50 minutes");
-        preset50.setOnClickListener(view -> timerMinutes.setText("50"));
-        LinearLayout.LayoutParams preset50Params = new LinearLayout.LayoutParams(
-                0, dp(48), 1);
-        preset50Params.setMarginStart(dp(8));
-        timerPresets.addView(preset50, preset50Params);
-        timerCard.addView(timerPresets);
-
-        LinearLayout timerModes = row();
-        MaterialButton countdownMode = outlinedButton();
+        LinearLayout modeBar = row();
+        MaterialButton countdownMode = miniButton("Countdown");
+        MaterialButton stopwatchModeButton = miniButton("Stopwatch");
         styleModeButton(countdownMode, !stopwatchMode);
+        styleModeButton(stopwatchModeButton, stopwatchMode);
         countdownMode.setEnabled(!timerRunning);
-        countdownMode.setText("Countdown");
+        stopwatchModeButton.setEnabled(!timerRunning);
         countdownMode.setOnClickListener(view -> setStopwatchMode(false));
-        timerModes.addView(countdownMode, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        MaterialButton stopwatch = outlinedButton();
-        styleModeButton(stopwatch, stopwatchMode);
-        stopwatch.setEnabled(!timerRunning);
-        stopwatch.setText("Stopwatch");
-        stopwatch.setOnClickListener(view -> setStopwatchMode(true));
-        LinearLayout.LayoutParams stopwatchParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        stopwatchParams.setMarginStart(dp(8));
-        timerModes.addView(stopwatch, stopwatchParams);
-        timerCard.addView(timerModes);
-        updateTimerModeVisibility();
-        timerModes.setVisibility(timerRunning ? View.GONE : View.VISIBLE);
+        stopwatchModeButton.setOnClickListener(view -> setStopwatchMode(true));
+        modeBar.addView(countdownMode, new LinearLayout.LayoutParams(0, dp(22), 1));
+        LinearLayout.LayoutParams stopwatchParams = new LinearLayout.LayoutParams(0, dp(22), 1);
+        stopwatchParams.setMarginStart(dp(6));
+        modeBar.addView(stopwatchModeButton, stopwatchParams);
+        timerCard.addView(modeBar);
+
+        timerMinutes.setVisibility(stopwatchMode ? View.GONE : View.VISIBLE);
+        timerCard.addView(timerMinutes);
+        android.content.SharedPreferences timerPrefs = getSharedPreferences(
+                TimerAlarmScheduler.PREFS, MODE_PRIVATE);
+        if (!stopwatchMode) {
+            TextView cycleLabel = fieldLabel("AUTOMATIC CYCLES");
+            timerCard.addView(cycleLabel);
+            LinearLayout cycleBar = row();
+            MaterialButton cycleOff = miniButton("Off");
+            MaterialButton cycleOn = miniButton("On · 30/5 min");
+            styleModeButton(cycleOff, !cycleModeSelected);
+            styleModeButton(cycleOn, cycleModeSelected);
+            cycleOff.setEnabled(!timerRunning);
+            cycleOn.setEnabled(!timerRunning);
+            cycleOff.setOnClickListener(view -> {
+                cycleModeSelected = false;
+                timerPrefs.edit().putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false).apply();
+                render();
+            });
+            cycleOn.setOnClickListener(view -> {
+                cycleModeSelected = true;
+                timerPrefs.edit()
+                        .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, true)
+                        .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, 0)
+                        .putInt(TimerAlarmScheduler.KEY_CYCLE_BREAK_MINUTES, 5)
+                        .putInt(TimerAlarmScheduler.KEY_CYCLE_LONG_BREAK_MINUTES, 5)
+                        .apply();
+                render();
+            });
+            cycleBar.addView(cycleOff, new LinearLayout.LayoutParams(0, dp(22), 1));
+            LinearLayout.LayoutParams cycleOnParams = new LinearLayout.LayoutParams(0, dp(22), 1);
+            cycleOnParams.setMarginStart(dp(6));
+            cycleBar.addView(cycleOn, cycleOnParams);
+            timerCard.addView(cycleBar);
+        }
+        if (timerRunning && timerCycleEnabled) {
+            addCardHintTo(timerCard, timerCycleBreak
+                    ? "Break time · the next focus round starts automatically."
+                    : "Focus round " + (timerPrefs.getInt(
+                    TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, 0) + 1)
+                    + " · a break starts when this timer ends.");
+        }
 
         timerTopic = topicDropdown("Choose a study topic", timerTopicIdValue, timerTopicValue);
         timerTopic.setEnabled(!timerRunning);
         TextView topicLabel = fieldLabel(timerRunning ? "SESSION TOPIC" : "STUDY TOPIC");
         timerCard.addView(topicLabel);
-        timerInterrupted = new CheckBox(this);
-        timerInterrupted.setText("Interrupted");
-        styleCheckBox(timerInterrupted);
-        timerInterrupted.setChecked(timerInterruptedValue);
-        timerInterrupted.setEnabled(!timerRunning);
-        timerInterrupted.setVisibility(timerRunning ? View.GONE : View.VISIBLE);
         timerCard.addView(timerTopic);
-        timerCard.addView(timerInterrupted);
-        android.content.SharedPreferences timerPrefs = getSharedPreferences(
-                TimerAlarmScheduler.PREFS, MODE_PRIVATE);
+        if (!timerCurriculumStep.isEmpty()) {
+            addCardHintTo(timerCard, "Curriculum step · " + timerCurriculumStep);
+        }
+        if (timerRunning) {
+            String intention = timerPrefs.getString(TimerAlarmScheduler.KEY_INTENTION, "");
+            if (!intention.isEmpty()) addCardHintTo(timerCard, "Intention · " + intention);
+        } else {
+            addFieldLabel(timerCard, "SESSION INTENTION (OPTIONAL)");
+            intentionInput = input("What would you like to finish?",
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                            | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            intentionInput.setMinLines(1);
+            intentionInput.setMaxLines(3);
+            intentionInput.setText(timerIntentionValue);
+            timerCard.addView(intentionInput);
+        }
         String timerSoundValue = timerPrefs.getString(TimerAlarmScheduler.KEY_SOUND, "");
         Uri timerSound = timerSoundValue.isEmpty() ? null : Uri.parse(timerSoundValue);
         Uri displayedTimerSound = timerSound == null
                 ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : timerSound;
-        MaterialButton timerSoundButton = outlinedButton();
-        timerSoundButton.setText("Alarm sound: " + getRingtoneTitle(displayedTimerSound));
-        timerSoundButton.setOnClickListener(view -> chooseTimerSound(timerSound));
-        timerCard.addView(timerSoundButton);
 
         FrameLayout timerFace = new FrameLayout(this);
         timerProgress = new CircularProgressIndicator(this);
-        timerProgress.setIndicatorSize(dp(180));
+        timerProgress.setIndicatorSize(dp(172));
         timerProgress.setIndicatorInset(dp(4));
         timerProgress.setTrackThickness(dp(8));
         timerProgress.setMax(Math.max(1, timerDurationSeconds));
@@ -1863,6 +2176,7 @@ public final class MainActivity extends AppCompatActivity {
                 dp(190), dp(190), Gravity.CENTER);
         timerFace.addView(timerProgress, progressParams);
         LinearLayout timerLabels = vertical();
+        timerLabels.setPadding(dp(4), 0, dp(4), 0);
         timerLabels.setGravity(Gravity.CENTER);
         timerCountdown = text(timerRunning
                 ? (timerStopwatch
@@ -1874,19 +2188,28 @@ public final class MainActivity extends AppCompatActivity {
         timerCountdown.setTextColor(getColor(R.color.timer_accent));
         timerCountdown.setTypeface(android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        timerCountdown.setPadding(0, 0, 0, 0);
+        timerCountdown.setGravity(Gravity.CENTER);
+        timerCountdown.setMaxLines(1);
+        timerCountdown.setIncludeFontPadding(false);
+        timerCountdown.setAutoSizeTextTypeUniformWithConfiguration(
+                24, 36, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         timerCountdown.setContentDescription(timerStopwatch || stopwatchMode
                 ? "Elapsed time " + timerCountdown.getText()
                 : "Time remaining " + timerCountdown.getText());
-        timerCountdown.setTextSize(timerStopwatch || stopwatchMode ? 32 : 40);
         timerStatus = text(timerRunning
                 ? timerPaused ? "Paused"
-                    : timerStopwatch ? "Stopwatch in progress" : "Focus session in progress"
-                : "Ready when you are", 12, false);
+                    : timerCycleBreak ? "Break" : timerStopwatch ? "Stopwatch" : "Focusing"
+                : "Ready", 10, false);
+        timerStatus.setPadding(0, dp(3), 0, 0);
+        timerStatus.setGravity(Gravity.CENTER);
+        timerStatus.setSingleLine(true);
+        timerStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);
         timerStatus.setTextColor(getColor(R.color.text_primary));
         timerLabels.addView(timerCountdown);
         timerLabels.addView(timerStatus);
         FrameLayout.LayoutParams labelsParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
+                dp(148),
                 FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         timerFace.addView(timerLabels, labelsParams);
         timerMinutes.addTextChangedListener(new TextWatcher() {
@@ -1899,7 +2222,7 @@ public final class MainActivity extends AppCompatActivity {
             }
         });
         LinearLayout.LayoutParams faceParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(205));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(170));
         timerCard.addView(timerFace, faceParams);
         updateTimerPreview();
 
@@ -1927,58 +2250,63 @@ public final class MainActivity extends AppCompatActivity {
 
         timerActionButton = primaryButton();
         boolean alarmRinging = isTimerAlarmRinging();
-        timerActionButton.setText(timerRunning
-                ? "Save session"
-                : alarmRinging ? "Dismiss alarm" : stopwatchMode
+        timerActionButton.setText(alarmRinging ? "Dismiss alarm" : stopwatchMode
+                ? "Start stopwatch" : "Start focus timer");
+        timerActionButton.setContentDescription(alarmRinging
+                ? "Dismiss focus timer alarm" : stopwatchMode
                     ? "Start stopwatch" : "Start focus timer");
-        timerActionButton.setContentDescription(timerRunning
-                ? (timerStopwatch ? "Finish stopwatch and save session"
-                    : "Finish focus session and save")
-                : alarmRinging ? "Dismiss focus timer alarm" : stopwatchMode
-                    ? "Start stopwatch" : "Start focus timer");
-        if (timerRunning) {
-            timerActionButton.setIcon(getDrawable(R.drawable.ic_action_check));
-        } else {
-            timerActionButton.setIcon(getDrawable(R.drawable.ic_tab_sessions));
-        }
+        timerActionButton.setIcon(getDrawable(R.drawable.ic_tab_sessions));
         timerActionButton.setIconTint(android.content.res.ColorStateList.valueOf(
                 Color.parseColor(BUTTON_DARK)));
         timerActionButton.setIconSize(dp(20));
         timerActionButton.setIconPadding(dp(8));
         timerActionButton.setOnClickListener(view -> {
-            if (timerRunning) stopTimer();
-            else if (alarmRinging) dismissAlarm();
+            if (alarmRinging) dismissAlarm();
             else startTimer();
         });
-        if (timerRunning) {
-            timerActionButton.setMinWidth(0);
-            timerActionButton.setMinimumWidth(0);
-            timerActionButton.setMinHeight(dp(ACTION_BUTTON_HEIGHT_DP));
-            timerActionButton.setTextSize(14);
-            timerActionButton.setPadding(dp(14), 0, dp(14), 0);
-            timerActionButton.setCornerRadius(dp(12));
-            timerActionButton.setIconSize(dp(18));
-            timerActionButton.setIconPadding(dp(6));
-            timerActionButton.setElevation(dp(1));
-        }
         if (alarmRinging) timerActionButton.setVisibility(View.GONE);
         if (timerRunning) {
             LinearLayout timerActions = row();
             timerActions.setGravity(Gravity.CENTER);
-            timerActions.addView(timerActionButton, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(ACTION_BUTTON_HEIGHT_DP)));
-            FrameLayout pauseButton = iconActionButton(
-                    timerPaused ? R.drawable.ic_action_play : R.drawable.ic_action_pause,
-                    timerPaused ? "Resume focus timer" : "Pause focus timer",
-                    dp(56), dp(ACTION_BUTTON_HEIGHT_DP));
-            pauseButton.setOnClickListener(view -> {
-                if (timerPaused) resumeTimer();
-                else pauseTimer();
-            });
-            LinearLayout.LayoutParams pauseParams = new LinearLayout.LayoutParams(
-                    dp(56), dp(ACTION_BUTTON_HEIGHT_DP));
-            pauseParams.setMarginStart(dp(10));
-            timerActions.addView(pauseButton, pauseParams);
+            if (timerPaused) {
+                FrameLayout resumeButton = iconLabelActionButton(
+                        R.drawable.ic_action_play, "Resume", "Resume focus session",
+                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                resumeButton.setOnClickListener(view -> resumeTimer());
+                timerActions.addView(resumeButton, new LinearLayout.LayoutParams(
+                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP)));
+                FrameLayout stopButton = iconLabelActionButton(
+                        R.drawable.ic_action_stop,
+                        "Stop",
+                        timerCycleBreak ? "Stop focus cycle"
+                                : timerStopwatch ? "Stop stopwatch and save session"
+                                : "Stop focus session and save",
+                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                stopButton.setOnClickListener(view -> stopTimer());
+                LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(
+                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                stopParams.setMarginStart(dp(10));
+                timerActions.addView(stopButton, stopParams);
+            } else {
+                FrameLayout stopButton = iconLabelActionButton(
+                        R.drawable.ic_action_stop,
+                        "Stop",
+                        timerCycleBreak ? "Stop focus cycle"
+                                : timerStopwatch ? "Stop stopwatch and save session"
+                                : "Stop focus session and save",
+                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                stopButton.setOnClickListener(view -> stopTimer());
+                timerActions.addView(stopButton, new LinearLayout.LayoutParams(
+                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP)));
+                FrameLayout pauseButton = iconLabelActionButton(
+                        R.drawable.ic_action_pause, "Pause", "Pause focus timer",
+                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                pauseButton.setOnClickListener(view -> pauseTimer());
+                LinearLayout.LayoutParams pauseParams = new LinearLayout.LayoutParams(
+                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                pauseParams.setMarginStart(dp(10));
+                timerActions.addView(pauseButton, pauseParams);
+            }
             timerCard.addView(timerActions);
         } else {
             timerCard.addView(timerActionButton);
@@ -1995,84 +2323,135 @@ public final class MainActivity extends AppCompatActivity {
             handler.post(timerTick);
         }
 
-        MaterialButton targetsToggle = outlinedButton();
-        stylePageOutlinedButton(targetsToggle);
-        targetsToggle.setText(showTargets ? "Hide goals & targets" : "Goals & targets");
-        targetsToggle.setOnClickListener(view -> {
-            showTargets = !showTargets;
-            render();
-        });
-        content.addView(targetsToggle, cardParams());
-        if (showTargets) renderTargets();
+        renderTopicStudySummary();
+        handlePendingSessionRecap();
+    }
 
-        sectionTitle("Log a session");
-        LinearLayout manualForm = addCardBody(content, getColor(R.color.outline));
-        EditText day = input("Date (YYYY-MM-DD)", InputType.TYPE_CLASS_DATETIME);
-        day.setText(LocalDate.now().toString());
-        makeDatePicker(day, "Session date", true);
-        addFieldLabel(manualForm, "Date");
-        manualForm.addView(day);
-        EditText start = input("Start time (HH:MM)", InputType.TYPE_CLASS_DATETIME);
-        LocalTime now = LocalTime.now().withSecond(0).withNano(0);
-        if (now.equals(LocalTime.MIDNIGHT)) now = now.plusMinutes(1);
-        LocalTime startDefault = now.minusHours(1);
-        if (startDefault.isAfter(now)) startDefault = LocalTime.MIDNIGHT;
-        start.setText(startDefault.format(DateTimeFormatter.ofPattern("HH:mm")));
+    private void logSessionManually() {
+        LocalDateTime now = LocalDateTime.now();
+        EditText date = input("Date", InputType.TYPE_CLASS_DATETIME);
+        date.setText(now.toLocalDate().toString());
+        makeDatePicker(date, "Session date", true);
+        EditText start = input("Start time", InputType.TYPE_CLASS_DATETIME);
+        start.setText(now.minusMinutes(25).format(DateTimeFormatter.ofPattern("HH:mm")));
         makeTimePicker(start, "Start time");
-        addFieldLabel(manualForm, "Start time");
-        manualForm.addView(start);
-        EditText end = input("End time (HH:MM)", InputType.TYPE_CLASS_DATETIME);
+        EditText end = input("End time", InputType.TYPE_CLASS_DATETIME);
         end.setText(now.format(DateTimeFormatter.ofPattern("HH:mm")));
         makeTimePicker(end, "End time");
-        addFieldLabel(manualForm, "End time");
-        manualForm.addView(end);
         MaterialAutoCompleteTextView topic = topicDropdown("Choose a study topic", "", "");
-        addFieldLabel(manualForm, "STUDY TOPIC");
-        CheckBox interrupted = new CheckBox(this);
-        interrupted.setText("Interrupted");
-        styleCheckBox(interrupted);
-        manualForm.addView(topic);
-        manualForm.addView(interrupted);
-        addPrimaryButton(manualForm, "Save session", () -> {
-            LocalDate sessionDay = parseDate(day, "Date");
-            LocalTime begin = parseTime(start, "Start time");
-            LocalTime finish = parseTime(end, "End time");
-            if (sessionDay == null || begin == null || finish == null) return;
-            if (sessionDay.isAfter(LocalDate.now())) {
-                day.setError("Sessions can be logged for today or an earlier date");
-                return;
-            }
-            String topicId = selectedTopicId(topic);
-            if (topicId.isEmpty()) {
-                topic.setError("Choose a study topic");
-                topic.requestFocus();
-                topic.showDropDown();
-                return;
-            }
-            int seconds = (int) (finish.toSecondOfDay() - begin.toSecondOfDay());
-            if (seconds <= 0) {
-                end.setError("End must be later than start");
-                return;
-            }
-            runStoreAction(() -> {
-                store.addSession(sessionDay.toString(), begin.toString(), finish.toString(),
-                        seconds, topicId, topic.getText().toString(),
-                        interrupted.isChecked());
-                render();
-            });
-        });
+        EditText notes = input("What did you work on? (optional)",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        notes.setMinLines(2);
+        notes.setMaxLines(4);
+        notes.setGravity(Gravity.TOP | Gravity.START);
 
-        renderReadingLogForm();
-        renderSessionHistory();
+        LinearLayout form = vertical();
+        form.setPadding(dp(8), dp(4), dp(8), dp(4));
+        addFieldLabel(form, "DATE");
+        form.addView(date);
+        addFieldLabel(form, "START TIME");
+        form.addView(start);
+        addFieldLabel(form, "END TIME");
+        form.addView(end);
+        addFieldLabel(form, "TOPIC");
+        form.addView(topic);
+        addFieldLabel(form, "NOTES · OPTIONAL");
+        form.addView(notes);
+        styleDialogContent(form);
 
-        renderTopicStudySummary();
-        renderReadingHistory();
+        android.widget.ScrollView scrollableForm = new android.widget.ScrollView(this);
+        scrollableForm.setFillViewport(true);
+        scrollableForm.addView(form);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Log a study session")
+                .setView(scrollableForm)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save session", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    LocalDate day = parseDate(date, "Date");
+                    LocalTime begin = parseTime(start, "Start time");
+                    LocalTime finish = parseTime(end, "End time");
+                    if (day == null || begin == null || finish == null) return;
+                    if (day.isAfter(LocalDate.now())) {
+                        date.setError("Sessions can be logged for today or earlier");
+                        return;
+                    }
+                    if (begin.equals(finish)) {
+                        end.setError("End time must differ from start time");
+                        return;
+                    }
+                    String topicId = selectedTopicId(topic);
+                    if (topicId.isEmpty()) {
+                        topic.setError("Choose a study topic");
+                        topic.requestFocus();
+                        topic.showDropDown();
+                        return;
+                    }
+                    int rawDurationSeconds = finish.toSecondOfDay() - begin.toSecondOfDay();
+                    int durationSeconds = rawDurationSeconds < 0
+                            ? rawDurationSeconds + 24 * 60 * 60
+                            : rawDurationSeconds;
+                    runStoreAction(() -> {
+                        store.addSession(day.toString(), begin.toString(), finish.toString(),
+                                durationSeconds, topicId, topic.getText().toString(),
+                                false,
+                                "", notes.getText().toString(), "");
+                        Toast.makeText(this, "Study session saved", Toast.LENGTH_SHORT).show();
+                        render();
+                        dialog.dismiss();
+                    });
+                }));
+        dialog.show();
+    }
 
+    private void handlePendingSessionRecap() {
+        if ((timerRunning && !timerCycleBreak) || isFinishing()) return;
+        android.content.SharedPreferences prefs = getSharedPreferences(
+                TimerAlarmScheduler.PREFS, MODE_PRIVATE);
+        String sessionId = prefs.getString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, "");
+        if (sessionId.isEmpty()) return;
+        EditText recap = input("What went well or needs another pass?",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                        | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        recap.setMinLines(2);
+        recap.setMaxLines(5);
+        new AlertDialog.Builder(this)
+                .setTitle("Session reflection")
+                .setMessage("Add an optional note to this saved session.")
+                .setView(recap)
+                .setNegativeButton("Skip", (dialog, which) -> prefs.edit()
+                        .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply())
+                .setPositiveButton("Save note", (dialog, which) -> runStoreAction(() -> {
+                    store.updateSessionRecap(sessionId, recap.getText().toString());
+                    prefs.edit().remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply();
+                }))
+                .setCancelable(false)
+                .show();
+    }
+
+    private void renderStudyGarden() {
+        int totalSeconds = 0;
+        for (TrackerStore.Session session : store.getSessions()) {
+            totalSeconds += Math.max(0, session.durationSeconds);
+        }
+        LinearLayout gardenCard = addCardBody(content, Color.parseColor(GREEN));
+        LinearLayout gardenRow = row();
+        LinearLayout gardenCopy = vertical();
+        gardenCopy.addView(text("Your focus garden", 14, true));
+        addCardHintTo(gardenCopy, totalSeconds == 0
+                ? "Your first session plants a seed."
+                : formatDuration(totalSeconds) + " focused · keep growing.");
+        gardenRow.addView(gardenCopy, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        FocusGardenView garden = new FocusGardenView(this, totalSeconds / 60);
+        gardenRow.addView(garden, new LinearLayout.LayoutParams(dp(80), dp(44)));
+        gardenCard.addView(gardenRow);
     }
 
     private void renderSessionHistory() {
-        sectionTitle("Session history");
-        addHint("Find past focus sessions by topic or date. Your timer and reading totals stay together in the weekly summary.");
         LocalDate today = LocalDate.now();
         LocalDate monday = today.with(DayOfWeek.MONDAY);
         int todaySeconds = 0, weekSeconds = 0;
@@ -2121,29 +2500,6 @@ public final class MainActivity extends AppCompatActivity {
         dateRange.addView(toColumn, toParams);
         filters.addView(dateRange);
 
-        CheckBox interruptedOnly = new CheckBox(this);
-        interruptedOnly.setText("Interrupted sessions only");
-        styleCheckBox(interruptedOnly);
-        filters.addView(interruptedOnly);
-        LinearLayout quickFilters = row();
-        MaterialButton lastWeek = miniButton("Last 7 days");
-        lastWeek.setOnClickListener(view -> {
-            from.setText(today.minusDays(6).toString());
-            to.setText(today.toString());
-        });
-        MaterialButton allDates = miniButton("All dates");
-        allDates.setOnClickListener(view -> {
-            from.setText("");
-            to.setText("");
-        });
-        quickFilters.addView(lastWeek, new LinearLayout.LayoutParams(
-                0, dp(48), 1));
-        LinearLayout.LayoutParams allParams = new LinearLayout.LayoutParams(
-                0, dp(48), 1);
-        allParams.setMargins(dp(8), 0, 0, 0);
-        quickFilters.addView(allDates, allParams);
-        filters.addView(quickFilters);
-
         LinearLayout filterActions = row();
         MaterialButton apply = miniButton("Apply filters");
         apply.setOnClickListener(view -> {
@@ -2157,22 +2513,10 @@ public final class MainActivity extends AppCompatActivity {
             }
             sessionHistoryLimit = 20;
             displaySessionHistory(query.getText().toString(), start, end,
-                    interruptedOnly.isChecked());
+                    false);
         });
-        MaterialButton clear = miniButton("Clear");
-        clear.setOnClickListener(view -> {
-            query.setText("");
-            from.setText("");
-            to.setText("");
-            interruptedOnly.setChecked(false);
-            sessionHistoryLimit = 20;
-            displaySessionHistory("", null, null, false);
-        });
-        filterActions.addView(apply, new LinearLayout.LayoutParams(0, dp(48), 1));
-        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
-                0, dp(48), 1);
-        clearParams.setMargins(dp(8), 0, 0, 0);
-        filterActions.addView(clear, clearParams);
+        filterActions.addView(apply, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
         filters.addView(filterActions);
 
         LinearLayout list = vertical();
@@ -2232,7 +2576,7 @@ public final class MainActivity extends AppCompatActivity {
             card.addView(text(topicName.isEmpty() ? "Study session" : topicName, 15, true));
             TextView details = text(session.date + " · " + session.start + "–" + session.end
                     + "\n" + formatDuration(session.durationSeconds) + " · "
-                    + ("true".equals(session.interrupted) ? "Interrupted" : "Focused"),
+                    + "Focus session",
                     12, false);
             details.setTextColor(Color.parseColor(MUTED));
             card.addView(details);
@@ -2269,7 +2613,7 @@ public final class MainActivity extends AppCompatActivity {
         if (stopwatchMode) {
             timerCountdown.setText(formatStopwatchTime(0));
             timerCountdown.setContentDescription("Stopwatch ready");
-            timerCountdown.setTextSize(32);
+            timerCountdown.setTextSize(28);
             timerProgress.setMax(3600);
             timerProgress.setProgress(0);
             timerStatus.setText("Ready when you are");
@@ -2351,9 +2695,9 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderReadingLogForm() {
-        sectionTitle("Log reading");
-        addHint("Capture reading time separately, so your study totals reflect both focused sessions and self-paced learning.");
         LinearLayout form = addCardBody(content, getColor(R.color.outline));
+        form.addView(text("Reading session", 16, true));
+        addCardHintTo(form, "Record focused reading without starting the timer.");
 
         EditText date = input("Date (YYYY-MM-DD)", InputType.TYPE_CLASS_DATETIME);
         date.setText(LocalDate.now().toString());
@@ -2369,11 +2713,6 @@ public final class MainActivity extends AppCompatActivity {
         minutes.setText("20");
         addFieldLabel(form, "TIME SPENT · MINUTES");
         form.addView(minutes);
-        LinearLayout durationPresets = row();
-        addSecondaryButton(durationPresets, "15 min", () -> minutes.setText("15"));
-        addSecondaryButton(durationPresets, "30 min", () -> minutes.setText("30"));
-        addSecondaryButton(durationPresets, "45 min", () -> minutes.setText("45"));
-        form.addView(durationPresets);
 
         EditText pagesRead = input("Pages read (optional)", InputType.TYPE_CLASS_NUMBER);
         addFieldLabel(form, "PAGES READ · OPTIONAL");
@@ -2421,32 +2760,133 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderTopicStudySummary() {
-        sectionTitle("Time by topic");
-        boolean found = false;
-        for (TrackerStore.Topic topic : store.getTopics()) {
-            int seconds = 0;
-            for (TrackerStore.Session session : store.getSessions()) {
-                if (topic.id.equals(session.topicId)
-                        || session.topicId.isEmpty() && topic.name.equals(session.topic)) {
-                    seconds += session.durationSeconds;
+        android.content.SharedPreferences prefs = getSharedPreferences(
+                TimerAlarmScheduler.PREFS, MODE_PRIVATE);
+        boolean expanded = prefs.getBoolean("study_time_by_topic_expanded", false);
+        LinearLayout header = row();
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = text("Time by Topic", 18, true);
+        title.setTextColor(Color.parseColor(PAGE_TEXT));
+        title.setPadding(dp(6), dp(10), dp(6), dp(10));
+        header.addView(title, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        MaterialButton toggle = outlinedButton();
+        stylePageOutlinedButton(toggle);
+        toggle.setText(expanded ? "Hide" : "Show");
+        toggle.setContentDescription((expanded ? "Collapse" : "Expand")
+                + " time by topic");
+        header.addView(toggle, miniActionParams(false));
+        View.OnClickListener toggleListener = view -> {
+            prefs.edit().putBoolean("study_time_by_topic_expanded", !expanded).apply();
+            render();
+        };
+        toggle.setOnClickListener(toggleListener);
+        header.setOnClickListener(toggleListener);
+        content.addView(header, cardParams());
+        if (!expanded) return;
+
+        int selectedRange = prefs.getInt("study_time_by_topic_range", 2);
+        LinearLayout ranges = row();
+        String[] rangeLabels = {"7 days", "30 days", "All time"};
+        for (int i = 0; i < rangeLabels.length; i++) {
+            final int range = i;
+            MaterialButton rangeButton = miniButton(rangeLabels[i]);
+            styleModeButton(rangeButton, selectedRange == i);
+            rangeButton.setOnClickListener(view -> {
+                prefs.edit().putInt("study_time_by_topic_range", range).apply();
+                render();
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, dp(44), 1);
+            if (i > 0) params.setMarginStart(dp(6));
+            ranges.addView(rangeButton, params);
+        }
+        content.addView(ranges, cardParams());
+        LocalDate today = LocalDate.now();
+        LocalDate from = selectedRange == 0 ? today.minusDays(6)
+                : selectedRange == 1 ? today.minusDays(29) : null;
+        addHint(selectedRange == 2 ? "All saved focus timer sessions."
+                : "Focus sessions from " + from.format(DateTimeFormatter.ofPattern(
+                        "MMM d", Locale.getDefault())) + " to today.");
+        Map<String, int[]> totals = new java.util.LinkedHashMap<>();
+        Map<String, List<TrackerStore.Session>> sessionsByTopic =
+                new java.util.LinkedHashMap<>();
+        for (TrackerStore.Session session : store.getSessions()) {
+            LocalDate day = safeDate(session.date);
+            if (day == null || from != null && day.isBefore(from) || day.isAfter(today)) continue;
+            String topic = topicNameForSession(session);
+            if (topic == null || topic.trim().isEmpty()) topic = "Unassigned topic";
+            int[] total = totals.computeIfAbsent(topic, key -> new int[2]);
+            total[0]++;
+            total[1] += Math.max(0, session.durationSeconds);
+            sessionsByTopic.computeIfAbsent(topic, key -> new ArrayList<>()).add(session);
+        }
+        if (totals.isEmpty()) {
+            addHint("Your timer sessions will appear here.");
+            return;
+        }
+        List<Map.Entry<String, int[]>> sortedTotals = new ArrayList<>(totals.entrySet());
+        Collections.sort(sortedTotals, (first, second) -> {
+            int durationOrder = Integer.compare(second.getValue()[1], first.getValue()[1]);
+            return durationOrder != 0 ? durationOrder
+                    : first.getKey().compareToIgnoreCase(second.getKey());
+        });
+        int longestTopicSeconds = sortedTotals.get(0).getValue()[1];
+        for (Map.Entry<String, int[]> entry : sortedTotals) {
+            int[] total = entry.getValue();
+            String sessionLabel = total[0] == 1 ? "1 session" : total[0] + " sessions";
+            LinearLayout topicCard = addCardBody(content, Color.parseColor(GREEN));
+            LinearLayout summary = row();
+            TextView topicName = text(entry.getKey(), 14, true);
+            summary.addView(topicName, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            summary.addView(text(formatDuration(total[1]), 14, true));
+            topicCard.addView(summary);
+            addCardHintTo(topicCard, sessionLabel);
+            LinearProgressIndicator progress = new LinearProgressIndicator(this);
+            progress.setMax(100);
+            progress.setProgress(longestTopicSeconds == 0 ? 0
+                    : total[1] * 100 / longestTopicSeconds);
+            progress.setIndicatorColor(Color.parseColor(GREEN));
+            progress.setTrackColor(getColor(R.color.outline));
+            progress.setTrackCornerRadius(dp(4));
+            topicCard.addView(progress, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
+            List<TrackerStore.Session> topicSessions = sessionsByTopic.get(entry.getKey());
+            String expandedKey = "topic_sessions_expanded_"
+                    + Integer.toHexString(entry.getKey().hashCode());
+            boolean detailsExpanded = prefs.getBoolean(expandedKey, false);
+            MaterialButton sessionDetails = miniButton(detailsExpanded
+                    ? "Hide session notes" : "Session notes");
+            sessionDetails.setOnClickListener(view -> {
+                prefs.edit().putBoolean(expandedKey, !detailsExpanded).apply();
+                render();
+            });
+            topicCard.addView(sessionDetails);
+            if (detailsExpanded) {
+                Collections.sort(topicSessions, (first, second) ->
+                        (second.date + second.start).compareTo(first.date + first.start));
+                for (TrackerStore.Session session : topicSessions) {
+                    LinearLayout details = vertical();
+                    details.setPadding(dp(8), dp(6), dp(8), dp(6));
+                    details.addView(text(session.date + " · " + session.start
+                            + " · " + formatDuration(session.durationSeconds), 12, true));
+                    if (!session.intention.isEmpty()) {
+                        addCardHintTo(details, "Intention · " + session.intention);
+                    }
+                    if (!session.recap.isEmpty()) {
+                        addCardHintTo(details, "Reflection · " + session.recap);
+                    }
+                    if (!session.distractions.isEmpty()) {
+                        addCardHintTo(details, "Distractions · " + session.distractions);
+                    }
+                    topicCard.addView(details);
                 }
-            }
-            for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
-                if (topic.id.equals(reading.topicId)) {
-                    seconds += reading.durationMinutes * 60;
-                }
-            }
-            if (seconds > 0) {
-                addCard(topic.name + "\n" + formatDuration(seconds));
-                found = true;
             }
         }
-        if (!found) addHint("Your time for each topic will build up here.");
     }
 
     private void renderReadingHistory() {
-        sectionTitle("Reading history");
-        addHint("Search by topic or note, or narrow the list to a date range. Edit or remove an entry any time.");
         LinearLayout filters = addCardBody(content, getColor(R.color.outline));
         EditText topicFilter = input("Search topics and notes", InputType.TYPE_CLASS_TEXT);
         EditText from = input("Start date", InputType.TYPE_CLASS_DATETIME);
@@ -2482,19 +2922,8 @@ public final class MainActivity extends AppCompatActivity {
             }
             displayReadingHistory(topicFilter.getText().toString(), start, end);
         });
-        MaterialButton clear = miniButton("Clear");
-        clear.setOnClickListener(view -> {
-            topicFilter.setText("");
-            from.setText("");
-            to.setText("");
-            displayReadingHistory("", null, null);
-        });
         filterActions.addView(apply, new LinearLayout.LayoutParams(
-                0, dp(48), 1));
-        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
-                0, dp(48), 1);
-        clearParams.setMargins(dp(8), 0, 0, 0);
-        filterActions.addView(clear, clearParams);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
         filters.addView(filterActions);
 
         LinearLayout list = vertical();
@@ -2614,11 +3043,6 @@ public final class MainActivity extends AppCompatActivity {
                 "Choose a study topic", session.topicId, topicNameForSession(session));
         addFieldLabel(form, "TOPIC");
         form.addView(topic);
-        CheckBox interrupted = new CheckBox(this);
-        interrupted.setText("This session was interrupted");
-        styleCheckBox(interrupted);
-        interrupted.setChecked("true".equals(session.interrupted));
-        form.addView(interrupted);
         styleDialogContent(form);
 
         android.widget.ScrollView scrollableForm = new android.widget.ScrollView(this);
@@ -2653,7 +3077,7 @@ public final class MainActivity extends AppCompatActivity {
                     }
                     runStoreAction(() -> {
                         store.updateSession(session.id, day.toString(), begin.toString(),
-                                finish.toString(), topicId, interrupted.isChecked());
+                                finish.toString(), topicId, false);
                         render();
                         dialog.dismiss();
                     });
@@ -2827,9 +3251,9 @@ public final class MainActivity extends AppCompatActivity {
         TextView option = new TextView(this);
         option.setText(topicName);
         option.setTextColor(Color.parseColor(PAGE_TEXT));
-        option.setTextSize(16);
+        option.setTextSize(14);
         option.setGravity(Gravity.CENTER_VERTICAL);
-        option.setMinHeight(dp(52));
+        option.setMinHeight(dp(44));
         option.setPadding(dp(18), 0, dp(18), 0);
         option.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(
@@ -2874,6 +3298,30 @@ public final class MainActivity extends AppCompatActivity {
         return session.topic == null ? "" : session.topic;
     }
 
+    private void jotDistraction() {
+        EditText note = input("Write it down and return to focus", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        note.setMinLines(2);
+        note.setMaxLines(5);
+        new AlertDialog.Builder(this)
+                .setTitle("Distraction note")
+                .setView(note)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String value = note.getText().toString().trim();
+                    if (value.isEmpty()) return;
+                    timerDistractionsValue = timerDistractionsValue.isEmpty() ? value
+                            : timerDistractionsValue + "\n" + value;
+                    getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                            .putString(TimerAlarmScheduler.KEY_DISTRACTIONS,
+                                    timerDistractionsValue)
+                            .apply();
+                    Toast.makeText(this, "Saved. Back to focus.", Toast.LENGTH_SHORT).show();
+                    render();
+                })
+                .show();
+    }
+
     private void startTimer() {
         timerTopicIdValue = selectedTopicId(timerTopic);
         if (timerTopicIdValue.isEmpty()) {
@@ -2883,6 +3331,10 @@ public final class MainActivity extends AppCompatActivity {
             return;
         }
         timerTopicValue = timerTopic.getText().toString().trim();
+        timerIntentionValue = intentionInput == null ? timerIntentionValue
+                : intentionInput.getText().toString().trim();
+        timerRecapValue = "";
+        timerDistractionsValue = "";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -2900,6 +3352,10 @@ public final class MainActivity extends AppCompatActivity {
                     .show();
             return;
         }
+        if (stopwatchMode) {
+            startStopwatch();
+            return;
+        }
         if (!alarmNotificationsAvailable()) {
             new AlertDialog.Builder(this)
                     .setTitle("Turn on alarm notifications")
@@ -2908,10 +3364,6 @@ public final class MainActivity extends AppCompatActivity {
                     .setPositiveButton("Open settings", (dialog, which) ->
                             openAlarmNotificationSettings())
                     .show();
-            return;
-        }
-        if (stopwatchMode) {
-            startStopwatch();
             return;
         }
         if (stopwatchMode) {
@@ -2940,8 +3392,12 @@ public final class MainActivity extends AppCompatActivity {
             return;
         }
 
-        timerDurationSeconds = minutes * 60;
+        timerDurationSeconds = cycleModeSelected
+                ? Math.min(30 * 60, minutes * 60)
+                : minutes * 60;
         timerStopwatch = false;
+        timerCycleEnabled = cycleModeSelected;
+        timerCycleBreak = false;
         timerPaused = false;
         timerPausedRemainingMillis = 0L;
         timerElapsedSeconds = 0;
@@ -2950,7 +3406,6 @@ public final class MainActivity extends AppCompatActivity {
         timerSessionStartMillis = timerStartMillis;
         timerEndMillis = timerStartMillis + timerDurationSeconds * 1000L;
         timerTopicValue = timerTopic.getText().toString().trim();
-        timerInterruptedValue = timerInterrupted.isChecked();
         timerToken = UUID.randomUUID().toString();
         timerRunning = true;
         getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
@@ -2967,7 +3422,19 @@ public final class MainActivity extends AppCompatActivity {
                 .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)
                 .putString(TimerAlarmScheduler.KEY_TOPIC, timerTopicValue)
                 .putString(TimerAlarmScheduler.KEY_TOPIC_ID, timerTopicIdValue)
-                .putBoolean(TimerAlarmScheduler.KEY_INTERRUPTED, timerInterruptedValue)
+                .putBoolean(TimerAlarmScheduler.KEY_INTERRUPTED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, timerCycleEnabled)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, 0)
+                .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_MINUTES, minutes)
+                .putInt(TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS,
+                        cycleModeSelected ? minutes * 60 : 0)
+                .putInt(TimerAlarmScheduler.KEY_CYCLE_BREAK_MINUTES, 5)
+                .putInt(TimerAlarmScheduler.KEY_CYCLE_LONG_BREAK_MINUTES, 5)
+                .putString(TimerAlarmScheduler.KEY_INTENTION, timerIntentionValue)
+                .putString(TimerAlarmScheduler.KEY_RECAP, "")
+                .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
+                .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, timerCurriculumStep)
                 .apply();
         TimerAlarmScheduler.scheduleTimer(this, timerEndMillis, timerToken);
         FocusTimerNotificationService.showOrUpdate(this);
@@ -2977,6 +3444,9 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void startStopwatch() {
+        timerCycleEnabled = false;
+        timerCycleBreak = false;
+        cycleModeSelected = false;
         timerStopwatch = true;
         timerPaused = false;
         timerPausedRemainingMillis = 0L;
@@ -2988,7 +3458,9 @@ public final class MainActivity extends AppCompatActivity {
         timerSessionStartMillis = timerStartMillis;
         timerEndMillis = 0L;
         timerTopicValue = timerTopic.getText().toString().trim();
-        timerInterruptedValue = timerInterrupted.isChecked();
+        timerIntentionValue = intentionInput == null ? timerIntentionValue
+                : intentionInput.getText().toString().trim();
+        timerDistractionsValue = "";
         timerToken = UUID.randomUUID().toString();
         timerRunning = true;
         getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
@@ -3005,7 +3477,13 @@ public final class MainActivity extends AppCompatActivity {
                 .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)
                 .putString(TimerAlarmScheduler.KEY_TOPIC, timerTopicValue)
                 .putString(TimerAlarmScheduler.KEY_TOPIC_ID, timerTopicIdValue)
-                .putBoolean(TimerAlarmScheduler.KEY_INTERRUPTED, timerInterruptedValue)
+                .putBoolean(TimerAlarmScheduler.KEY_INTERRUPTED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                .putString(TimerAlarmScheduler.KEY_INTENTION, timerIntentionValue)
+                .putString(TimerAlarmScheduler.KEY_RECAP, "")
+                .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
+                .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, timerCurriculumStep)
                 .apply();
         FocusTimerNotificationService.showOrUpdate(this);
         render();
@@ -3074,6 +3552,28 @@ public final class MainActivity extends AppCompatActivity {
             render();
             return;
         }
+        if (prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)) {
+            TimerAlarmScheduler.cancelTimer(this);
+            TimerAlarmScheduler.cancelSnooze(this);
+            prefs.edit()
+                    .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
+                    .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
+                    .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
+                    .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                    .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
+                    .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                    .apply();
+            FocusTimerNotificationService.stop(this);
+            timerRunning = false;
+            timerPaused = false;
+            timerCycleEnabled = false;
+            timerCycleBreak = false;
+            cycleModeSelected = false;
+            handler.removeCallbacks(timerTick);
+            Toast.makeText(this, "Focus cycle stopped.", Toast.LENGTH_SHORT).show();
+            render();
+            return;
+        }
         long now = System.currentTimeMillis();
         long elapsedMillis = timerStopwatch
                 ? activeStopwatchSeconds(now) * 1000L
@@ -3087,20 +3587,32 @@ public final class MainActivity extends AppCompatActivity {
         try {
             TimerAlarmScheduler.cancelTimer(this);
             TimerAlarmScheduler.cancelSnooze(this);
-            store.addSession(start.toLocalDate().toString(),
+            String sessionId = store.addSession(start.toLocalDate().toString(),
                     start.format(DateTimeFormatter.ofPattern("HH:mm")),
                     end.format(DateTimeFormatter.ofPattern("HH:mm")),
-                    seconds, timerTopicIdValue, timerTopicValue, timerInterruptedValue);
+                    seconds, timerTopicIdValue, timerTopicValue, false,
+                    prefs.getString(TimerAlarmScheduler.KEY_INTENTION, ""),
+                    prefs.getString(TimerAlarmScheduler.KEY_RECAP, ""),
+                    prefs.getString(TimerAlarmScheduler.KEY_DISTRACTIONS, ""));
             prefs.edit()
                     .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                     .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
                     .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
                     .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                    .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
+                    .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                    .putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, sessionId)
+                    .putString(TimerAlarmScheduler.KEY_INTENTION, "")
+                    .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
+                    .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                     .apply();
             FocusTimerNotificationService.stop(this);
             timerRunning = false;
             timerPaused = false;
             timerStopwatch = false;
+            timerCycleEnabled = false;
+            timerCycleBreak = false;
+            cycleModeSelected = false;
             timerElapsedSeconds = 0;
             handler.removeCallbacks(timerTick);
             Toast.makeText(this, "Session saved: " + formatDuration(seconds),
@@ -3168,7 +3680,24 @@ public final class MainActivity extends AppCompatActivity {
         summary.addView(overallProgress, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(8)));
         addHint("Tap a topic to see its checklist. Your progress is saved as you go.");
+        EditText search = input("Search topics", InputType.TYPE_CLASS_TEXT);
+        search.setText(topicSearch);
+        search.setSelection(search.getText().length());
+        content.addView(search, cardParams());
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                topicSearch = s.toString();
+            }
+            @Override public void afterTextChanged(Editable s) {
+                render();
+            }
+        });
+        String normalizedSearch = topicSearch.trim().toLowerCase(Locale.ROOT);
         for (TrackerStore.Topic topic : store.getTopics()) {
+            if (!normalizedSearch.isEmpty()
+                    && !(topic.name + " " + topic.guidance).toLowerCase(Locale.ROOT)
+                    .contains(normalizedSearch)) continue;
             addTopicCard(topic);
         }
         addPrimaryButton(content, "Add topic", () -> editTopic(null));
@@ -3185,20 +3714,13 @@ public final class MainActivity extends AppCompatActivity {
         name.setTextColor(Color.parseColor(GREEN));
         heading.addView(name, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        MaterialButton expand = miniButton(expandedTopics.contains(topic.id) ? "Hide" : "Steps");
-        expand.setContentDescription(expandedTopics.contains(topic.id)
-                ? "Hide " + topic.name + " checklist" : "Show " + topic.name + " checklist");
-        expand.setOnClickListener(view -> toggleTopic(topic));
-        heading.addView(expand, miniActionParams(false));
         MaterialButton edit = miniButton("Edit");
         edit.setTextColor(Color.parseColor(AMBER));
-        edit.setContentDescription("Edit " + topic.name + " name and guidance");
+        edit.setContentDescription("Edit " + topic.name);
         edit.setOnClickListener(view -> editTopic(topic));
-        heading.addView(edit, miniActionParams(true));
+        heading.addView(edit, new LinearLayout.LayoutParams(dp(58), dp(44)));
         card.addView(heading);
-        setPressableView(heading, "Show or hide " + topic.name + " checklist");
         name.setOnClickListener(view -> toggleTopic(topic));
-        heading.setOnClickListener(view -> toggleTopic(topic));
         setPressableText(name, "Show or hide " + topic.name + " checklist");
 
         TextView guidance = text(topic.guidance.isEmpty()
@@ -3223,7 +3745,9 @@ public final class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(10)));
 
         if (expandedTopics.contains(topic.id)) {
+            TrackerStore.TopicItem nextStep = null;
             for (TrackerStore.TopicItem item : topic.items) {
+                if (nextStep == null && !item.done) nextStep = item;
                 LinearLayout itemRow = row();
                 CheckBox check = new CheckBox(this);
                 styleCheckBox(check);
@@ -3252,14 +3776,37 @@ public final class MainActivity extends AppCompatActivity {
                         LinearLayout.LayoutParams.WRAP_CONTENT, 1));
                 itemText.setOnClickListener(view -> editTopicItem(topic, item));
                 setPressableText(itemText, "Edit step: " + item.text);
-                MaterialButton editStep = miniButton("Edit");
-                editStep.setTextColor(Color.parseColor(AMBER));
-                editStep.setContentDescription("Edit step: " + item.text);
-                editStep.setOnClickListener(view -> editTopicItem(topic, item));
-                itemRow.addView(editStep, miniActionParams(true));
+                itemText.setOnLongClickListener(view -> {
+                    editTopicItem(topic, item);
+                    return true;
+                });
                 card.addView(itemRow);
             }
-            addSecondaryButton(card, "Add a step", () -> editTopicItem(topic, null));
+            if (false && nextStep != null) {
+                TrackerStore.TopicItem focusStep = nextStep;
+                MaterialButton focusNext = outlinedButton();
+                stylePageOutlinedButton(focusNext);
+                focusNext.setText("Focus next step");
+                focusNext.setEnabled(!timerRunning);
+                focusNext.setContentDescription("Start a focus session for "
+                        + focusStep.text);
+                focusNext.setOnClickListener(view -> {
+                    if (timerRunning) return;
+                    timerTopicIdValue = topic.id;
+                    timerTopicValue = topic.name;
+                    timerCurriculumStep = focusStep.text;
+                    timerIntentionValue = focusStep.text;
+                    getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                            .putString(TimerAlarmScheduler.KEY_TOPIC_ID, topic.id)
+                            .putString(TimerAlarmScheduler.KEY_TOPIC, topic.name)
+                            .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, focusStep.text)
+                            .putString(TimerAlarmScheduler.KEY_INTENTION, focusStep.text)
+                            .apply();
+                    activeTab = "Study";
+                    selectTab("Study");
+                });
+                card.addView(focusNext, cardParams());
+            }
         }
     }
 
@@ -3345,7 +3892,10 @@ public final class MainActivity extends AppCompatActivity {
             form.addView(checklistDescription);
             manageSteps = outlinedButton();
             manageSteps.setText("Manage steps");
-            form.addView(manageSteps);
+            stylePageOutlinedButton(manageSteps);
+            LinearLayout.LayoutParams manageParams = cardParams();
+            manageParams.setMargins(0, dp(4), 0, dp(8));
+            form.addView(manageSteps, manageParams);
         }
 
         styleDialogContent(form);
@@ -3411,7 +3961,9 @@ public final class MainActivity extends AppCompatActivity {
             if (button != null) {
                 button.setAllCaps(false);
                 button.setLetterSpacing(0);
-                button.setTextSize(14);
+                button.setTextSize(13);
+                button.setMinHeight(dp(44));
+                button.setPadding(dp(12), 0, dp(12), 0);
             }
         }
         if (topic != null) {
@@ -3563,7 +4115,7 @@ public final class MainActivity extends AppCompatActivity {
         WeeklyActivityChart chart = new WeeklyActivityChart(
                 studySecondsByDay, completedHabitsByDay, reviewHabits.size(), daysConsidered);
         chartCard.addView(chart, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(210)));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(190)));
         boolean hasStudyTime = false;
         boolean hasHabitCheckins = false;
         for (int i = 0; i < 7; i++) {
@@ -3573,6 +4125,28 @@ public final class MainActivity extends AppCompatActivity {
         addCardHintTo(chartCard, !hasStudyTime && !hasHabitCheckins
                 ? "No activity recorded yet. Start a focus session, log reading, or check off a habit to see your week take shape."
                 : "Green bars show study time from focus sessions and reading. The amber line tracks habits you checked off.");
+
+        sectionTitle("Study comparison");
+        LinearLayout comparisonToggle = row();
+        TextView comparisonSummary = text(reviewComparisonSummary(reviewWeekStart, daysConsidered),
+                13, true);
+        comparisonToggle.addView(comparisonSummary,
+                new LinearLayout.LayoutParams(0, dp(48), 1));
+        MaterialButton comparisonButton = miniButton(reviewComparisonExpanded ? "Hide" : "Show");
+        comparisonButton.setOnClickListener(view -> {
+            reviewComparisonExpanded = !reviewComparisonExpanded;
+            render();
+        });
+        comparisonToggle.addView(comparisonButton);
+        content.addView(comparisonToggle, cardParams());
+        if (reviewComparisonExpanded) {
+            LinearLayout comparisonList = vertical();
+            for (int i = 0; i < daysConsidered; i++) {
+                LocalDate day = reviewWeekStart.plusDays(i);
+                addStudyComparisonRow(comparisonList, day);
+            }
+            content.addView(comparisonList);
+        }
 
         TrackerMetrics.CurriculumProgress curriculum = TrackerMetrics.curriculum(store);
         LinearLayout curriculumCard = addCardBody(content, Color.parseColor(AMBER));
@@ -3592,6 +4166,19 @@ public final class MainActivity extends AppCompatActivity {
 
         TrackerStore.Review review = store.getReview(reviewWeekStart.toString());
         sectionTitle("A note to yourself");
+        MaterialButton reflectionButton = outlinedButton();
+        stylePageOutlinedButton(reflectionButton);
+        reflectionButton.setText(reviewReflectionExpanded ? "Hide weekly note" : "Write or edit weekly note");
+        reflectionButton.setOnClickListener(view -> {
+            reviewReflectionExpanded = !reviewReflectionExpanded;
+            render();
+        });
+        content.addView(reflectionButton, cardParams());
+        if (!reviewReflectionExpanded) {
+            if (!review.blocker.isEmpty() || !review.change.isEmpty() || !review.notes.isEmpty()) {
+                addHint("A weekly note is saved. Expand it to review or edit it.");
+            }
+        } else {
         LinearLayout reflectionForm = addCardBody(content, getColor(R.color.outline));
         EditText blocker = input("Biggest blocker this week",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -3613,9 +4200,66 @@ public final class MainActivity extends AppCompatActivity {
                     change.getText().toString(), notes.getText().toString());
             Toast.makeText(this, "Your note is saved", Toast.LENGTH_SHORT).show();
         }));
+        }
 
         sectionTitle("Month at a glance");
-        renderMonthly(reviewMonth);
+        MaterialButton monthButton = outlinedButton();
+        stylePageOutlinedButton(monthButton);
+        monthButton.setText(reviewMonthExpanded ? "Hide month details" : "Show month details");
+        monthButton.setOnClickListener(view -> {
+            reviewMonthExpanded = !reviewMonthExpanded;
+            render();
+        });
+        content.addView(monthButton, cardParams());
+        if (reviewMonthExpanded) renderMonthly(reviewMonth);
+    }
+
+    private String reviewComparisonSummary(LocalDate weekStart, int daysConsidered) {
+        int[] counts = new int[4];
+        int recorded = 0;
+        for (int i = 0; i < daysConsidered; i++) {
+            String value = store.getStudyComparisons().get(weekStart.plusDays(i).toString());
+            if (value == null) continue;
+            recorded++;
+            if (TrackerStore.STUDY_MORE.equals(value)) counts[0]++;
+            else if (TrackerStore.STUDY_SAME.equals(value)) counts[1]++;
+            else if (TrackerStore.STUDY_LESS.equals(value)) counts[2]++;
+            else if (TrackerStore.STUDY_NONE.equals(value)) counts[3]++;
+        }
+        if (recorded == 0) return "Nothing recorded yet";
+        return counts[0] + " more · " + counts[1] + " same · "
+                + counts[2] + " less · " + counts[3] + " no study";
+    }
+
+    private void addStudyComparisonRow(LinearLayout parent, LocalDate day) {
+        String saved = store.getStudyComparisons().get(day.toString());
+        LinearLayout body = addCardBody(parent, Color.parseColor(GREEN));
+        TextView dayLabel = text(day.format(DateTimeFormatter.ofPattern(
+                "EEE, MMM d", Locale.getDefault())), 13, true);
+        body.addView(dayLabel);
+
+        LinearLayout choices = row();
+        String[] labels = {"More", "Same", "Less", "No study"};
+        String[] values = {
+                TrackerStore.STUDY_MORE, TrackerStore.STUDY_SAME,
+                TrackerStore.STUDY_LESS, TrackerStore.STUDY_NONE
+        };
+        for (int i = 0; i < labels.length; i++) {
+            final String value = values[i];
+            MaterialButton choice = miniButton(labels[i]);
+            choice.setTextSize(11);
+            styleModeButton(choice, value.equals(saved));
+            choice.setContentDescription(dayLabel.getText() + ": " + labels[i]
+                    + " study than the previous day");
+            choice.setOnClickListener(view -> runStoreAction(() -> {
+                store.setStudyComparison(day.toString(), value);
+                render();
+            }));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(42), 1);
+            if (i > 0) params.setMarginStart(dp(4));
+            choices.addView(choice, params);
+        }
+        body.addView(choices);
     }
 
     private String reviewWeekLabel() {
@@ -3724,6 +4368,40 @@ public final class MainActivity extends AppCompatActivity {
         addMetricTile(secondMetrics, "Full habit days", recordedHabitDays == 0 ? "—"
                 : completedHabitDays + "/" + recordedHabitDays, AMBER);
         summary.addView(secondMetrics);
+
+        sectionTitle("Consistency calendar");
+        int[] activityLevels = new int[month.lengthOfMonth()];
+        for (LocalDate day = monthStart; !day.isAfter(end); day = day.plusDays(1)) {
+            int checkedHabits = 0;
+            Map<String, Boolean> dayChecks = store.getChecks().get(day.toString());
+            if (dayChecks != null) {
+                for (TrackerStore.Habit habit : habits) {
+                    if (Boolean.TRUE.equals(dayChecks.get(habit.id))) checkedHabits++;
+                }
+            }
+            int dayStudySeconds = 0;
+            for (TrackerStore.Session session : store.getSessions()) {
+                if (day.toString().equals(session.date)) {
+                    dayStudySeconds += Math.max(0, session.durationSeconds);
+                }
+            }
+            for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
+                if (day.toString().equals(reading.date)) {
+                    dayStudySeconds += reading.durationMinutes * 60;
+                }
+            }
+            boolean allHabitsDone = !habits.isEmpty() && checkedHabits == habits.size();
+            int level = dayStudySeconds >= 3600 || allHabitsDone ? 3
+                    : dayStudySeconds > 0 || checkedHabits > 0 ? 2
+                    : dayChecks != null && !dayChecks.isEmpty() ? 1 : 0;
+            activityLevels[day.getDayOfMonth() - 1] = level;
+        }
+        LinearLayout calendarCard = addCardBody(content, Color.parseColor(GREEN));
+        calendarCard.addView(text("Study and habit activity", 14, true));
+        calendarCard.addView(new ConsistencyCalendarView(this, month, activityLevels),
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(180)));
+        addCardHintTo(calendarCard, "Darker squares are quieter days; brighter squares show more completed activity.");
 
         sectionTitle("Weeks so far");
         LinearLayout weeks = new LinearLayout(this);
@@ -4038,7 +4716,7 @@ public final class MainActivity extends AppCompatActivity {
             }
 
             float cellWidth = chartWidth / 7f;
-            float barWidth = cellWidth * 0.48f;
+            float barWidth = cellWidth * 0.24f;
             paint.setColor(Color.parseColor(GREEN));
             paint.setStyle(Paint.Style.FILL);
             for (int i = 0; i < 7; i++) {
@@ -4086,9 +4764,13 @@ public final class MainActivity extends AppCompatActivity {
 
         private String formatChartHours(float hours) {
             if (hours == 0) return "0";
-            if (hours < 1) return "30m";
-            if (hours % 1 == 0) return String.format(Locale.getDefault(), "%.0fh", hours);
-            return String.format(Locale.getDefault(), "%.1fh", hours);
+            int minutes = Math.round(hours * 60f);
+            if (minutes < 60) return minutes + "m";
+            int wholeHours = minutes / 60;
+            int remainder = minutes % 60;
+            return remainder == 0
+                    ? wholeHours + "h"
+                    : wholeHours + "h " + remainder + "m";
         }
     }
 
@@ -4106,15 +4788,15 @@ public final class MainActivity extends AppCompatActivity {
         field.setSingleLine((inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0);
         field.setHint(hint);
         field.setInputType(inputType);
-        field.setTextSize(15);
+        field.setTextSize(14);
         field.setTextColor(Color.parseColor(PAGE_TEXT));
         field.setHintTextColor(Color.parseColor(MUTED));
-        field.setPadding(dp(12), dp(8), dp(12), dp(8));
+        field.setPadding(dp(10), dp(5), dp(10), dp(5));
         field.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 Color.parseColor(LINE)));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, dp(3), 0, dp(3));
+        params.setMargins(0, dp(1), 0, dp(1));
         field.setLayoutParams(params);
         return field;
     }
@@ -4127,35 +4809,35 @@ public final class MainActivity extends AppCompatActivity {
         view.setTypeface(android.graphics.Typeface.create(
                 bold ? "sans-serif-medium" : "sans-serif",
                 android.graphics.Typeface.NORMAL));
-        view.setPadding(dp(6), dp(8), dp(6), dp(8));
+        view.setPadding(dp(4), dp(4), dp(4), dp(4));
         return view;
     }
 
     private void sectionTitle(String value) {
-        TextView title = text(value, 18, true);
+        TextView title = text(value, 16, true);
         title.setTextColor(Color.parseColor(PAGE_TEXT));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, dp(14), 0, dp(4));
+        params.setMargins(0, dp(6), 0, dp(1));
         title.setLayoutParams(params);
         content.addView(title);
     }
 
     private void pageHeader(String title, String subtitle) {
-        TextView heading = text(title, 24, true);
+        TextView heading = text(title, 22, true);
         heading.setTextColor(Color.parseColor(PAGE_TEXT));
-        heading.setPadding(dp(4), dp(8), dp(4), dp(2));
+        heading.setPadding(dp(4), dp(4), dp(4), dp(1));
         content.addView(heading);
         TextView description = text(subtitle, 13, false);
         description.setTextColor(Color.parseColor(PAGE_MUTED));
-        description.setPadding(dp(4), 0, dp(4), dp(10));
+        description.setPadding(dp(4), 0, dp(4), dp(3));
         content.addView(description);
     }
 
     private void addMetricTile(LinearLayout parent, String label, String value, String accent) {
         LinearLayout tile = vertical();
         tile.setPadding(dp(8), dp(3), dp(8), dp(3));
-        TextView metricValue = text(value, 17, true);
+        TextView metricValue = text(value, 16, true);
         metricValue.setTextColor(Color.parseColor(accent));
         TextView metricLabel = text(label, 11, false);
         metricLabel.setTextColor(Color.parseColor(MUTED));
@@ -4193,7 +4875,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private LinearLayout addCardBody(LinearLayout parent, int accentColor) {
         LinearLayout body = vertical();
-        body.setPadding(0, dp(8), 0, dp(8));
+        body.setPadding(0, dp(4), 0, dp(4));
         LinearLayout section = vertical();
         View marker = new View(this);
         marker.setBackgroundColor(accentColor);
@@ -4204,7 +4886,7 @@ public final class MainActivity extends AppCompatActivity {
         section.addView(divider, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
         LinearLayout.LayoutParams params = cardParams();
-        params.setMargins(0, dp(2), 0, dp(8));
+        params.setMargins(0, dp(1), 0, dp(4));
         parent.addView(section, params);
         return body;
     }
@@ -4248,7 +4930,7 @@ public final class MainActivity extends AppCompatActivity {
         button.setIconSize(dp(20));
         button.setIconPadding(dp(8));
         button.setOnClickListener(view -> action.run());
-        parent.addView(button);
+        addActionButton(parent, button);
     }
 
     private void addSecondaryButton(LinearLayout parent, String label, Runnable action) {
@@ -4256,7 +4938,18 @@ public final class MainActivity extends AppCompatActivity {
         stylePageOutlinedButton(button);
         button.setText(label);
         button.setOnClickListener(view -> action.run());
-        parent.addView(button);
+        addActionButton(parent, button);
+    }
+
+    private void addActionButton(LinearLayout parent, MaterialButton button) {
+        LinearLayout.LayoutParams params;
+        if (parent.getOrientation() == LinearLayout.HORIZONTAL) {
+            params = new LinearLayout.LayoutParams(0, dp(ACTION_BUTTON_HEIGHT_DP), 1);
+            params.setMargins(dp(4), 0, dp(4), 0);
+        } else {
+            params = cardParams();
+        }
+        parent.addView(button, params);
     }
 
     private void stylePageOutlinedButton(MaterialButton button) {
@@ -4272,8 +4965,8 @@ public final class MainActivity extends AppCompatActivity {
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
         button.setAllCaps(false);
         button.setLetterSpacing(0);
-        button.setCornerRadius(dp(14));
-        button.setTextSize(14);
+        button.setCornerRadius(dp(10));
+        button.setTextSize(13);
         button.setTypeface(android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL));
         button.setMinHeight(dp(ACTION_BUTTON_HEIGHT_DP));
@@ -4322,10 +5015,10 @@ public final class MainActivity extends AppCompatActivity {
 
     private MaterialButton primaryButton() {
         MaterialButton button = new MaterialButton(this);
-        button.setCornerRadius(dp(14));
+        button.setCornerRadius(dp(10));
         button.setAllCaps(false);
         button.setLetterSpacing(0);
-        button.setTextSize(15);
+        button.setTextSize(13);
         button.setTypeface(android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL));
         button.setMinHeight(dp(ACTION_BUTTON_HEIGHT_DP));
@@ -4346,9 +5039,9 @@ public final class MainActivity extends AppCompatActivity {
         button.setText(label);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setCornerRadius(dp(10));
+        button.setCornerRadius(dp(8));
         button.setMinHeight(dp(ACTION_BUTTON_HEIGHT_DP));
-        button.setTextSize(12);
+        button.setTextSize(11);
         button.setTypeface(android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL));
         button.setPadding(dp(12), 0, dp(12), 0);
@@ -4364,6 +5057,16 @@ public final class MainActivity extends AppCompatActivity {
 
     private FrameLayout iconActionButton(
             int iconResource, String description, int width, int height) {
+        return iconControlButton(iconResource, null, description, width, height);
+    }
+
+    private FrameLayout iconLabelActionButton(
+            int iconResource, String label, String description, int width, int height) {
+        return iconControlButton(iconResource, label, description, width, height);
+    }
+
+    private FrameLayout iconControlButton(
+            int iconResource, String label, String description, int width, int height) {
         FrameLayout button = new FrameLayout(this);
         button.setMinimumWidth(width);
         button.setMinimumHeight(height);
@@ -4382,17 +5085,41 @@ public final class MainActivity extends AppCompatActivity {
         button.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(
                         Color.argb(52, 184, 227, 197)), shape, mask));
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconResource);
-        icon.setColorFilter(Color.parseColor(PAGE_TEXT));
-        button.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        if (label == null) {
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(iconResource);
+            icon.setColorFilter(Color.parseColor(PAGE_TEXT));
+            button.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        } else {
+            LinearLayout contents = row();
+            contents.setGravity(Gravity.CENTER);
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(iconResource);
+            icon.setColorFilter(Color.parseColor(PAGE_TEXT));
+            contents.addView(icon, new LinearLayout.LayoutParams(dp(18), dp(18)));
+            TextView text = new TextView(this);
+            text.setText(label);
+            text.setTextSize(12);
+            text.setSingleLine(true);
+            text.setTextColor(Color.parseColor(PAGE_TEXT));
+            text.setTypeface(android.graphics.Typeface.create(
+                    "sans-serif-medium", android.graphics.Typeface.NORMAL));
+            LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            textParams.setMarginStart(dp(6));
+            contents.addView(text, textParams);
+            button.addView(contents, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        }
         button.setElevation(dp(1));
         return button;
     }
 
     private LinearLayout.LayoutParams miniActionParams(boolean withGap) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
+                dp(58), dp(44));
         if (withGap) params.setMarginStart(dp(8));
         return params;
     }
@@ -4501,7 +5228,7 @@ public final class MainActivity extends AppCompatActivity {
     private LinearLayout.LayoutParams cardParams() {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, dp(4), 0, dp(6));
+        params.setMargins(0, dp(2), 0, dp(3));
         return params;
     }
 

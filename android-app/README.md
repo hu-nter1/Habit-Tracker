@@ -1,17 +1,17 @@
-# Native Android app
+# Sylvara for Android
 
-This is the Java/XML Android version of Day by Day. `MainActivity.java`
+This is the native Java/XML Android version of Sylvara. `MainActivity.java`
 provides five focused destinations—Today, Habits, Study, Review, and Learn—while
 keeping number goals inside Study and core-habit streaks on Today.
 `res/layout/activity_main.xml` defines the app shell,
 and Material Components supplies the tab bar, buttons, cards, and progress
 indicators. Five equal-width tabs use icons and compact labels. The interface
 keeps its animated forest-green botanical background, with clear section
-headings, thin dividers, mint accents, and no stacked information cards. Its
+headings, compact cards, thin dividers, and mint accents. Its
 date-and-location header is kept compact. The Study page has an original
 sprout illustration that grows as focus time passes. Its calm, progress-led
 approach takes general inspiration from focus apps such as Forest while
-keeping Day by Day's own colors, artwork, and layout.
+keeping Sylvara's own colors, artwork, and layout.
 Primary actions use mint fills, secondary actions use outlined evergreen
 surfaces, and buttons keep consistent 48dp touch targets with clear ripple and
 disabled states. Timer pause/resume and date navigation use accessible icon
@@ -63,10 +63,15 @@ The XML uses `<tracker version="1">` with `<habits>`, week-grouped
 `<daily_checks>`, `<plans>`, `<target_entries>`, `<sessions>`, `<reading_logs>`,
 `<reviews>`, and `<topics>`. `<plans>` and `<reading_logs>` are optional when
 reading older files; each `<plan>` stores an `id`, `date`, optional `time` and
-`end_time`, `text`, and `done` flag. Timed plans require both start and end
-times, with the end later on the same day; the start time triggers the
-reminder. Plans without either time remain unscheduled tasks. Plans are
-separate from habit check-ins and session records.
+`end_time`, `text`, and `done` flag. Weekly plans also store a `repeat_days`
+weekday bitmask (Monday is bit 0) and optional comma-separated
+`completed_dates`, so each occurrence can be checked independently. Timed
+plans require both start and end times, with the end later on the same day; the
+start time triggers the reminder. Plans without either time remain unscheduled
+tasks. Daily study comparisons are stored in the optional `<study_comparisons>`
+section as dated `more`, `same`, `less`, or `none` values, separate from
+measured timer totals.
+Plans are separate from habit check-ins and session records.
 Each `<topic>` has an `id`, `name`, and `guidance`; its `<item>` children have
 an `id`, `text`, and `done` flag. The starter curriculum is inserted when the
 `<topics>` section is first created and can be edited in the Topics tab. The
@@ -85,12 +90,11 @@ optional page count and notes, and log timestamp. The `pages_read` attribute
 is optional for older XML files. Reading time contributes to Today, weekly,
 monthly, and per-topic study-time totals; page counts are summarized in
 Reading history when provided.
-Study sessions and reading logs can be edited or deleted from their histories;
-deleting an entry also updates the derived study-time totals. Reading history
-can be searched by topic or notes and filtered by date range. Session history
-can be searched by topic, filtered by date range or interrupted status, and
-starts with the 20 most recent matches; older results can be expanded.
-The Review chart includes both focus sessions and reading time.
+Study sessions can have optional `intention`, `recap`, and `distractions`
+attributes. Older XML files without these attributes continue to load.
+Timer-session intentions, reflections, and distraction notes can be reviewed
+under each topic in the Study tab's Time by Topic section. The Review chart
+includes focus sessions and any reading records retained from earlier versions.
 
 The Today tab brings together today's check-ins, focus time, number goals,
 streaks, and a short dated plan. Its learning-progress prompt points to the
@@ -100,7 +104,8 @@ Habits tab puts the date-based checklist first and keeps the optional
 Monday–Sunday overview. The Review tab shows completed activity only through
 today, with a weekly chart and month summaries that exclude future dates. Learn
 contains an editable curriculum with a checklist and progress indicator for
-each topic.
+each topic. Expanded topic cards can open Study with the next unchecked step
+selected.
 
 ## Focus timer and device context
 
@@ -109,23 +114,41 @@ The Study tab includes a countdown timer (1–720 minutes) with 25- and
 require selecting a curriculum topic, and the stopwatch can be discarded
 before saving. While either mode is running, an ongoing phone notification
 shows a live countdown or elapsed stopwatch, the selected topic, and a
-Pause/Resume action; tapping it opens the Study screen. The notification is
+Pause action while running. When paused, it offers both Resume and Stop & save;
+stopping from either the notification or Study screen saves the session in
+Time by Topic. Tapping the notification opens Sylvara. The notification is
 quiet and remains visible while the app is in the background. Choose the focus
 alarm sound from the Study timer.
+The Study screen keeps the focus timer and a collapsed Time by Topic summary.
+Expand it to filter saved timer-session counts and totals by topic for the last
+7 days, 30 days, or all time; topics are ranked by focused time. A personal
+focus garden grows as saved study time accumulates. You can optionally add a
+session intention, jot distractions without pausing, and save a short reflection
+when a session ends. These notes are stored with the session in XML. Automatic
+focus cycles save each work round, start a five-minute break, then begin another
+focus round; every fourth round uses a 15-minute break. Stopping during a break
+ends the cycle without logging break time as study. The timer dial keeps its
+time and short status label centered inside the circle.
 When the countdown ends, the app logs the session to the existing `<sessions>`
 XML section, then plays the device alarm sound and vibration. Dismiss and
 five-minute snooze controls are available both in the notification and inside
 the app on Today and Study. You can also save a separate reading log with
-date, topic, minutes, and optional notes or page count; it appears in Reading
-history and contributes to study-time totals without pretending it was a timed
-focus session.
-Both histories support editing and confirmed deletion; reading logs include
-search and date-range filters.
+date, topic, minutes, and optional notes or page count. Existing reading
+records remain stored and contribute to review totals without being counted as
+timed focus sessions.
 The alarm notification can be stopped or snoozed for five minutes. Active timer
 state is stored separately in app-private preferences; the alarm is restored
 after an app/device restart, including an active five-minute snooze. Android may
 ask for notification and exact-alarm access so the timer can alert reliably
 while the app is closed.
+
+The Review tab lets you record whether each day involved more study, about the
+same, less, or no study than the previous day. These self-reported comparisons
+are shown alongside that week's activity and do not alter measured study time.
+Weekly study plans can repeat on selected weekdays. Completion is tracked
+separately for each occurrence, and timed repeating plans continue to schedule
+the next reminder. The Review tab's monthly consistency calendar combines
+habit check-ins and study activity into a compact heatmap.
 
 The Today tab also lets you enable a recurring morning planning reminder and
 an evening check-in reminder. Each has its own time and selectable system alarm

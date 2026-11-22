@@ -3,24 +3,24 @@
 3    package="com.personal.studytracker.test" >
 4
 5    <uses-sdk
-5-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:5:5-74
+5-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:5:5-74
 6        android:minSdkVersion="26"
-6-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:5:15-41
+6-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:5:15-41
 7        android:targetSdkVersion="35" />
-7-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:5:42-71
+7-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:5:42-71
 8
 9    <instrumentation
-9-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:11:5-15:75
+9-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:11:5-15:75
 10        android:name="androidx.test.runner.AndroidJUnitRunner"
-10-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:11:22-76
+10-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:11:22-76
 11        android:functionalTest="false"
-11-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:14:22-52
+11-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:14:22-52
 12        android:handleProfiling="false"
-12-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:13:22-53
+12-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:13:22-53
 13        android:label="Tests for com.personal.studytracker"
-13-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:15:22-73
+13-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:15:22-73
 14        android:targetPackage="com.personal.studytracker" />
-14-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:12:22-71
+14-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:12:22-71
 15
 16    <queries>
 16-->[androidx.test:runner:1.6.2] /data/gradle/caches/8.9/transforms/20b6d48e2b02c8f292f80b94f781e146/transformed/runner-1.6.2/AndroidManifest.xml:24:5-28:15
@@ -40,12 +40,12 @@
 22-->[androidx.test:core:1.6.1] /data/gradle/caches/8.9/transforms/df117f97eb1554a166d0367994412058/transformed/core-1.6.1/AndroidManifest.xml:24:22-69
 23
 24    <application
-24-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:7:5-9:19
+24-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:7:5-9:19
 25        android:debuggable="true"
 26        android:extractNativeLibs="false" >
 27        <uses-library android:name="android.test.runner" />
-27-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:8:9-60
-27-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest1219043013778169404.xml:8:23-57
+27-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:8:9-60
+27-->/home/king/Desktop/Tracker/android-app/build/intermediates/tmp/manifest/androidTest/debug/tempFile1ProcessTestManifest6906026290162457657.xml:8:23-57
 28
 29        <activity
 29-->[androidx.test:core:1.6.1] /data/gradle/caches/8.9/transforms/df117f97eb1554a166d0367994412058/transformed/core-1.6.1/AndroidManifest.xml:27:9-34:20

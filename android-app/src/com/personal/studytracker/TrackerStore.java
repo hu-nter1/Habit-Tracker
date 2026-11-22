@@ -9,6 +9,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
@@ -17,21 +19,35 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
-/** XML schema: tracker/{habits,daily_checks,plans,target_entries,sessions,reading_logs,reviews,topics}. */
+/** XML schema: tracker sections; plans may store weekly weekdays and session items may store notes. */
 final class TrackerStore {
+    static final String STUDY_MORE = "more";
+    static final String STUDY_SAME = "same";
+    static final String STUDY_LESS = "less";
+    static final String STUDY_NONE = "none";
+
     static final class Habit {
         final String id;
         String name;
         boolean core;
+        boolean archived;
+        int scheduleMask;
         Habit(String id, String name, boolean core) {
+            this(id, name, core, false, 127);
+        }
+        Habit(String id, String name, boolean core, boolean archived, int scheduleMask) {
             this.id = id;
             this.name = name;
             this.core = core;
+            this.archived = archived;
+            this.scheduleMask = scheduleMask;
         }
     }
 
@@ -42,26 +58,47 @@ final class TrackerStore {
 
     static final class PlanItem {
         final String id;
-        final String date;
+        String date;
         String time;
         String endTime;
         String text;
         boolean done;
+        int repeatDaysMask;
+        int priority;
+        final Set<String> completedDates = new HashSet<>();
 
         PlanItem(String id, String date, String time, String endTime,
                  String text, boolean done) {
+            this(id, date, time, endTime, text, done, 0);
+        }
+
+        PlanItem(String id, String date, String time, String endTime,
+                 String text, boolean done, int repeatDaysMask) {
             this.id = id;
             this.date = date;
             this.time = time;
             this.endTime = endTime;
             this.text = text;
             this.done = done;
+            this.repeatDaysMask = repeatDaysMask;
+        }
+
+        boolean occursOn(LocalDate day) {
+            return !day.isBefore(LocalDate.parse(date))
+                    && (repeatDaysMask == 0
+                    ? day.toString().equals(date)
+                    : (repeatDaysMask & (1 << (day.getDayOfWeek().getValue() - 1))) != 0);
+        }
+
+        boolean isDoneOn(LocalDate day) {
+            return repeatDaysMask == 0 ? done : completedDates.contains(day.toString());
         }
     }
 
     static final class Session {
         String id;
         String date, start, end, topicId, topic, interrupted;
+        String intention = "", recap = "", distractions = "";
         int durationSeconds;
     }
 
@@ -109,6 +146,7 @@ final class TrackerStore {
     private final List<Session> sessions = new ArrayList<>();
     private final List<ReadingLog> readingLogs = new ArrayList<>();
     private final Map<String, Review> reviews = new LinkedHashMap<>();
+    private final Map<String, String> studyComparisons = new LinkedHashMap<>();
     private final List<Topic> topics = new ArrayList<>();
     private boolean topicsSectionFound;
     private int topicsCurriculumVersion;
@@ -129,16 +167,94 @@ final class TrackerStore {
             topicsCurriculumVersion = Curriculum.VERSION;
             save();
         }
+        createAutomaticBackup(filesDir);
     }
 
     File getFile() { return file; }
-    List<Habit> getHabits() { return Collections.unmodifiableList(habits); }
+
+    void createAutomaticBackup(File filesDir) throws IOException {
+        File backupDir = new File(filesDir, "backups");
+        if (!backupDir.exists() && !backupDir.mkdirs()) {
+            throw new IOException("Could not create automatic backup folder.");
+        }
+        String name = "tracker-" + LocalDate.now() + ".xml";
+        File backup = new File(backupDir, name);
+        if (!backup.exists()) Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        File[] backups = backupDir.listFiles((dir, child) -> child.startsWith("tracker-") && child.endsWith(".xml"));
+        if (backups != null && backups.length > 30) {
+            java.util.Arrays.sort(backups, (left, right) -> Long.compare(left.lastModified(), right.lastModified()));
+            for (int i = 0; i < backups.length - 30; i++) backups[i].delete();
+        }
+    }
+
+    void exportData(OutputStream output) throws IOException {
+        try (FileInputStream input = new FileInputStream(file)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            output.flush();
+        } catch (IOException exception) {
+            throw new IOException("Could not export tracker data.", exception);
+        }
+    }
+
+    void importData(InputStream input) throws IOException {
+        File temporary = new File(file.getParentFile(), "tracker-import.xml.tmp");
+        try (FileOutputStream output = new FileOutputStream(temporary)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            output.getFD().sync();
+        } catch (IOException exception) {
+            temporary.delete();
+            throw new IOException("Could not read the backup file.", exception);
+        }
+        validateTrackerXml(temporary);
+        try {
+            Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (Exception exception) {
+            if (!temporary.renameTo(file)) {
+                temporary.delete();
+                throw new IOException("Could not restore tracker data.", exception);
+            }
+        }
+    }
+
+    private void validateTrackerXml(File candidate) throws IOException {
+        try (FileInputStream input = new FileInputStream(candidate)) {
+            XmlPullParser parser = Xml.newPullParser();
+            parser.setInput(input, "UTF-8");
+            int event;
+            boolean trackerRoot = false;
+            while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
+                if (event == XmlPullParser.START_TAG && "tracker".equals(parser.getName())) trackerRoot = true;
+            }
+            if (!trackerRoot) throw new IOException("This is not a valid Sylvara backup.");
+        } catch (Exception exception) {
+            if (exception instanceof IOException) throw (IOException) exception;
+            throw new IOException("Could not validate the backup file.", exception);
+        }
+    }
+    List<Habit> getHabits() {
+        List<Habit> active = new ArrayList<>();
+        for (Habit habit : habits) if (!habit.archived) active.add(habit);
+        return Collections.unmodifiableList(active);
+    }
+
+    List<Habit> getArchivedHabits() {
+        List<Habit> archived = new ArrayList<>();
+        for (Habit habit : habits) if (habit.archived) archived.add(habit);
+        return Collections.unmodifiableList(archived);
+    }
     Map<String, Map<String, Boolean>> getChecks() { return checks; }
     List<TargetEntry> getTargets() { return Collections.unmodifiableList(targets); }
     List<PlanItem> getPlans() { return Collections.unmodifiableList(plans); }
     List<Session> getSessions() { return Collections.unmodifiableList(sessions); }
     List<ReadingLog> getReadingLogs() { return Collections.unmodifiableList(readingLogs); }
     List<Topic> getTopics() { return Collections.unmodifiableList(topics); }
+    Map<String, String> getStudyComparisons() {
+        return Collections.unmodifiableMap(studyComparisons);
+    }
     boolean isCurriculumMigrationPending() { return curriculumMigrationPending; }
 
     void migrateCurriculum(boolean append) throws IOException {
@@ -169,15 +285,51 @@ final class TrackerStore {
         return review == null ? new Review() : review;
     }
 
+    void setStudyComparison(String day, String comparison) throws IOException {
+        LocalDate date;
+        try {
+            date = LocalDate.parse(day);
+        } catch (DateTimeParseException exception) {
+            throw new IOException("Choose a valid date for the study comparison.", exception);
+        }
+        if (date.isAfter(LocalDate.now())) {
+            throw new IOException("You can record a comparison for today or an earlier date.");
+        }
+        if (comparison == null || comparison.isEmpty()) {
+            studyComparisons.remove(day);
+        } else if (STUDY_MORE.equals(comparison) || STUDY_SAME.equals(comparison)
+                || STUDY_LESS.equals(comparison) || STUDY_NONE.equals(comparison)) {
+            studyComparisons.put(day, comparison);
+        } else {
+            throw new IOException("Choose More, About the same, Less, or No study.");
+        }
+        save();
+    }
+
     void addHabit(String name, boolean core) throws IOException {
-        habits.add(new Habit(UUID.randomUUID().toString(), name.trim(), core));
+        addHabit(name, core, 127);
+    }
+
+    void addHabit(String name, boolean core, int scheduleMask) throws IOException {
+        if (scheduleMask < 1 || scheduleMask > 127) {
+            throw new IOException("Choose at least one scheduled day.");
+        }
+        habits.add(new Habit(UUID.randomUUID().toString(), name.trim(), core,
+                false, scheduleMask));
         save();
     }
 
     void updateHabit(String id, String name, boolean core) throws IOException {
+        updateHabit(id, name, core, null, null);
+    }
+
+    void updateHabit(String id, String name, boolean core, Boolean archived,
+                     Integer scheduleMask) throws IOException {
         Habit habit = findHabit(id);
         habit.name = name.trim();
         habit.core = core;
+        if (archived != null) habit.archived = archived;
+        if (scheduleMask != null) habit.scheduleMask = scheduleMask;
         save();
     }
 
@@ -188,6 +340,17 @@ final class TrackerStore {
         save();
     }
 
+    void restoreHabit(Habit habit) throws IOException {
+        if (habit == null || findHabitOptional(habit.id) != null) return;
+        habits.add(habit);
+        save();
+    }
+
+    private Habit findHabitOptional(String id) {
+        for (Habit habit : habits) if (habit.id.equals(id)) return habit;
+        return null;
+    }
+
     void setCheck(String habitId, String day, boolean done) throws IOException {
         findHabit(habitId);
         checks.computeIfAbsent(day, key -> new LinkedHashMap<>()).put(habitId, done);
@@ -195,27 +358,71 @@ final class TrackerStore {
     }
 
     void addPlan(String day, String time, String endTime, String text) throws IOException {
+        addPlan(day, time, endTime, text, 0);
+    }
+
+    void addPlan(String day, String time, String endTime, String text, int repeatDaysMask)
+            throws IOException {
+        addPlan(day, time, endTime, text, repeatDaysMask, 1);
+    }
+
+    void addPlan(String day, String time, String endTime, String text, int repeatDaysMask,
+                 int priority) throws IOException {
         requireText(text, "Plan");
         requirePlanDay(day);
+        validateRepeatDays(repeatDaysMask);
         String[] times = validatePlanTimes(time, endTime);
-        plans.add(new PlanItem(UUID.randomUUID().toString(), day, times[0], times[1],
-                text.trim(), false));
+        PlanItem plan = new PlanItem(UUID.randomUUID().toString(), day, times[0], times[1],
+                text.trim(), false, repeatDaysMask);
+        plan.priority = priority < 0 || priority > 2 ? 1 : priority;
+        plans.add(plan);
         save();
     }
 
     void updatePlan(String id, String time, String endTime, String text) throws IOException {
+        updatePlan(id, time, endTime, text, 0);
+    }
+
+    void updatePlan(String id, String time, String endTime, String text, int repeatDaysMask)
+            throws IOException {
+        updatePlan(id, findPlan(id).date, time, endTime, text, repeatDaysMask);
+    }
+
+    void updatePlan(String id, String day, String time, String endTime, String text,
+                    int repeatDaysMask) throws IOException {
+        updatePlan(id, day, time, endTime, text, repeatDaysMask, 1);
+    }
+
+    void updatePlan(String id, String day, String time, String endTime, String text,
+                    int repeatDaysMask, int priority) throws IOException {
         requireText(text, "Plan");
         PlanItem plan = findPlan(id);
-        requirePlanDay(plan.date);
+        if (repeatDaysMask == 0) requirePlanDay(day);
+        else {
+            try {
+                LocalDate.parse(day);
+            } catch (DateTimeParseException exception) {
+                throw new IOException("Choose a valid date for the recurring plan.", exception);
+            }
+        }
+        validateRepeatDays(repeatDaysMask);
         String[] times = validatePlanTimes(time, endTime);
+        plan.date = day;
         plan.time = times[0];
         plan.endTime = times[1];
         plan.text = text.trim();
+        plan.repeatDaysMask = repeatDaysMask;
+        plan.priority = priority < 0 || priority > 2 ? 1 : priority;
+        if (repeatDaysMask == 0) plan.completedDates.clear();
         save();
     }
 
     void setPlanDone(String id, boolean done) throws IOException {
         PlanItem plan = findPlan(id);
+        if (plan.repeatDaysMask != 0) {
+            setPlanDone(id, LocalDate.now(), done);
+            return;
+        }
         LocalDate day = requirePlanDay(plan.date);
         if (done && day.isAfter(LocalDate.now())) {
             throw new IOException("A future plan cannot be marked complete yet.");
@@ -224,8 +431,35 @@ final class TrackerStore {
         save();
     }
 
+    void setPlanDone(String id, LocalDate day, boolean done) throws IOException {
+        PlanItem plan = findPlan(id);
+        if (!plan.occursOn(day)) throw new IOException("That plan is not scheduled for this day.");
+        if (day.isAfter(LocalDate.now())) {
+            throw new IOException("A future plan cannot be marked complete yet.");
+        }
+        if (plan.repeatDaysMask == 0) {
+            plan.done = done;
+        } else if (done) {
+            plan.completedDates.add(day.toString());
+        } else {
+            plan.completedDates.remove(day.toString());
+        }
+        save();
+    }
+
     void deletePlan(String id) throws IOException {
         plans.remove(findPlan(id));
+        save();
+    }
+
+    void restorePlan(PlanItem plan) throws IOException {
+        if (plan == null) return;
+        PlanItem restored = new PlanItem(plan.id, plan.date, plan.time, plan.endTime,
+                plan.text, plan.done, plan.repeatDaysMask);
+        restored.priority = plan.priority;
+        restored.completedDates.clear();
+        restored.completedDates.addAll(plan.completedDates);
+        plans.add(restored);
         save();
     }
 
@@ -243,13 +477,41 @@ final class TrackerStore {
         save();
     }
 
-    void addSession(String day, String start, String end, int seconds,
-                    String topic, boolean interrupted) throws IOException {
-        addSession(day, start, end, seconds, "", topic, interrupted);
+    String addSession(String day, String start, String end, int seconds,
+                      String topic, boolean interrupted) throws IOException {
+        return addSession(day, start, end, seconds, "", topic, interrupted);
     }
 
-    void addSession(String day, String start, String end, int seconds,
-                    String topicId, String topic, boolean interrupted) throws IOException {
+    String addSession(String day, String start, String end, int seconds,
+                      String topicId, String topic, boolean interrupted) throws IOException {
+        return addSession(day, start, end, seconds, topicId, topic, interrupted, "", "", "");
+    }
+
+    String addSession(String day, String start, String end, int seconds,
+                      String topicId, String topic, boolean interrupted,
+                      String intention, String recap, String distractions) throws IOException {
+        LocalDate date;
+        try {
+            date = LocalDate.parse(day);
+        } catch (DateTimeParseException | NullPointerException exception) {
+            throw new IOException("Choose a valid session date.", exception);
+        }
+        if (date.isAfter(LocalDate.now())) {
+            throw new IOException("Sessions can only be logged for today or an earlier date.");
+        }
+        try {
+            LocalTime.parse(start);
+            LocalTime.parse(end);
+        } catch (DateTimeParseException | NullPointerException exception) {
+            throw new IOException("Enter valid session start and end times.", exception);
+        }
+        if (seconds < 1 || seconds > 24 * 60 * 60) {
+            throw new IOException("Session duration must be between 1 second and 24 hours.");
+        }
+        if (topic == null || topic.trim().isEmpty()) {
+            throw new IOException("Choose a study topic for the session.");
+        }
+        if (topicId != null && !topicId.isEmpty()) findTopic(topicId);
         Session session = new Session();
         session.id = UUID.randomUUID().toString();
         session.date = day;
@@ -259,7 +521,16 @@ final class TrackerStore {
         session.topicId = topicId == null ? "" : topicId;
         session.topic = topic.trim();
         session.interrupted = Boolean.toString(interrupted);
+        session.intention = intention == null ? "" : intention.trim();
+        session.recap = recap == null ? "" : recap.trim();
+        session.distractions = distractions == null ? "" : distractions.trim();
         sessions.add(session);
+        save();
+        return session.id;
+    }
+
+    void updateSessionRecap(String id, String recap) throws IOException {
+        findSession(id).recap = recap == null ? "" : recap.trim();
         save();
     }
 
@@ -462,6 +733,12 @@ final class TrackerStore {
         }
     }
 
+    private static void validateRepeatDays(int repeatDaysMask) throws IOException {
+        if (repeatDaysMask < 0 || repeatDaysMask > 127) {
+            throw new IOException("Choose valid weekdays for a recurring plan.");
+        }
+    }
+
     private static String[] validatePlanTimes(String start, String end) throws IOException {
         String startValue = start == null ? "" : start.trim();
         String endValue = end == null ? "" : end.trim();
@@ -596,7 +873,7 @@ final class TrackerStore {
                     if ("habits".equals(tag) || "daily_checks".equals(tag)
                             || "plans".equals(tag) || "target_entries".equals(tag) || "sessions".equals(tag)
                             || "reading_logs".equals(tag) || "reviews".equals(tag)
-                            || "topics".equals(tag)) {
+                            || "topics".equals(tag) || "study_comparisons".equals(tag)) {
                         section = tag;
                         if ("topics".equals(tag)) {
                             topicsSectionFound = true;
@@ -624,15 +901,32 @@ final class TrackerStore {
                                 Boolean.parseBoolean(attr(parser, "done"))));
                     } else if ("habit".equals(tag) && "habits".equals(section)) {
                         habits.add(new Habit(attr(parser, "id"), attr(parser, "name"),
-                                Boolean.parseBoolean(attr(parser, "core"))));
+                                Boolean.parseBoolean(attr(parser, "core")),
+                                Boolean.parseBoolean(attr(parser, "archived")),
+                                parseOptionalHabitSchedule(attr(parser, "schedule_days"))));
                     } else if ("check".equals(tag) && "daily_checks".equals(section)) {
                         String habitId = attr(parser, "habit_id");
                         checks.computeIfAbsent(day, key -> new LinkedHashMap<>())
                                 .put(habitId, Boolean.parseBoolean(attr(parser, "done")));
                     } else if ("plan".equals(tag) && "plans".equals(section)) {
-                        plans.add(new PlanItem(attr(parser, "id"), attr(parser, "date"),
+                        int repeatDaysMask = parseOptionalNonNegativeInt(
+                                attr(parser, "repeat_days"));
+                        validateRepeatDays(repeatDaysMask);
+                        PlanItem plan = new PlanItem(attr(parser, "id"), attr(parser, "date"),
                                 attr(parser, "time"), attr(parser, "end_time"), attr(parser, "text"),
-                                Boolean.parseBoolean(attr(parser, "done"))));
+                                Boolean.parseBoolean(attr(parser, "done")),
+                                repeatDaysMask);
+                        try {
+                            plan.priority = Integer.parseInt(attr(parser, "priority"));
+                        } catch (NumberFormatException exception) {
+                            plan.priority = 1;
+                        }
+                        if (plan.priority < 0 || plan.priority > 2) plan.priority = 1;
+                        String completedDates = attr(parser, "completed_dates");
+                        if (!completedDates.isEmpty()) {
+                            Collections.addAll(plan.completedDates, completedDates.split(","));
+                        }
+                        plans.add(plan);
                     } else if ("entry".equals(tag) && "target_entries".equals(section)) {
                         TargetEntry entry = new TargetEntry();
                         entry.id = attr(parser, "id");
@@ -652,6 +946,9 @@ final class TrackerStore {
                         session.topicId = attr(parser, "topic_id");
                         session.topic = attr(parser, "topic");
                         session.interrupted = attr(parser, "interrupted");
+                        session.intention = attr(parser, "intention");
+                        session.recap = attr(parser, "recap");
+                        session.distractions = attr(parser, "distractions");
                         session.durationSeconds = parseNonNegativeInt(
                                 attr(parser, "duration_seconds"));
                         sessions.add(session);
@@ -676,6 +973,15 @@ final class TrackerStore {
                         review.change = attr(parser, "change");
                         review.notes = attr(parser, "notes");
                         reviews.put(currentReviewWeek, review);
+                    } else if ("comparison".equals(tag)
+                            && "study_comparisons".equals(section)) {
+                        String date = attr(parser, "date");
+                        String value = attr(parser, "value");
+                        if (!STUDY_MORE.equals(value) && !STUDY_SAME.equals(value)
+                                && !STUDY_LESS.equals(value) && !STUDY_NONE.equals(value)) {
+                            throw new IOException("Study comparison in tracker XML is invalid.");
+                        }
+                        studyComparisons.put(date, value);
                     }
                 } else if (event == XmlPullParser.END_TAG) {
                     String tag = parser.getName();
@@ -686,7 +992,7 @@ final class TrackerStore {
                     if ("habits".equals(tag) || "daily_checks".equals(tag)
                             || "plans".equals(tag) || "target_entries".equals(tag) || "sessions".equals(tag)
                             || "reading_logs".equals(tag) || "reviews".equals(tag)
-                            || "topics".equals(tag)) section = "";
+                            || "topics".equals(tag) || "study_comparisons".equals(tag)) section = "";
                 }
             }
         } catch (Exception exception) {
@@ -709,6 +1015,8 @@ final class TrackerStore {
                 xml.attribute(null, "id", habit.id);
                 xml.attribute(null, "name", habit.name);
                 xml.attribute(null, "core", Boolean.toString(habit.core));
+                xml.attribute(null, "archived", Boolean.toString(habit.archived));
+                xml.attribute(null, "schedule_days", Integer.toString(habit.scheduleMask));
                 xml.endTag(null, "habit");
             }
             xml.endTag(null, "habits");
@@ -749,6 +1057,16 @@ final class TrackerStore {
                 xml.attribute(null, "end_time", plan.endTime);
                 xml.attribute(null, "text", plan.text);
                 xml.attribute(null, "done", Boolean.toString(plan.done));
+                if (plan.repeatDaysMask != 0) {
+                    xml.attribute(null, "repeat_days", Integer.toString(plan.repeatDaysMask));
+                xml.attribute(null, "priority", Integer.toString(plan.priority));
+                    if (!plan.completedDates.isEmpty()) {
+                        List<String> completedDates = new ArrayList<>(plan.completedDates);
+                        Collections.sort(completedDates);
+                        xml.attribute(null, "completed_dates",
+                                android.text.TextUtils.join(",", completedDates));
+                    }
+                }
                 xml.endTag(null, "plan");
             }
             xml.endTag(null, "plans");
@@ -779,6 +1097,11 @@ final class TrackerStore {
                 xml.attribute(null, "topic_id", session.topicId);
                 xml.attribute(null, "topic", session.topic);
                 xml.attribute(null, "interrupted", session.interrupted);
+                if (!session.intention.isEmpty()) xml.attribute(null, "intention", session.intention);
+                if (!session.recap.isEmpty()) xml.attribute(null, "recap", session.recap);
+                if (!session.distractions.isEmpty()) {
+                    xml.attribute(null, "distractions", session.distractions);
+                }
                 xml.endTag(null, "session");
             }
             xml.endTag(null, "sessions");
@@ -811,6 +1134,17 @@ final class TrackerStore {
                 xml.endTag(null, "review");
             }
             xml.endTag(null, "reviews");
+
+            xml.startTag(null, "study_comparisons");
+            List<String> comparisonDates = new ArrayList<>(studyComparisons.keySet());
+            Collections.sort(comparisonDates);
+            for (String date : comparisonDates) {
+                xml.startTag(null, "comparison");
+                xml.attribute(null, "date", date);
+                xml.attribute(null, "value", studyComparisons.get(date));
+                xml.endTag(null, "comparison");
+            }
+            xml.endTag(null, "study_comparisons");
 
             xml.startTag(null, "topics");
             xml.attribute(null, "curriculum_version",
@@ -862,6 +1196,13 @@ final class TrackerStore {
         } catch (NumberFormatException exception) {
             throw new IOException("Invalid session duration in tracker XML.");
         }
+    }
+
+    private static int parseOptionalHabitSchedule(String value) throws IOException {
+        if (value == null || value.isEmpty()) return 127;
+        int mask = parseOptionalNonNegativeInt(value);
+        if (mask < 0 || mask > 127) throw new IOException("Invalid habit schedule in tracker XML.");
+        return mask;
     }
 
     private static int parseOptionalNonNegativeInt(String value) throws IOException {

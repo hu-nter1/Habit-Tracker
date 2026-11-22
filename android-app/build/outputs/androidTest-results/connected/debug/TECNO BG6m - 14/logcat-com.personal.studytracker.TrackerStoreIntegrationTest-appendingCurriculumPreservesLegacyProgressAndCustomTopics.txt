@@ -1,0 +1,2 @@
+11-21 14:24:16.895 26272 26285 I TestRunner: started: appendingCurriculumPreservesLegacyProgressAndCustomTopics(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-21 14:24:17.030 26272 26285 I TestRunner: finished: appendingCurriculumPreservesLegacyProgressAndCustomTopics(com.personal.studytracker.TrackerStoreIntegrationTest)

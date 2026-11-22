@@ -30,7 +30,7 @@
     <color name="topic_accent_7">#6D7C49</color>
     <color name="topic_accent_8">#4D7888</color>
     <color name="topic_accent_9">#A75E5B</color>
-    <string name="app_name">Day by Day</string>
+    <string name="app_name">Sylvara</string>
     <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_variant</item>

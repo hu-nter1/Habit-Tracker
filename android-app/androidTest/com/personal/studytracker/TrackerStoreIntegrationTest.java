@@ -83,16 +83,33 @@ public final class TrackerStoreIntegrationTest {
         store.setCheck(habit.id, day, true);
         store.addTarget(day, "Test goal", 3, 3, "met");
         store.addPlan(day, "14:00", "14:30", "Test plan");
-        store.addSession(day, "09:00", "09:25", 25 * 60,
-                topic.id, topic.name, false);
+        int repeatMask = 1 << (today.getDayOfWeek().getValue() - 1);
+        store.addPlan(day, "15:00", "15:30", "Weekly plan", repeatMask);
+        store.setPlanDone(store.getPlans().get(1).id, today, true);
+        store.addSession(day, "09:00", "09:25", 25 * 60, topic.id, topic.name, false,
+                "Finish the first section", "Completed the reading", "Check my messages");
+        store.setStudyComparison(day, TrackerStore.STUDY_MORE);
+        store.setStudyComparison(today.minusDays(1).toString(), TrackerStore.STUDY_LESS);
         store.addReadingLog(day, topic.id, 15, 3, "Test reading");
         store.saveReview(monday, "distraction", "shorter sessions", "test note");
 
         TrackerStore reloaded = new TrackerStore(directory);
         assertEquals(1, reloaded.getHabits().size());
         assertTrue(TrackerMetrics.isDone(reloaded.getChecks(), habit.id, today));
-        assertEquals(1, reloaded.getPlans().size());
+        assertEquals(2, reloaded.getPlans().size());
+        TrackerStore.PlanItem recurring = reloaded.getPlans().get(1);
+        assertTrue(recurring.occursOn(today));
+        assertTrue(recurring.isDoneOn(today));
+        assertFalse(recurring.done);
+        assertFalse(recurring.occursOn(today.plusDays(1)));
         assertEquals(1, reloaded.getSessions().size());
+        assertEquals("Finish the first section", reloaded.getSessions().get(0).intention);
+        assertEquals("Completed the reading", reloaded.getSessions().get(0).recap);
+        assertEquals("Check my messages", reloaded.getSessions().get(0).distractions);
+        assertEquals(TrackerStore.STUDY_MORE,
+                reloaded.getStudyComparisons().get(day));
+        assertEquals(TrackerStore.STUDY_LESS,
+                reloaded.getStudyComparisons().get(today.minusDays(1).toString()));
         assertEquals(1, reloaded.getReadingLogs().size());
         assertEquals(3, reloaded.getReadingLogs().get(0).pagesRead);
         assertEquals("distraction", reloaded.getReview(monday).blocker);
@@ -116,6 +133,19 @@ public final class TrackerStoreIntegrationTest {
             fail("Expected an invalid plan time range to be rejected");
         } catch (IOException expected) {
             assertTrue(expected.getMessage().contains("later"));
+        }
+        try {
+            store.addPlan(LocalDate.now().toString(), "", "", "Invalid repeat", 128);
+            fail("Expected an invalid weekday mask to be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("weekdays"));
+        }
+        try {
+            store.setStudyComparison(LocalDate.now().plusDays(1).toString(),
+                    TrackerStore.STUDY_MORE);
+            fail("Expected future study comparisons to be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("today or an earlier date"));
         }
 
         LocalDate tomorrow = LocalDate.now().plusDays(1);

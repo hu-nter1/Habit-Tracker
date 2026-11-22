@@ -75,12 +75,13 @@ public final class FocusTimerNotificationService extends Service {
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
-        return START_NOT_STICKY;
+        return START_STICKY;
     }
 
     private Notification buildNotification(SharedPreferences prefs) {
         boolean stopwatch = prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false);
         boolean paused = prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false);
+        boolean cycleBreak = prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false);
         long now = System.currentTimeMillis();
         long startMillis = prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, now);
         long when;
@@ -95,7 +96,7 @@ public final class FocusTimerNotificationService extends Service {
                     TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS,
                     Math.max(0L, endMillis - now));
             when = paused ? remainingMillis : endMillis;
-            text = paused ? "Timer paused" : "Focus timer";
+            text = paused ? "Timer paused" : cycleBreak ? "Focus break" : "Focus timer";
         }
 
         Intent openIntent = new Intent(this, MainActivity.class)
@@ -103,18 +104,10 @@ public final class FocusTimerNotificationService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 7310, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String action = paused ? FocusTimerActionReceiver.ACTION_RESUME
-                : FocusTimerActionReceiver.ACTION_PAUSE;
-        String actionLabel = paused ? "Resume" : "Pause";
-        Intent controlIntent = new Intent(this, FocusTimerActionReceiver.class)
-                .setAction(action);
-        PendingIntent control = PendingIntent.getBroadcast(this, 7311, controlIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
         String topic = prefs.getString(TimerAlarmScheduler.KEY_TOPIC, "").trim();
         NotificationCompat.Builder notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(topic.isEmpty() ? "Day by Day" : topic)
+                .setContentTitle(topic.isEmpty() ? "Sylvara" : topic)
                 .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -123,13 +116,16 @@ public final class FocusTimerNotificationService extends Service {
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
                 .setContentIntent(open)
-                .setShowWhen(true)
-                .addAction(android.R.drawable.ic_media_pause, actionLabel, control);
+                .setShowWhen(true);
 
         if (!paused) {
+            addTimerAction(notification, FocusTimerActionReceiver.ACTION_PAUSE, "Pause", 7311);
             notification.setWhen(when).setUsesChronometer(true);
             if (!stopwatch) notification.setChronometerCountDown(true);
         } else {
+            addTimerAction(notification, FocusTimerActionReceiver.ACTION_RESUME, "Resume", 7312);
+            addTimerAction(notification, FocusTimerActionReceiver.ACTION_STOP_AND_SAVE,
+                    "Stop", 7313);
             notification.setShowWhen(false);
             if (!stopwatch) {
                 notification.setContentText("Timer paused · " + formatDuration(when));
@@ -140,6 +136,19 @@ public final class FocusTimerNotificationService extends Service {
             }
         }
         return notification.build();
+    }
+
+    private void addTimerAction(
+            NotificationCompat.Builder notification, String action, String label, int requestCode) {
+        Intent actionIntent = new Intent(this, FocusTimerActionReceiver.class).setAction(action);
+        PendingIntent pending = PendingIntent.getBroadcast(this, requestCode, actionIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        int icon = FocusTimerActionReceiver.ACTION_RESUME.equals(action)
+                ? android.R.drawable.ic_media_play
+                : FocusTimerActionReceiver.ACTION_PAUSE.equals(action)
+                    ? android.R.drawable.ic_media_pause
+                    : android.R.drawable.ic_menu_save;
+        notification.addAction(icon, label, pending);
     }
 
     private String formatDuration(long millis) {

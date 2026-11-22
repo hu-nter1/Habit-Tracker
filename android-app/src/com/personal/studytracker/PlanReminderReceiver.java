@@ -33,8 +33,8 @@ public final class PlanReminderReceiver extends BroadcastReceiver {
         try {
             TrackerStore.PlanItem plan = PlanReminderScheduler.findPlan(context, planId);
             boolean snooze = intent.getBooleanExtra(PlanReminderScheduler.EXTRA_SNOOZE, false);
-            if (plan == null || plan.done || (!snooze
-                    && !LocalDate.now().toString().equals(plan.date))) {
+            LocalDate today = LocalDate.now();
+            if (plan == null || !plan.occursOn(today) || plan.isDoneOn(today)) {
                 PlanReminderScheduler.cancelPlan(context, planId);
                 return;
             }
@@ -45,6 +45,9 @@ public final class PlanReminderReceiver extends BroadcastReceiver {
             }
             ensureNotificationChannel(context);
             postNotification(context, plan.id, plan.text);
+            if (!snooze && plan.repeatDaysMask != 0) {
+                PlanReminderScheduler.schedulePlan(context, plan);
+            }
         } catch (IOException exception) {
             Log.e(TAG, "Could not load the plan for its reminder", exception);
         }

@@ -1,0 +1,2 @@
+11-21 14:24:17.036 26272 26285 I TestRunner: started: storeRoundTripFeedsReviewMetrics(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-21 14:24:17.195 26272 26285 I TestRunner: finished: storeRoundTripFeedsReviewMetrics(com.personal.studytracker.TrackerStoreIntegrationTest)

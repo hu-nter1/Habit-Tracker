@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.personal.studytracker.TrackerStoreIntegrationTest" tests="4" failures="0" errors="0" skipped="0" time="2.193" timestamp="2026-11-21T11:24:20" hostname="localhost">
+  <properties>
+    <property name="device" value="TECNO BG6m - 14" />
+    <property name="flavor" value="" />
+    <property name="project" value=":" />
+  </properties>
+  <testcase name="appendingCurriculumPreservesLegacyProgressAndCustomTopics" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.116" />
+  <testcase name="storeRoundTripFeedsReviewMetrics" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.004" />
+  <testcase name="invalidPlansAndFutureCompletionAreRejected" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.005" />
+  <testcase name="curriculumDefinitionsHaveUniqueNamesAndSteps" classname="com.personal.studytracker.TrackerStoreIntegrationTest" time="0.007" />
+</testsuite>

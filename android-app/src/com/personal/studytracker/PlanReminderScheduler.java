@@ -45,12 +45,20 @@ final class PlanReminderScheduler {
             if (plan.time != null && !plan.time.trim().isEmpty()
                     && PlanReminderReceiver.notificationsAvailable(context)) {
                 try {
-                    LocalDate day = LocalDate.parse(plan.date);
                     LocalTime time = LocalTime.parse(plan.time);
-                    ZonedDateTime due = ZonedDateTime.of(day, time, ZoneId.systemDefault());
-                    if (due.isAfter(ZonedDateTime.now())) {
-                        schedule(context, plan.id, plan.text,
-                                due.toInstant().toEpochMilli(), false);
+                    LocalDate today = LocalDate.now();
+                    LocalDate first = LocalDate.parse(plan.date).isAfter(today)
+                            ? LocalDate.parse(plan.date) : today;
+                    int searchDays = plan.repeatDaysMask == 0 ? 1 : 8;
+                    for (int offset = 0; offset < searchDays; offset++) {
+                        LocalDate day = first.plusDays(offset);
+                        if (!plan.occursOn(day) || plan.isDoneOn(day)) continue;
+                        ZonedDateTime due = ZonedDateTime.of(day, time, ZoneId.systemDefault());
+                        if (due.isAfter(ZonedDateTime.now())) {
+                            schedule(context, plan.id, plan.text,
+                                    due.toInstant().toEpochMilli(), false);
+                            break;
+                        }
                     }
                 } catch (RuntimeException exception) {
                     Log.e(TAG, "Could not schedule reminder for plan " + plan.id, exception);

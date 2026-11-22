@@ -40,13 +40,20 @@ final class TrackerMetrics {
 
         LocalDate currentDay = today;
         if (!isDone(checks, habitId, currentDay)) currentDay = today.minusDays(1);
-        while (!currentDay.isBefore(first) && isDone(checks, habitId, currentDay)) {
+        TrackerStore.Habit habit = findHabit(store, habitId);
+        while (!currentDay.isBefore(first)) {
+            if (!isScheduled(habit, currentDay)) {
+                currentDay = currentDay.minusDays(1);
+                continue;
+            }
+            if (!isDone(checks, habitId, currentDay)) break;
             result.current++;
             currentDay = currentDay.minusDays(1);
         }
 
         int run = 0;
         for (LocalDate day = first; !day.isAfter(today); day = day.plusDays(1)) {
+            if (!isScheduled(habit, day)) continue;
             if (isDone(checks, habitId, day)) {
                 run++;
                 result.longest = Math.max(result.longest, run);
@@ -115,6 +122,19 @@ final class TrackerMetrics {
             }
         }
         return result;
+    }
+
+    private static TrackerStore.Habit findHabit(TrackerStore store, String habitId) {
+        for (TrackerStore.Habit habit : store.getHabits()) {
+            if (habit.id.equals(habitId)) return habit;
+        }
+        return null;
+    }
+
+    private static boolean isScheduled(TrackerStore.Habit habit, LocalDate day) {
+        if (habit == null) return true;
+        int index = day.getDayOfWeek().getValue() - 1;
+        return (habit.scheduleMask & (1 << index)) != 0;
     }
 
     static boolean isDone(Map<String, Map<String, Boolean>> checks,

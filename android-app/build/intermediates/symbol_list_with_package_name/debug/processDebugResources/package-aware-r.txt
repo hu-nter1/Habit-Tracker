@@ -2950,6 +2950,7 @@ drawable ic_action_chevron_right
 drawable ic_action_more
 drawable ic_action_pause
 drawable ic_action_play
+drawable ic_action_stop
 drawable ic_arrow_back_black_24
 drawable ic_call_answer
 drawable ic_call_answer_low

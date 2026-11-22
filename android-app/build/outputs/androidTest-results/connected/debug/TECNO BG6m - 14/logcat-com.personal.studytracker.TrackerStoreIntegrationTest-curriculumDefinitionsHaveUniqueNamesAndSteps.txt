@@ -1,0 +1,2 @@
+11-21 14:24:17.233 26272 26285 I TestRunner: started: curriculumDefinitionsHaveUniqueNamesAndSteps(com.personal.studytracker.TrackerStoreIntegrationTest)
+11-21 14:24:17.240 26272 26285 I TestRunner: finished: curriculumDefinitionsHaveUniqueNamesAndSteps(com.personal.studytracker.TrackerStoreIntegrationTest)

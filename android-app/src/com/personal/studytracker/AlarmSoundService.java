@@ -14,9 +14,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
-import android.os.VibratorManager;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
@@ -34,7 +31,6 @@ public final class AlarmSoundService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable stopAfterTimeout = this::stopSelf;
     private Ringtone ringtone;
-    private Vibrator vibrator;
     private boolean reminder;
     private String reminderKind;
 
@@ -110,7 +106,7 @@ public final class AlarmSoundService extends Service {
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID, "Focus timer alarms", NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription("Sound and vibration when a focus countdown ends");
+        channel.setDescription("Sound when a focus countdown or reminder is due");
         channel.setSound(null, null);
         channel.enableVibration(false);
         manager.createNotificationChannel(channel);
@@ -152,17 +148,6 @@ public final class AlarmSoundService extends Service {
                 ringtone = null;
             }
         }
-        vibrator = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                ? ((VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
-                : (Vibrator) getSystemService(VIBRATOR_SERVICE);
-        if (vibrator != null && vibrator.hasVibrator()) {
-            long[] pattern = {0, 500, 300, 500, 700};
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0));
-            } else {
-                vibrator.vibrate(pattern, 0);
-            }
-        }
     }
 
     private Ringtone createRingtone(Uri sound) {
@@ -179,10 +164,6 @@ public final class AlarmSoundService extends Service {
         if (ringtone != null) {
             ringtone.stop();
             ringtone = null;
-        }
-        if (vibrator != null) {
-            vibrator.cancel();
-            vibrator = null;
         }
     }
 

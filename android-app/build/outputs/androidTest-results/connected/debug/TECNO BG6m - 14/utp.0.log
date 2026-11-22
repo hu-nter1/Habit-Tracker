@@ -1,0 +1,42 @@
+INFO: Constructing runner from config.
+INFO: Configuring Android Instrumentation driver: android_instrumentation_runtime {
+  instrumentation_info {
+    app_package: "com.personal.studytracker"
+    test_package: "com.personal.studytracker.test"
+    test_runner_class: "androidx.test.runner.AndroidJUnitRunner"
+  }
+  instrumentation_args {
+    args_map {
+      key: "additionalTestOutputDir"
+      value: "/sdcard/Android/media/com.personal.studytracker/additional_test_output"
+    }
+  }
+}
+am_instrument_timeout: 31536000
+
+INFO: Configuring AndroidTestApkInstallerPlugin: apks_to_install {
+  apk_paths: "/home/king/Desktop/Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+apks_to_install {
+  apk_paths: "/home/king/Desktop/Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+
+INFO: No installables found in test fixture. Nothing to install.
+INFO: Installing [/home/king/Desktop/Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk] on device 192.168.40.235:41063.
+INFO: Installing [/home/king/Desktop/Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk] on device 192.168.40.235:41063.
+INFO: Start logcat streaming.
+INFO: Running Android Instrumentation driver.
+INFO: Copying files from device to host: /sdcard/Android/media/com.personal.studytracker/additional_test_output to /home/king/Desktop/Tracker/android-app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/TECNO BG6m - 14
+INFO: Stop logcat streaming.
+INFO: Uninstalling com.personal.studytracker for device 192.168.40.235:41063.
+INFO: Uninstalling com.personal.studytracker.test for device 192.168.40.235:41063.
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.appendingCurriculumPreservesLegacyProgressAndCustomTopics: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.storeRoundTripFeedsReviewMetrics: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.invalidPlansAndFutureCompletionAreRejected: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.curriculumDefinitionsHaveUniqueNamesAndSteps: PASSED

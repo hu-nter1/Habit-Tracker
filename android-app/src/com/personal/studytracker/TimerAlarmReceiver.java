@@ -39,32 +39,80 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
             return;
         }
 
+        if (prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                && prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)) {
+            startNextFocusRound(context, prefs);
+            return;
+        }
+
         long startMillis = prefs.getLong(TimerAlarmScheduler.KEY_SESSION_START_MILLIS,
                 prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, 0L));
         int durationSeconds = prefs.getInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, 0);
         String topic = prefs.getString(TimerAlarmScheduler.KEY_TOPIC, "");
         String topicId = prefs.getString(TimerAlarmScheduler.KEY_TOPIC_ID, "");
         boolean interrupted = prefs.getBoolean(TimerAlarmScheduler.KEY_INTERRUPTED, false);
+        boolean cycleEnabled = prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false);
 
         boolean saved = true;
+        String sessionId = "";
         try {
             LocalDateTime start = LocalDateTime.ofInstant(
                     Instant.ofEpochMilli(startMillis), ZoneId.systemDefault());
             LocalDateTime end = LocalDateTime.now();
             TrackerStore store = new TrackerStore(context.getFilesDir());
-            store.addSession(start.toLocalDate().toString(),
+            sessionId = store.addSession(start.toLocalDate().toString(),
                     start.format(DateTimeFormatter.ofPattern("HH:mm")),
                     end.format(DateTimeFormatter.ofPattern("HH:mm")),
-                    durationSeconds, topicId, topic, interrupted);
+                    durationSeconds, topicId, topic, interrupted,
+                    prefs.getString(TimerAlarmScheduler.KEY_INTENTION, ""),
+                    prefs.getString(TimerAlarmScheduler.KEY_RECAP, ""),
+                    prefs.getString(TimerAlarmScheduler.KEY_DISTRACTIONS, ""));
         } catch (IOException | RuntimeException exception) {
             saved = false;
             Log.e(TAG, "Could not save completed focus session", exception);
+        }
+
+        if (saved && cycleEnabled) {
+            int completedRounds = prefs.getInt(
+                    TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, 0) + 1;
+            int remainingSeconds = prefs.getInt(
+                    TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS, 0);
+            int roundSeconds = durationSeconds;
+            remainingSeconds = Math.max(0, remainingSeconds - roundSeconds);
+            prefs.edit()
+                    .putInt(TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS, remainingSeconds)
+                    .apply();
+            if (remainingSeconds > 0) {
+                startBreak(context, prefs, completedRounds, 5, sessionId);
+            } else {
+                prefs.edit()
+                        .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
+                        .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
+                        .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
+                        .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
+                        .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                        .putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, sessionId)
+                        .putString(TimerAlarmScheduler.KEY_INTENTION, "")
+                        .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
+                        .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
+                        .apply();
+                TimerAlarmScheduler.cancelTimer(context);
+                FocusTimerNotificationService.stop(context);
+                startAlarmService(context, "Cycle complete", "All focus rounds are complete.");
+            }
+            return;
         }
 
         prefs.edit()
                 .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                 .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                .putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, saved ? sessionId : "")
+                .putString(TimerAlarmScheduler.KEY_INTENTION, "")
+                .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
+                .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                 .apply();
         TimerAlarmScheduler.cancelTimer(context);
         FocusTimerNotificationService.stop(context);
@@ -72,6 +120,70 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 ? (topic.isEmpty() ? "Your study session is complete." : "Finished: " + topic)
                 : "Timer ended, but the session could not be saved. Please check tracker data.";
         startAlarmService(context, "Focus timer complete", message);
+    }
+
+    private void startBreak(Context context, SharedPreferences prefs,
+                            int completedRounds, int breakMinutes, String sessionId) {
+        long now = System.currentTimeMillis();
+        int durationSeconds = breakMinutes * 60;
+        String token = UUID.randomUUID().toString();
+        prefs.edit()
+                .putBoolean(TimerAlarmScheduler.KEY_RUNNING, true)
+                .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, true)
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                .putString(TimerAlarmScheduler.KEY_TOKEN, token)
+                .putLong(TimerAlarmScheduler.KEY_START_MILLIS, now)
+                .putLong(TimerAlarmScheduler.KEY_SESSION_START_MILLIS, now)
+                .putLong(TimerAlarmScheduler.KEY_END_MILLIS, now + durationSeconds * 1000L)
+                .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)
+                .putInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, durationSeconds)
+                .putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, completedRounds)
+                .putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, sessionId)
+                .putString(TimerAlarmScheduler.KEY_INTENTION, "")
+                .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
+                .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
+                .apply();
+        TimerAlarmScheduler.scheduleTimer(context, now + durationSeconds * 1000L, token);
+        FocusTimerNotificationService.showOrUpdate(context);
+        notifyActivity(context);
+    }
+
+    private void startNextFocusRound(Context context, SharedPreferences prefs) {
+        int remainingSeconds = prefs.getInt(
+                TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS, 0);
+        int durationSeconds = remainingSeconds > 0
+                ? Math.min(30 * 60, remainingSeconds)
+                : 30 * 60;
+        long now = System.currentTimeMillis();
+        String token = UUID.randomUUID().toString();
+        prefs.edit()
+                .putBoolean(TimerAlarmScheduler.KEY_RUNNING, true)
+                .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                .putString(TimerAlarmScheduler.KEY_TOKEN, token)
+                .putLong(TimerAlarmScheduler.KEY_START_MILLIS, now)
+                .putLong(TimerAlarmScheduler.KEY_SESSION_START_MILLIS, now)
+                .putLong(TimerAlarmScheduler.KEY_END_MILLIS, now + durationSeconds * 1000L)
+                .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)
+                .putInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, durationSeconds)
+                .putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                .putString(TimerAlarmScheduler.KEY_INTENTION, "")
+                .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
+                .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
+                .apply();
+        TimerAlarmScheduler.scheduleTimer(context, now + durationSeconds * 1000L, token);
+        FocusTimerNotificationService.showOrUpdate(context);
+        notifyActivity(context);
+    }
+
+    private void notifyActivity(Context context) {
+        context.sendBroadcast(new Intent(FocusTimerActionReceiver.ACTION_STATE_CHANGED)
+                .setPackage(context.getPackageName()));
     }
 
     static void startAlarmService(Context context, String title, String message) {
