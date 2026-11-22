@@ -29,6 +29,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                     .edit().remove(TimerAlarmScheduler.KEY_SNOOZE_END_MILLIS)
                     .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true).apply();
             startAlarmService(context, "Focus timer", "Your 5-minute snooze is over.");
+            notifyActivity(context);
             return;
         }
 
@@ -107,7 +108,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                     ? completedRounds < focusPlanSize
                     : remainingSeconds > 0;
             if (hasNextFocus && remainingSeconds > 0) {
-                startBreak(context, prefs, completedRounds, sessionId);
+                startBreak(context, prefs, completedRounds);
             } else {
                 prefs.edit()
                         .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
@@ -115,7 +116,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                         .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
                         .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
                         .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
-                        .putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, sessionId)
+                        .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
                         .putString(TimerAlarmScheduler.KEY_INTENTION, "")
                         .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
                         .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
@@ -123,6 +124,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 TimerAlarmScheduler.cancelTimer(context);
                 FocusTimerNotificationService.stop(context);
                 startAlarmService(context, "Cycle complete", "All focus rounds are complete.");
+                notifyActivity(context);
             }
             return;
         }
@@ -133,7 +135,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
-                .putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, saved ? sessionId : "")
+                .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
                 .putString(TimerAlarmScheduler.KEY_INTENTION, "")
                 .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
@@ -144,10 +146,10 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 ? (topic.isEmpty() ? "Your study session is complete." : "Finished: " + topic)
                 : "Timer ended, but the session could not be saved. Please check tracker data.";
         startAlarmService(context, "Focus timer complete", message);
+        notifyActivity(context);
     }
 
-    private void startBreak(Context context, SharedPreferences prefs,
-                            int completedRounds, String sessionId) {
+    private void startBreak(Context context, SharedPreferences prefs, int completedRounds) {
         boolean legacyCycle = prefs.getInt(
                 TimerAlarmScheduler.KEY_CYCLE_CONFIG_VERSION, 0) < 1;
         boolean configuredPlan = prefs.getInt(
@@ -180,7 +182,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, durationSeconds)
                 .putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
                 .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, completedRounds)
-                .putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, sessionId)
+                .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
                 .putString(TimerAlarmScheduler.KEY_INTENTION, "")
                 .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")

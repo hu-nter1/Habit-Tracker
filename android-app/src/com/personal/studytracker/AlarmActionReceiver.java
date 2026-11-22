@@ -33,5 +33,7 @@ public final class AlarmActionReceiver extends BroadcastReceiver {
         context.getSharedPreferences(TimerAlarmScheduler.PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false).apply();
         AlarmSoundService.stop(context);
+        context.sendBroadcast(new Intent(FocusTimerActionReceiver.ACTION_STATE_CHANGED)
+                .setPackage(context.getPackageName()));
     }
 }

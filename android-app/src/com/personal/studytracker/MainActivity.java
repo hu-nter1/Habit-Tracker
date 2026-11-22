@@ -52,7 +52,10 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -330,7 +333,7 @@ public final class MainActivity extends AppCompatActivity {
                 }
                 if (timerProgress != null) {
                     timerProgress.setMax(3600);
-                    timerProgress.setProgress((int) (elapsed % 3600));
+                    timerProgress.setProgressCompat((int) (elapsed % 3600), true);
                 }
                 if (focusSprout != null) {
                     focusSprout.setProgress(Math.min(1f, elapsed / 1500f));
@@ -367,8 +370,8 @@ public final class MainActivity extends AppCompatActivity {
                 timerCountdown.setContentDescription("Time remaining " + countdown);
             }
             if (timerProgress != null) {
-                timerProgress.setProgress(Math.max(0,
-                        timerDurationSeconds - (int) remaining));
+                timerProgress.setProgressCompat(Math.max(0,
+                        timerDurationSeconds - (int) remaining), true);
             }
             if (focusSprout != null) {
                 focusSprout.setProgress(1f - (float) remaining
@@ -3140,23 +3143,51 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void handlePendingSessionRecap() {
-        if ((timerRunning && !timerCycleBreak) || isFinishing()) return;
+        if (isFinishing()) return;
         android.content.SharedPreferences prefs = getSharedPreferences(
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE);
+        if (prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
+                && prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)) return;
         String sessionId = prefs.getString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, "");
         if (sessionId.isEmpty()) return;
-        new AlertDialog.Builder(this)
-                .setTitle("Keep this session?")
-                .setMessage("Choose whether to keep this timer session in your history.")
-                .setNegativeButton("Dismiss session", (dialog, which) -> runStoreAction(() -> {
+        String topic = "Focus session";
+        for (TrackerStore.Session session : store.getSessions()) {
+            if (sessionId.equals(session.id) && !session.topic.isEmpty()) {
+                topic = session.topic;
+                break;
+            }
+        }
+        LinearLayout recapContent = vertical();
+        recapContent.setPadding(dp(24), dp(4), dp(24), dp(8));
+        TextView recapTitle = text("Stopped early", 16, true);
+        recapTitle.setTextColor(getColor(R.color.text_primary));
+        recapContent.addView(recapTitle);
+        TextView recapMessage = text(
+                topic + " was saved to your history. Keep it, or discard this session?",
+                14, false);
+        recapMessage.setTextColor(getColor(R.color.text_secondary));
+        recapMessage.setPadding(dp(4), dp(8), dp(4), dp(4));
+        recapContent.addView(recapMessage);
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Session saved")
+                .setView(recapContent)
+                .setNegativeButton("Discard", (dialogInterface, which) ->
+                        runStoreAction(() -> {
                     store.deleteSession(sessionId);
                     prefs.edit().remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply();
                     render();
                 }))
-                .setPositiveButton("Save session", (dialog, which) -> prefs.edit()
+                .setPositiveButton("Keep session", (dialogInterface, which) -> prefs.edit()
                         .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply())
                 .setCancelable(false)
-                .show();
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(
+                    getColor(R.color.text_secondary));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(
+                    getColor(R.color.primary));
+        });
+        dialog.show();
     }
 
     private void renderStudyGarden() {
@@ -4078,23 +4109,50 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void promptForTimerActivity(MaterialAutoCompleteTextView field) {
-        EditText activityName = input("Activity name", InputType.TYPE_CLASS_TEXT
+        LinearLayout form = vertical();
+        form.setPadding(dp(24), dp(4), dp(24), dp(8));
+        TextView description = text(
+                "Give this timer a name. It will be listed separately from your study targets.",
+                14, false);
+        description.setTextColor(getColor(R.color.text_secondary));
+        description.setPadding(dp(4), 0, dp(4), dp(12));
+        form.addView(description);
+
+        TextInputLayout activityNameLayout = new TextInputLayout(this);
+        activityNameLayout.setHint("Activity name");
+        activityNameLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        activityNameLayout.setBoxStrokeColor(getColor(R.color.primary));
+        activityNameLayout.setBoxStrokeWidth(dp(1));
+        activityNameLayout.setBoxStrokeWidthFocused(dp(2));
+        activityNameLayout.setBoxCornerRadii(dp(12), dp(12), dp(12), dp(12));
+        activityNameLayout.setHintTextColor(android.content.res.ColorStateList.valueOf(
+                getColor(R.color.text_muted)));
+        TextInputEditText activityName = new TextInputEditText(this);
+        activityName.setSingleLine(true);
+        activityName.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        activityName.setTextColor(getColor(R.color.text_primary));
+        activityName.setHintTextColor(getColor(R.color.text_muted));
+        activityNameLayout.addView(activityName, new TextInputLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        form.addView(activityNameLayout);
+
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("Time another activity")
-                .setMessage("Name the activity to save its time separately from your study targets.")
-                .setView(activityName)
+                .setView(form)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Use activity", null)
                 .create();
         dialog.setOnCancelListener(ignored -> field.setText(timerTopicValue, false));
         dialog.setOnShowListener(ignored ->
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-                    String value = activityName.getText().toString().trim();
+                    String value = activityName.getText() == null
+                            ? "" : activityName.getText().toString().trim();
                     if (value.isEmpty()) {
-                        activityName.setError("Enter an activity name");
+                        activityNameLayout.setError("Enter an activity name");
                         return;
                     }
+                    activityNameLayout.setError(null);
                     timerTopicIdValue = "";
                     timerTopicValue = value;
                     timerTopicOverridden = true;
@@ -4497,6 +4555,7 @@ public final class MainActivity extends AppCompatActivity {
                     .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
                     .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
                     .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                    .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
                     .apply();
             FocusTimerNotificationService.stop(this);
             timerRunning = false;
