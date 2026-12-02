@@ -1,6 +1,7 @@
 package com.personal.studytracker;
 
 import android.content.Context;
+import android.util.Base64;
 import android.util.Xml;
 
 import com.google.firebase.firestore.DocumentReference;
@@ -12,6 +13,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
@@ -71,9 +75,9 @@ final class CloudProgressSync {
         Snapshot(String trackerXml, Map<String, Long> topicCredits) throws IOException {
             this.trackerXml = trackerXml;
             this.topicCredits = Collections.unmodifiableMap(
-                    new HashMap<>(topicCredits));
-            validateSize(trackerXml, topicCredits);
-            sha256 = fingerprint(trackerXml, topicCredits);
+                    normalizeTopicCredits(trackerXml, topicCredits));
+            validateSize(trackerXml, this.topicCredits);
+            sha256 = fingerprint(trackerXml, this.topicCredits);
         }
 
         Map<String, Object> toDocument() {
@@ -123,12 +127,71 @@ final class CloudProgressSync {
             }
             credits.put((String) entry.getKey(), seconds);
         }
-        Snapshot snapshot = new Snapshot((String) xmlValue, credits);
         Object storedHash = document.get("sha256");
-        if (!(storedHash instanceof String) || !snapshot.sha256.equals(storedHash)) {
+        if (!(storedHash instanceof String)
+                || !fingerprint((String) xmlValue, credits).equals(storedHash)) {
             throw new IOException("Cloud progress failed its integrity check.");
         }
-        return snapshot;
+        return new Snapshot((String) xmlValue, credits);
+    }
+
+    private static Map<String, Long> normalizeTopicCredits(
+            String trackerXml, Map<String, Long> credits) throws IOException {
+        Set<String> topicIds = new HashSet<>();
+        TrackerNode root = parse(trackerXml);
+        for (TrackerNode section : root.children) {
+            if (!"topics".equals(section.name)) continue;
+            for (TrackerNode topic : section.children) {
+                if (!"topic".equals(topic.name)) continue;
+                String id = topic.attributes.get("id");
+                if (id != null && !id.isEmpty()) topicIds.add(id);
+            }
+        }
+
+        Map<String, Long> normalized = new HashMap<>();
+        for (Map.Entry<String, Long> entry : credits.entrySet()) {
+            String topicId = entry.getKey();
+            if (topicId == null || entry.getValue() == null) {
+                throw new IOException("Topic-time data is invalid.");
+            }
+            String originalId = topicId;
+            Set<String> visited = new HashSet<>();
+            for (int attempt = 0; attempt < 32 && !topicIds.contains(topicId); attempt++) {
+                if (!visited.add(topicId)) break;
+                final byte[] decoded;
+                try {
+                    decoded = Base64.decode(topicId, Base64.URL_SAFE | Base64.NO_WRAP);
+                } catch (IllegalArgumentException exception) {
+                    break;
+                }
+                final String candidate;
+                try {
+                    candidate = StandardCharsets.UTF_8.newDecoder()
+                            .onMalformedInput(CodingErrorAction.REPORT)
+                            .onUnmappableCharacter(CodingErrorAction.REPORT)
+                            .decode(ByteBuffer.wrap(decoded)).toString();
+                } catch (CharacterCodingException exception) {
+                    break;
+                }
+                if (candidate.isEmpty() || candidate.equals(topicId)) break;
+                topicId = candidate;
+            }
+            if (topicIds.contains(topicId)) {
+                normalized.put(topicId, normalized.getOrDefault(topicId, 0L)
+                        + entry.getValue());
+            } else if (originalId.getBytes(StandardCharsets.UTF_8).length <= 1200) {
+                normalized.put(originalId, normalized.getOrDefault(originalId, 0L)
+                        + entry.getValue());
+            } else if (!topicId.equals(originalId)
+                    && topicId.getBytes(StandardCharsets.UTF_8).length <= 1200) {
+                normalized.put(topicId, normalized.getOrDefault(topicId, 0L)
+                        + entry.getValue());
+            } else {
+                throw new IOException("Topic-time data contains an invalid topic identifier. "
+                        + "The saved data was preserved; update Sylvara and sync again.");
+            }
+        }
+        return normalized;
     }
 
     static Snapshot merge(Snapshot base, Snapshot local, Snapshot cloud) throws IOException {

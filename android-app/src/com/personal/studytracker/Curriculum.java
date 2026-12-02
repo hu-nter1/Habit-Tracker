@@ -7,6 +7,7 @@ import java.util.List;
 
 final class Curriculum {
     static final int VERSION = 5;
+    static final int ADDITIONS_VERSION = 3;
 
     static final class Definition {
         final String name;
@@ -20,7 +21,129 @@ final class Curriculum {
         }
     }
 
+    static final class Addition {
+        final String topic;
+        final String text;
+
+        Addition(String topic, String text) {
+            this.topic = topic;
+            this.text = text;
+        }
+    }
+
     private Curriculum() {}
+
+    static List<Addition> additions() {
+        List<Addition> additions = new ArrayList<>();
+        additions(additions, "Networking",
+                "What is a network",
+                "MAC addresses and Ethernet frames",
+                "ICMP",
+                "TLS and certificates",
+                "Network scanning with Nmap (own lab)",
+                "Packet sniffing basics",
+                "Common network attacks and defences",
+                "Hands-on networking lab (Packet Tracer or VirtualBox)",
+                "IPv6 in more depth",
+                "VLANs and trunking",
+                "Spanning Tree Protocol",
+                "Port security",
+                "Network segmentation and DMZs",
+                "IDS and IPS",
+                "SNMP and syslog",
+                "NTP",
+                "ARP spoofing, DNS poisoning, and man-in-the-middle risks");
+        addPowerShellAdditions(additions);
+        additions(additions, "Linux",
+                "sudoers file",
+                "PAM and password policies",
+                "Authentication logs",
+                "ufw and iptables",
+                "auditd",
+                "Secure kernel and system updates",
+                "File integrity checking with AIDE",
+                "lsof",
+                "Rootkit-checking tools (chkrootkit, rkhunter)");
+        additions(additions, "Scripting",
+                "Bash command-line arguments ($1, $2, and positional parameters)",
+                "Python virtual environments and pip",
+                "Parsing JSON in Python",
+                "Script logging",
+                "Lab-only Python port scanner",
+                "Unit testing basics",
+                "Safe secrets handling with environment variables",
+                "Git branching and merging",
+                "Code review and linting");
+        additions(additions, "OS (Windows-focused)",
+                "Sysinternals tools (Process Explorer, Autoruns)",
+                "Windows Update and patching",
+                "BitLocker",
+                "Logon event auditing and event IDs",
+                "Credential Manager",
+                "Windows Firewall with Advanced Security",
+                "Local administrator protection and least privilege",
+                "Windows service security and weak permissions",
+                "AppLocker and Windows Defender Application Control");
+        additions(additions, "Cloud",
+                "Encryption and key management",
+                "Serverless computing",
+                "Infrastructure as code with Terraform",
+                "Kubernetes basics",
+                "Cloud storage security",
+                "Cloud backup and disaster recovery",
+                "MFA and single sign-on",
+                "Cost monitoring and billing alerts",
+                "Compliance and data residency");
+        additions(additions, "CTFs",
+                "Linux privilege escalation basics",
+                "Wireshark traffic analysis",
+                "Password-cracking concepts (John the Ripper)",
+                "SQL injection and cross-site scripting challenges",
+                "Encoding and hashing basics (Base64, hexadecimal)",
+                "File carving and metadata analysis",
+                "Memory forensics with Volatility",
+                "Windows privilege escalation basics",
+                "Personal CTF workflow");
+        additions(additions, "Labs",
+                "Centralized logging lab with Wazuh",
+                "Event log forwarding",
+                "Attack-and-detect exercise in an isolated lab",
+                "DVWA web application lab",
+                "pfSense and Suricata lab",
+                "Credential security lab",
+                "Vulnerability scanning lab with OpenVAS",
+                "Network diagram and asset inventory",
+                "Lab rebuild routine");
+        additions(additions, "Cybersecurity Frameworks",
+                "CIA triad",
+                "Diamond Model",
+                "MITRE D3FEND",
+                "NIST incident response lifecycle",
+                "OWASP ASVS and testing guide",
+                "GDPR and privacy laws",
+                "Cloud Controls Matrix",
+                "SOC 2",
+                "Attack mapping exercise");
+        return Collections.unmodifiableList(additions);
+    }
+
+    private static void addPowerShellAdditions(List<Addition> additions) {
+        additions(additions, "PowerShell",
+                "PowerShell: splatting",
+                "PowerShell: pipeline-aware parameters (ValueFromPipeline)",
+                "PowerShell: the -match operator",
+                "PowerShell: Group-Object and Measure-Object",
+                "PowerShell: calculated properties with Select-Object",
+                "PowerShell: background jobs",
+                "PowerShell: the Registry as a PowerShell drive",
+                "PowerShell: Active Directory cmdlets (Get-ADUser and related commands)",
+                "PowerShell: Pester testing");
+    }
+
+    private static void additions(
+            List<Addition> additions, String topic, String... texts) {
+        for (String text : texts) additions.add(new Addition(topic, text));
+    }
 
     static List<Definition> all() {
         List<Definition> topics = new ArrayList<>();
@@ -65,7 +188,9 @@ final class Curriculum {
                 "Windows authentication (Kerberos, NTLM)", "SMB/RPC/NetBIOS",
                 "Windows Event Logs", "User account control & privilege levels",
                 "Windows networking basics", "Group Policy",
-                "Built-in security features (Windows Defender)", "Task Scheduler",
+                "Built-in security features (Windows Defender)", "Task Scheduler"));
+        topics.add(new Definition("PowerShell",
+                "Learn PowerShell from command discovery through safe, tested automation.",
                 "PowerShell: editions, versions, and the command-line environment",
                 "PowerShell: cmdlets, verbs, parameters, and Get-Help",
                 "PowerShell: discover commands with Get-Command and Get-Member",
@@ -162,7 +287,25 @@ final class Curriculum {
                 "Apply weekly (set a target number)", "Tailor CV per application",
                 "Prepare for technical interviews", "Prepare for behavioral interviews",
                 "Follow up on applications", "Track applications in a spreadsheet"));
-        return Collections.unmodifiableList(topics);
+        List<String> learningOrder = Arrays.asList(
+                "Networking", "Linux", "OS (Windows-focused)", "PowerShell",
+                "Scripting", "Cybersecurity Frameworks", "Cloud", "Labs", "CTFs",
+                "Choose a Domain", "Tools for That Domain",
+                "Free Certifications for That Domain", "Post Achievements on LinkedIn",
+                "Apply for Jobs");
+        List<Definition> orderedTopics = new ArrayList<>();
+        for (String name : learningOrder) {
+            for (Definition topic : topics) {
+                if (name.equals(topic.name)) {
+                    orderedTopics.add(topic);
+                    break;
+                }
+            }
+        }
+        for (Definition topic : topics) {
+            if (!orderedTopics.contains(topic)) orderedTopics.add(topic);
+        }
+        return Collections.unmodifiableList(orderedTopics);
     }
 
     static String targetNameForPreviousTopic(String name) {
@@ -180,6 +323,7 @@ final class Curriculum {
         if ("Guided Labs & Projects".equals(name)) return "Labs";
         if ("Linux".equals(name) || "Networking".equals(name)
                 || "Scripting".equals(name) || "OS (Windows-focused)".equals(name)
+                || "PowerShell".equals(name)
                 || "Cloud".equals(name) || "CTFs".equals(name) || "Labs".equals(name)
                 || "Cybersecurity Frameworks".equals(name)
                 || "Choose a Domain".equals(name) || "Tools for That Domain".equals(name)
@@ -193,7 +337,6 @@ final class Curriculum {
         }
         if ("Explore Roles".equals(name)) return "Choose a Domain";
         if ("Build Evidence".equals(name)) return "Labs";
-        if ("PowerShell".equals(name)) return "OS (Windows-focused)";
         if ("Active Directory & Identity Security".equals(name)) {
             return "OS (Windows-focused)";
         }

@@ -176,6 +176,7 @@ final class TrackerStore {
     private final List<Topic> topics = new ArrayList<>();
     private boolean topicsSectionFound;
     private int topicsCurriculumVersion;
+    private int curriculumAdditionsVersion;
     private boolean curriculumMigrationPending;
 
     TrackerStore(File filesDir) throws IOException {
@@ -193,6 +194,7 @@ final class TrackerStore {
             topicsCurriculumVersion = Curriculum.VERSION;
             save();
         }
+        if (!curriculumMigrationPending && appendMissingCurriculumAdditions()) save();
         if (!curriculumMigrationPending && synchronizeTopicAchievements()) save();
         createAutomaticBackup(filesDir);
     }
@@ -312,8 +314,113 @@ final class TrackerStore {
         reorganizeLearningPath(append);
         curriculumMigrationPending = false;
         topicsCurriculumVersion = Curriculum.VERSION;
+        appendMissingCurriculumAdditions();
         synchronizeTopicAchievements();
         save();
+    }
+
+    private boolean appendMissingCurriculumAdditions() {
+        if (curriculumAdditionsVersion >= Curriculum.ADDITIONS_VERSION) return false;
+        movePowerShellStepsToOwnTopic();
+        for (Curriculum.Addition addition : Curriculum.additions()) {
+            Topic topic = findTopicByName(addition.topic);
+            if (topic == null) continue;
+            boolean alreadyPresent = false;
+            for (TopicItem item : topic.items) {
+                if (addition.text.equals(item.text)) {
+                    alreadyPresent = true;
+                    break;
+                }
+            }
+            if (!alreadyPresent) {
+                topic.items.add(new TopicItem(UUID.randomUUID().toString(),
+                        addition.text, false));
+            }
+        }
+        reorderCurriculumTopics();
+        curriculumAdditionsVersion = Curriculum.ADDITIONS_VERSION;
+        return true;
+    }
+
+    private void reorderCurriculumTopics() {
+        List<Topic> ordered = new ArrayList<>();
+        Set<Topic> included = new HashSet<>();
+        for (Curriculum.Definition definition : Curriculum.all()) {
+            Topic topic = findTopicByName(definition.name);
+            if (topic != null && included.add(topic)) ordered.add(topic);
+        }
+        for (Topic topic : topics) {
+            if (included.add(topic)) ordered.add(topic);
+        }
+        if (topics.equals(ordered)) return;
+        topics.clear();
+        topics.addAll(ordered);
+    }
+
+    private void movePowerShellStepsToOwnTopic() {
+        Topic powerShell = findTopicByName("PowerShell");
+        Curriculum.Definition powerShellDefinition = null;
+        for (Curriculum.Definition candidate : Curriculum.all()) {
+            if ("PowerShell".equals(candidate.name)) {
+                powerShellDefinition = candidate;
+                break;
+            }
+        }
+        if (powerShell == null) {
+            if (powerShellDefinition == null) return;
+            powerShell = new Topic(UUID.randomUUID().toString(),
+                    powerShellDefinition.name, powerShellDefinition.guidance);
+            topics.add(powerShell);
+        }
+
+        Topic windows = findTopicByName("OS (Windows-focused)");
+        List<TopicItem> movedItems = new ArrayList<>();
+        if (windows != null) {
+            for (TopicItem item : windows.items) {
+                if (item.text.startsWith("PowerShell:")) movedItems.add(item);
+            }
+        }
+
+        for (TopicItem moved : movedItems) {
+            TopicItem existing = null;
+            for (TopicItem item : powerShell.items) {
+                if (moved.text.equals(item.text)) {
+                    existing = item;
+                    break;
+                }
+            }
+            if (existing == null) {
+                powerShell.items.add(moved);
+            } else {
+                existing.done |= moved.done;
+                existing.milestone |= moved.milestone;
+            }
+            windows.items.remove(moved);
+            for (Achievement achievement : achievements) {
+                if (("milestone:" + windows.id + ":" + moved.id)
+                        .equals(achievement.sourceKey)) {
+                    achievement.sourceKey = "milestone:" + powerShell.id + ":"
+                            + (existing == null ? moved.id : existing.id);
+                }
+            }
+        }
+        if (powerShellDefinition != null) {
+            for (String itemText : powerShellDefinition.items) {
+                boolean present = false;
+                for (TopicItem item : powerShell.items) {
+                    if (itemText.equals(item.text)) {
+                        present = true;
+                        break;
+                    }
+                }
+                if (!present) {
+                    powerShell.items.add(new TopicItem(UUID.randomUUID().toString(),
+                            itemText, false));
+                }
+            }
+        }
+        if (windows != null) updateTopicCompletionAchievement(windows);
+        updateTopicCompletionAchievement(powerShell);
     }
 
     Review getReview(String weekStart) {
@@ -1264,6 +1371,17 @@ final class TrackerStore {
                                             "Curriculum version in tracker XML is invalid.", exception);
                                 }
                             }
+                            String additionsVersion = attr(parser, "additions_version");
+                            if (!additionsVersion.isEmpty()) {
+                                try {
+                                    curriculumAdditionsVersion =
+                                            Integer.parseInt(additionsVersion);
+                                } catch (NumberFormatException exception) {
+                                    throw new IOException(
+                                            "Curriculum additions version in tracker XML is invalid.",
+                                            exception);
+                                }
+                            }
                         }
                     } else if ("day".equals(tag)) {
                         day = parser.getAttributeValue(null, "date");
@@ -1621,6 +1739,8 @@ final class TrackerStore {
             xml.startTag(null, "topics");
             xml.attribute(null, "curriculum_version",
                     Integer.toString(topicsCurriculumVersion));
+            xml.attribute(null, "additions_version",
+                    Integer.toString(curriculumAdditionsVersion));
             for (Topic topic : topics) {
                 xml.startTag(null, "topic");
                 xml.attribute(null, "id", topic.id);

@@ -75,11 +75,18 @@ Plans are separate from habit check-ins and session records.
 Each `<topic>` has an `id`, `name`, and `guidance`; its `<item>` children have
 an `id`, `text`, and `done` flag. The starter curriculum is inserted when the
 `<topics>` section is first created and can be edited in the Topics tab. The
-current curriculum restores the original 13 topics and 166 checkable steps.
-The Windows-focused operating-system topic includes 30 detailed PowerShell
-steps. The path includes Linux, networking, scripting, Windows, cloud, CTFs,
-labs, frameworks, and the original career-preparation topics.
-Its version is stored as the `curriculum_version` attribute on `<topics>`.
+starter curriculum contains 14 topics and 166 original checkable steps, plus a
+separately versioned set of supplemental steps for Networking, PowerShell,
+Linux, Scripting, Windows, Cloud, CTFs, Labs, and cybersecurity frameworks.
+Supplemental steps are appended without changing existing topic text or
+completion states.
+PowerShell has its own topic, separate from the Windows-focused operating
+system topic. Existing PowerShell checklist entries move to the new topic with
+their completion state preserved. The learning order starts with Networking
+and Linux, then Windows and PowerShell, followed by scripting, security
+frameworks, Cloud, safe labs, CTFs, and career preparation.
+Its version is stored as the `curriculum_version` attribute on `<topics>`; the
+supplemental-step version is stored separately as `additions_version`.
 On curriculum upgrades, the original topics are restored while completed steps,
 study history, and custom topics are preserved. Dates are `YYYY-MM-DD`; study
 durations are stored in seconds.

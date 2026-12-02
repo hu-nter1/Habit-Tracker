@@ -16,8 +16,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -57,11 +59,13 @@ public final class TrackerStoreIntegrationTest {
 
     @Test public void curriculumDefinitionsHaveUniqueNamesAndSteps() {
         Set<String> names = new HashSet<>();
+        List<String> topicNames = new ArrayList<>();
         int stepCount = 0;
         int powerShellStepCount = 0;
         for (Curriculum.Definition definition : Curriculum.all()) {
             assertTrue("Duplicate curriculum topic: " + definition.name,
                     names.add(definition.name));
+            topicNames.add(definition.name);
             assertFalse(definition.name.trim().isEmpty());
             assertFalse(definition.guidance.trim().isEmpty());
             assertFalse(definition.items.isEmpty());
@@ -74,13 +78,139 @@ public final class TrackerStoreIntegrationTest {
             }
         }
         assertEquals(Curriculum.all().size(), names.size());
-        assertEquals(13, names.size());
+        assertEquals(java.util.Arrays.asList(
+                "Networking", "Linux", "OS (Windows-focused)", "PowerShell",
+                "Scripting", "Cybersecurity Frameworks", "Cloud", "Labs", "CTFs",
+                "Choose a Domain", "Tools for That Domain",
+                "Free Certifications for That Domain", "Post Achievements on LinkedIn",
+                "Apply for Jobs"), topicNames);
+        assertEquals(14, names.size());
         assertEquals(166, stepCount);
-        assertEquals(30, powerShellStepCount);
-        assertTrue(hasCurriculumItem("OS (Windows-focused)",
+        assertEquals(23, powerShellStepCount);
+        assertTrue(hasCurriculumItem("PowerShell",
                 "PowerShell: objects, properties, methods, and the pipeline"));
-        assertTrue(hasCurriculumItem("OS (Windows-focused)",
+        assertTrue(hasCurriculumItem("PowerShell",
                 "PowerShell: write and test a read-only system inventory script"));
+        assertFalse(hasCurriculumItem("OS (Windows-focused)",
+                "PowerShell: objects, properties, methods, and the pipeline"));
+    }
+
+    @Test public void snapshotNormalizesRepeatedlyEncodedTopicCreditIds()
+            throws IOException {
+        String topicId = "f9be2534-a1f8-4423-a13c-f018d6730001";
+        String xml = "<tracker><topics><topic id=\"" + topicId
+                + "\" name=\"PowerShell\"/></topics></tracker>";
+        String encodedId = topicId;
+        for (int i = 0; i < 13; i++) {
+            encodedId = android.util.Base64.encodeToString(
+                    encodedId.getBytes(StandardCharsets.UTF_8),
+                    android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP);
+        }
+        Map<String, Long> credits = new HashMap<>();
+        credits.put(encodedId, 120L);
+
+        CloudProgressSync.Snapshot normalized =
+                new CloudProgressSync.Snapshot(xml, credits);
+        assertEquals(1, normalized.topicCredits.size());
+        assertEquals(Long.valueOf(120L), normalized.topicCredits.get(topicId));
+        assertEquals(normalized.sha256,
+                CloudProgressSync.fromDocument(normalized.toDocument()).sha256);
+    }
+
+    @Test public void snapshotRetainsDecodedLegacyCreditIdsOutsideCurrentTopics()
+            throws IOException {
+        String legacyId = "02198cc8-f135-4522-8123-3f3afb5b54d3";
+        String xml = "<tracker><topics><topic id=\"current-topic\" "
+                + "name=\"Networking\"/></topics></tracker>";
+        String encodedId = legacyId;
+        for (int i = 0; i < 13; i++) {
+            encodedId = android.util.Base64.encodeToString(
+                    encodedId.getBytes(StandardCharsets.UTF_8),
+                    android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP);
+        }
+        Map<String, Long> credits = new HashMap<>();
+        credits.put(encodedId, 103320L);
+
+        CloudProgressSync.Snapshot normalized =
+                new CloudProgressSync.Snapshot(xml, credits);
+        assertEquals(1, normalized.topicCredits.size());
+        assertEquals(Long.valueOf(103320L), normalized.topicCredits.get(legacyId));
+        assertEquals(normalized.sha256,
+                CloudProgressSync.fromDocument(normalized.toDocument()).sha256);
+    }
+
+    @Test public void supplementalCurriculumAddsMissingStepsWithoutChangingProgress()
+            throws IOException {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<tracker version=\"1\"><topics curriculum_version=\"5\" "
+                + "additions_version=\"0\">"
+                + "<topic id=\"networking\" name=\"Networking\" guidance=\"existing note\">"
+                + "<item id=\"done-osi\" text=\"OSI model (7 layers)\" done=\"true\"/>"
+                + "<item id=\"todo-firewall\" text=\"Firewalls &amp; ACLs\" done=\"false\"/>"
+                + "</topic>"
+                + "<topic id=\"windows\" name=\"OS (Windows-focused)\" guidance=\"\">"
+                + "<item id=\"done-powershell\" text=\"PowerShell: splatting\" done=\"true\"/>"
+                + "</topic></topics></tracker>";
+        Files.write(new File(directory, "tracker.xml").toPath(),
+                xml.getBytes(StandardCharsets.UTF_8));
+
+        TrackerStore updated = new TrackerStore(directory);
+        TrackerStore.Topic powerShell = findTopic(updated, "PowerShell");
+        assertTrue(hasTopicItem(updated, "networking", "OSI model (7 layers)", true));
+        assertTrue(hasTopicItem(updated, "networking", "Firewalls & ACLs", false));
+        assertTrue(hasTopicItem(updated, "networking", "What is a network", false));
+        assertTrue(hasTopicItem(updated, "networking",
+                "Network scanning with Nmap (own lab)", false));
+        assertTrue(hasTopicItem(updated, powerShell.id, "PowerShell: splatting", true));
+        assertTrue(hasTopicItem(updated, powerShell.id,
+                "PowerShell: Pester testing", false));
+        assertTrue(hasTopicItem(updated, "windows", "BitLocker", false));
+        assertEquals(1, countTopicItem(updated, "networking", "What is a network"));
+
+        TrackerStore reloaded = new TrackerStore(directory);
+        assertTrue(hasTopicItem(reloaded, "networking", "OSI model (7 layers)", true));
+        assertTrue(hasTopicItem(reloaded, "networking", "Firewalls & ACLs", false));
+        assertTrue(hasTopicItem(reloaded, powerShell.id,
+                "PowerShell: splatting", true));
+        assertTrue(hasTopicItem(reloaded, "windows", "BitLocker", false));
+        assertEquals(1, countTopicItem(reloaded, "networking", "What is a network"));
+        assertEquals(1, countTopicItem(reloaded, powerShell.id,
+                "PowerShell: Pester testing"));
+    }
+
+    @Test public void powerShellStepsMoveToOwnTopicAndKeepCompletion()
+            throws IOException {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<tracker version=\"1\"><topics curriculum_version=\"5\" "
+                + "additions_version=\"1\">"
+                + "<topic id=\"windows\" name=\"OS (Windows-focused)\" guidance=\"\">"
+                + "<item id=\"done-windows\" text=\"Windows Event Logs\" done=\"true\"/>"
+                + "<item id=\"done-powershell\" text=\"PowerShell: cmdlets, verbs, parameters, "
+                + "and Get-Help\" done=\"true\"/>"
+                + "<item id=\"todo-powershell\" text=\"PowerShell: splatting\" done=\"false\"/>"
+                + "</topic></topics></tracker>";
+        Files.write(new File(directory, "tracker.xml").toPath(),
+                xml.getBytes(StandardCharsets.UTF_8));
+
+        TrackerStore updated = new TrackerStore(directory);
+        assertTrue(hasTopic(updated, null, "PowerShell"));
+        TrackerStore.Topic powerShell = findTopic(updated, "PowerShell");
+        TrackerStore.Topic windows = findTopic(updated, "OS (Windows-focused)");
+        assertEquals(updated.getTopics().indexOf(windows) + 1,
+                updated.getTopics().indexOf(powerShell));
+        assertTrue(hasTopicItem(updated, powerShell.id,
+                "PowerShell: cmdlets, verbs, parameters, and Get-Help", true));
+        assertTrue(hasTopicItem(updated, powerShell.id, "PowerShell: splatting", false));
+        assertEquals("done-powershell", findTopicItemId(powerShell,
+                "PowerShell: cmdlets, verbs, parameters, and Get-Help"));
+        assertTrue(hasTopicItem(updated, "windows", "Windows Event Logs", true));
+        assertEquals(0, countTopicItem(updated, windows.id,
+                "PowerShell: cmdlets, verbs, parameters, and Get-Help"));
+
+        TrackerStore reloaded = new TrackerStore(directory);
+        assertTrue(hasTopicItem(reloaded, powerShell.id,
+                "PowerShell: cmdlets, verbs, parameters, and Get-Help", true));
+        assertEquals(0, countTopicItem(reloaded, windows.id, "PowerShell: splatting"));
     }
 
     @Test public void cloudSnapshotFingerprintCoversTrackerAndTopicCredits()
@@ -922,6 +1052,33 @@ public final class TrackerStoreIntegrationTest {
         return false;
     }
 
+    private static int countTopicItem(
+            TrackerStore store, String topicId, String text) {
+        for (TrackerStore.Topic topic : store.getTopics()) {
+            if (!topicId.equals(topic.id)) continue;
+            int count = 0;
+            for (TrackerStore.TopicItem item : topic.items) {
+                if (text.equals(item.text)) count++;
+            }
+            return count;
+        }
+        return 0;
+    }
+
+    private static TrackerStore.Topic findTopic(TrackerStore store, String name) {
+        for (TrackerStore.Topic topic : store.getTopics()) {
+            if (name.equals(topic.name)) return topic;
+        }
+        throw new AssertionError("Missing topic " + name);
+    }
+
+    private static String findTopicItemId(TrackerStore.Topic topic, String text) {
+        for (TrackerStore.TopicItem item : topic.items) {
+            if (text.equals(item.text)) return item.id;
+        }
+        throw new AssertionError("Missing topic item " + text);
+    }
+
     private static boolean hasCurriculumItem(String topicName, String itemText) {
         for (Curriculum.Definition definition : Curriculum.all()) {
             if (!topicName.equals(definition.name)) continue;
@@ -935,6 +1092,7 @@ public final class TrackerStoreIntegrationTest {
         for (Curriculum.Definition definition : Curriculum.all()) {
             count += definition.items.size();
         }
+        count += Curriculum.additions().size();
         return count;
     }
 }

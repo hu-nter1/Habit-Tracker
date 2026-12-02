@@ -2751,7 +2751,7 @@ public final class MainActivity extends AppCompatActivity {
     private void syncCloudProgress(boolean showSuccessStatus) {
         if (syncInProgress) return;
         if (cloudAuth == null || cloudFirestore == null) {
-            showError(new IOException("Cloud sync is not configured."));
+            showSyncError(new IOException("Cloud sync is not configured."));
             return;
         }
         FirebaseUser user = cloudAuth.getCurrentUser();
@@ -2774,7 +2774,7 @@ public final class MainActivity extends AppCompatActivity {
                     : local.sha256.equals(legacySyncedHash) ? local : null;
         } catch (IOException | IllegalStateException exception) {
             finishCloudSync();
-            showError(exception);
+            showSyncError(exception);
             return;
         }
         DocumentReference document = CloudProgressSync.document(
@@ -2818,12 +2818,12 @@ public final class MainActivity extends AppCompatActivity {
                         merged.cloudUpdated, showSuccessStatus);
             } catch (IOException | IllegalStateException exception) {
                 finishCloudSync();
-                showError(exception);
+                showSyncError(exception);
             }
         }).addOnFailureListener(this, exception -> {
             finishCloudSync();
             Log.e(TAG, "Cloud progress sync failed", exception);
-            showError(exception);
+            showSyncError(exception);
             if ("Settings".equals(activeTab)) render();
         });
     }
@@ -2837,7 +2837,7 @@ public final class MainActivity extends AppCompatActivity {
             current = CloudProgressSync.fromLocal(this, store);
         } catch (IOException | IllegalStateException exception) {
             finishCloudSync();
-            showError(exception);
+            showSyncError(exception);
             return;
         }
         if (!current.sha256.equals(expectedLocal.sha256)) {
@@ -2857,7 +2857,7 @@ public final class MainActivity extends AppCompatActivity {
                 }
             } catch (IOException exception) {
                 finishCloudSync();
-                showError(exception);
+                showSyncError(exception);
             }
             return;
         }
@@ -2879,7 +2879,7 @@ public final class MainActivity extends AppCompatActivity {
             creditsOutput.write(creditsJson.toString().getBytes(StandardCharsets.UTF_8));
             creditsOutput.getFD().sync();
         } catch (IOException exception) {
-            showError(exception);
+            showSyncError(exception);
             finishCloudSync();
             return;
         }
@@ -2909,7 +2909,7 @@ public final class MainActivity extends AppCompatActivity {
                 exception.addSuppressed(rollbackException);
             }
             finishCloudSync();
-            showError(exception);
+            showSyncError(exception);
             render();
         }
     }
@@ -8013,6 +8013,12 @@ public final class MainActivity extends AppCompatActivity {
         Toast.makeText(this, exception.getMessage() == null
                 ? "Could not save tracker data." : exception.getMessage(),
                 Toast.LENGTH_LONG).show();
+    }
+
+    private void showSyncError(Exception exception) {
+        String details = exception.getMessage() == null
+                ? "Unknown error." : exception.getMessage();
+        Toast.makeText(this, "Sync failed: " + details, Toast.LENGTH_LONG).show();
     }
 
     private interface IoAction { void run() throws IOException; }
