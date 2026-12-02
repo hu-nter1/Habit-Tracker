@@ -109,6 +109,7 @@ final class TrackerStore {
         String date, topicId, topic, notes;
         int durationMinutes, pagesRead;
         long loggedAtMillis;
+        boolean deleted;
     }
 
     static final class JobApplication {
@@ -276,7 +277,16 @@ final class TrackerStore {
     List<TargetEntry> getTargets() { return Collections.unmodifiableList(targets); }
     List<PlanItem> getPlans() { return Collections.unmodifiableList(plans); }
     List<Session> getSessions() { return Collections.unmodifiableList(sessions); }
-    List<ReadingLog> getReadingLogs() { return Collections.unmodifiableList(readingLogs); }
+    List<ReadingLog> getReadingLogs() {
+        List<ReadingLog> active = new ArrayList<>();
+        for (ReadingLog reading : readingLogs) {
+            if (!reading.deleted) active.add(reading);
+        }
+        return Collections.unmodifiableList(active);
+    }
+    List<ReadingLog> getReadingTimeEntries() {
+        return Collections.unmodifiableList(readingLogs);
+    }
     List<JobApplication> getJobApplications() {
         return Collections.unmodifiableList(jobApplications);
     }
@@ -752,7 +762,7 @@ final class TrackerStore {
     }
 
     void deleteReadingLog(String id) throws IOException {
-        readingLogs.remove(findReadingLog(id));
+        findReadingLog(id).deleted = true;
         save();
     }
 
@@ -1017,7 +1027,9 @@ final class TrackerStore {
     }
 
     private ReadingLog findReadingLog(String id) throws IOException {
-        for (ReadingLog reading : readingLogs) if (reading.id.equals(id)) return reading;
+        for (ReadingLog reading : readingLogs) {
+            if (reading.id.equals(id) && !reading.deleted) return reading;
+        }
         throw new IOException("That reading log no longer exists.");
     }
 
@@ -1361,6 +1373,7 @@ final class TrackerStore {
                         reading.notes = attr(parser, "notes");
                         reading.loggedAtMillis = parseNonNegativeLong(
                                 attr(parser, "logged_at_millis"));
+                        reading.deleted = Boolean.parseBoolean(attr(parser, "deleted"));
                         readingLogs.add(reading);
                     } else if ("review".equals(tag) && "reviews".equals(section)) {
                         currentReviewWeek = attr(parser, "week_start");
@@ -1533,6 +1546,7 @@ final class TrackerStore {
                 xml.attribute(null, "notes", reading.notes);
                 xml.attribute(null, "logged_at_millis",
                         Long.toString(reading.loggedAtMillis));
+                if (reading.deleted) xml.attribute(null, "deleted", "true");
                 xml.endTag(null, "reading");
             }
             xml.endTag(null, "reading_logs");

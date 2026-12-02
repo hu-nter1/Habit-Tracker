@@ -56,8 +56,8 @@ the target app and erase its private data during cleanup.
 ## Data
 
 The app persists data in its private app files directory as `tracker.xml`.
-The file is available only to the app and can be inspected with Android's
-app-data tools or an explicit export.
+The file is available only to the app. Signed-in users sync tracker progress
+to their Firebase account when internet access is available.
 
 The XML uses `<tracker version="1">` with `<habits>`, week-grouped
 `<daily_checks>`, `<plans>`, `<target_entries>`, `<sessions>`, `<reading_logs>`,
@@ -105,7 +105,8 @@ renaming a topic does not break its history. Each `<reading>` in
 optional page count and notes, and log timestamp. The `pages_read` attribute
 is optional for older XML files. Reading time contributes to Today, weekly,
 monthly, and per-topic study-time totals; page counts are summarized in
-Reading history when provided.
+Reading history when provided. Deleting a reading log hides the entry while
+retaining its recorded time in topic totals and study-time charts.
 Study sessions can have optional `intention`, `recap`, and `distractions`
 attributes. Older XML files without these attributes continue to load.
 Timer-session intentions, reflections, and distraction notes are stored with
@@ -128,7 +129,7 @@ the next unchecked step selected.
 
 ## Free cloud sync
 
-Cloud sync uses Firebase Authentication (email/password) and Cloud Firestore.
+Cloud sync uses Firebase Authentication (email/password or Google) and Cloud Firestore.
 It is not enabled until a Firebase project is configured. To set it up:
 
 1. Create a Firebase project on the [Firebase Console](https://console.firebase.google.com/)
@@ -138,7 +139,12 @@ It is not enabled until a Firebase project is configured. To set it up:
 3. Download `google-services.json` and place it in `android-app/`.
    This app-specific file is ignored by Git.
 4. In Firebase Authentication, enable Email/Password sign-in.
-5. Create a Cloud Firestore database and set these rules:
+5. To use Google sign-in, enable the Google provider in Firebase Authentication,
+   add the SHA-1 fingerprint for the app's signing certificate in Firebase
+   Project settings, then download a fresh `google-services.json`. The Google
+   web OAuth client ID must be present in that file. Without this setup the
+   email/password sign-in remains available.
+6. Create a Cloud Firestore database and set these rules:
 
    ```text
    rules_version = '2';
@@ -152,19 +158,24 @@ It is not enabled until a Firebase project is configured. To set it up:
    }
    ```
 
-Create an account in Settings on the first phone, then choose **Sync now** and
-confirm the initial upload. Sign in with the same account on another phone and
-choose **Sync now**; if that phone has separate progress, choose which copy to
-keep. The app backs up local tracker data before replacing it from the cloud.
-Sync is user-triggered, not automatic. Tracker history, topics, achievements,
-and credited topic time are included. Firebase stores this data in the project;
-use only your own account and keep the project on Spark to avoid billing.
+Create an account in Settings on the first phone. When signed in, the app checks
+for cloud changes automatically when opened with internet access and after sign-in.
+Changes are merged at the record level: additions from either phone are retained,
+and removals propagate to other phones. Habit definitions and dated habit
+check-ins are included, with matching habits reconciled across phones even when
+their local IDs differ. If both phones change the same record, the phone syncing
+later wins. A progress bar and **Sync in progress** label stay
+visible above the tabs while a sync is running. You can also choose **Sync now**
+in Settings. Tracker history, topics, achievements, and credited topic time are
+included. Firebase stores this data in the project; use only your own account
+and keep the project on Spark to avoid billing.
 
 The Study tab includes a simple countdown timer set with hour, minute, and
 second wheels (up to 12 hours) and a count-up stopwatch. Stopwatch time shows
 hundredths of a second and supports optional laps. Both can be paused and resumed,
 require selecting a curriculum topic, and the stopwatch can be discarded
-before saving. While either mode is running, an ongoing phone notification
+before saving. Stopping either timer saves the session directly without a
+keep-or-discard follow-up prompt. While either mode is running, an ongoing phone notification
 shows a live countdown or elapsed stopwatch, the selected topic, and a
 Pause action while running. When paused, it offers both Resume and Stop & save;
 stopping from either the notification or Study screen saves the session in
@@ -176,7 +187,8 @@ sessions. Multiple clocks can run concurrently with one another and with the
 focus timer. Each stopwatch supports laps and can be saved as a study session;
 independent timer and stopwatch state persists across app restarts, and
 countdown alarms are restored after device restarts.
-The Study screen keeps the focus timer, reading logger, and reading history.
+The Study screen keeps the focus timer and reading logger. Reading history is
+collapsed by default and can be shown or hidden when needed.
 Use **Countdown** and **Stopwatch** to switch between independent clocks;
 switching views does not stop or change the other clock. You can optionally
 add a session intention, jot distractions without pausing, and save
@@ -199,9 +211,10 @@ app using a full-screen notification if Android allows it; otherwise, tapping
 the alarm notification still opens Sylvara. When the timer alarm opens the app,
 its dismiss and snooze controls are shown over the lock screen without
 unlocking the device. Alarm playback uses the device alarm audio stream. Some
-phones delay alarms under battery optimization; the app asks whether to allow
-unrestricted background use when starting a timer. Full-screen alarm access
-may also need to be enabled in Android settings.
+phones delay alarms under battery optimization; the app asks once whether to
+allow unrestricted background use when starting a timer. Full-screen alarm
+access may also need to be enabled in Android settings; the app explains this
+option once when it is unavailable.
 
 The Review tab lets you record whether each day involved more study, about the
 same, less, or no study than the previous day. These self-reported comparisons

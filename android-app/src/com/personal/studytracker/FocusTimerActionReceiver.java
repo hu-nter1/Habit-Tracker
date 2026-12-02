@@ -124,7 +124,7 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
         LocalDateTime end = LocalDateTime.ofInstant(
                 Instant.ofEpochMilli(now), ZoneId.systemDefault());
         try {
-            String sessionId = new TrackerStore(context.getFilesDir()).addSession(
+            new TrackerStore(context.getFilesDir()).addSession(
                     start.toLocalDate().toString(),
                     start.format(DateTimeFormatter.ofPattern("HH:mm")),
                     end.format(DateTimeFormatter.ofPattern("HH:mm")),
@@ -135,7 +135,6 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
                     prefs.getString(TimerAlarmScheduler.KEY_INTENTION, ""),
                     prefs.getString(TimerAlarmScheduler.KEY_RECAP, ""),
                     prefs.getString(TimerAlarmScheduler.KEY_DISTRACTIONS, ""));
-            prefs.edit().putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, sessionId).apply();
             return true;
         } catch (IOException | RuntimeException exception) {
             Log.e(TAG, "Could not save the paused focus session", exception);

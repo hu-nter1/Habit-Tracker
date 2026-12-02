@@ -14,6 +14,10 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.drawable.ColorDrawable;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.media.RingtoneManager;
 import android.os.Bundle;
@@ -40,6 +44,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.PopupMenu;
+import android.widget.PopupWindow;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -63,6 +68,10 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -103,6 +112,12 @@ public final class MainActivity extends AppCompatActivity {
     private static final String BUTTON_SURFACE = "#214A40";
     private static final String BUTTON_OUTLINE = "#648C79";
     private static final String KEY_SELECTED_STUDY_STOPWATCH = "selected_study_stopwatch";
+    private static final String PREFS_APP_ONBOARDING = "app_onboarding";
+    private static final String KEY_TIMER_BATTERY_PROMPT_HANDLED =
+            "timer_battery_prompt_handled";
+    private static final String KEY_TIMER_FULLSCREEN_PROMPT_HANDLED =
+            "timer_fullscreen_prompt_handled";
+    private static final int REQUEST_GOOGLE_SIGN_IN = 4113;
     private static final int ACTION_BUTTON_HEIGHT_DP = 48;
     private static final String[] TABS = {
             "Today", "Habits", "Study", "Review", "Learn"
@@ -135,6 +150,8 @@ public final class MainActivity extends AppCompatActivity {
     private LinearLayout content;
     private TabLayout tabs;
     private ScrollView scroll;
+    private TextView accountBadge;
+    private AlertDialog cloudAuthDialog;
     private String activeTab = "Today";
     private LocalDate reviewWeekStart = LocalDate.now().with(DayOfWeek.MONDAY);
     private YearMonth reviewMonth = YearMonth.now();
@@ -148,6 +165,7 @@ public final class MainActivity extends AppCompatActivity {
     private boolean reviewComparisonExpanded;
     private boolean reviewReflectionExpanded;
     private boolean reviewMonthExpanded;
+    private boolean readingHistoryExpanded;
     private String settingsReturnTab = "Today";
     private boolean todayHabitsExpanded;
     private boolean todayComingUpExpanded;
@@ -178,6 +196,21 @@ public final class MainActivity extends AppCompatActivity {
     private int lastGardenCycleCompletions;
     private boolean resetScrollOnRender;
     private boolean focusTimerReceiverRegistered;
+    private boolean autoSyncCheckedThisForeground;
+    private boolean syncInProgress;
+    private View syncProgressBanner;
+    private LinearProgressIndicator syncProgressIndicator;
+    private boolean cloudNetworkCallbackRegistered;
+    private final ConnectivityManager.NetworkCallback cloudNetworkCallback =
+            new ConnectivityManager.NetworkCallback() {
+                @Override public void onCapabilitiesChanged(
+                        Network network, NetworkCapabilities capabilities) {
+                    if (capabilities.hasCapability(
+                            NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                        handler.post(MainActivity.this::autoSyncCloudProgress);
+                    }
+                }
+            };
     private long timerStartMillis;
     private long timerSessionStartMillis;
     private long timerEndMillis;
@@ -480,11 +513,15 @@ public final class MainActivity extends AppCompatActivity {
         PlanReminderReceiver.ensureNotificationChannel(this);
         content = findViewById(R.id.content);
         tabs = findViewById(R.id.tabs);
+        syncProgressBanner = findViewById(R.id.sync_progress_banner);
+        syncProgressIndicator = findViewById(R.id.sync_progress_indicator);
         tabs.setMinimumHeight(dp(48));
         scroll = findViewById(R.id.main_scroll);
         scroll.setBackground(new AnimatedPageBackground(
                 getDrawable(R.drawable.bg_botanical_overlay)));
         headerDateTime = findViewById(R.id.header_datetime);
+        accountBadge = findViewById(R.id.account_badge);
+        accountBadge.setOnClickListener(view -> showAccountMenu());
         ImageView settingsButton = findViewById(R.id.settings_button);
         settingsButton.setOnClickListener(view -> {
             if ("Settings".equals(activeTab)) closeSettings();
@@ -529,6 +566,7 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        registerCloudNetworkCallback();
         if (!focusTimerReceiverRegistered) {
             IntentFilter filter = new IntentFilter(FocusTimerActionReceiver.ACTION_STATE_CHANGED);
             ContextCompat.registerReceiver(this, focusTimerStateReceiver, filter,
@@ -560,9 +598,22 @@ public final class MainActivity extends AppCompatActivity {
                     pendingMultiClockStopwatch, pendingMultiClockSeconds,
                     pendingMultiClockTopicId, pendingMultiClockTopicName));
         }
+        if (!autoSyncCheckedThisForeground) {
+            autoSyncCheckedThisForeground = true;
+            autoSyncCloudProgress();
+        }
     }
 
     @Override protected void onPause() {
+        autoSyncCheckedThisForeground = false;
+        if (cloudNetworkCallbackRegistered) {
+            ConnectivityManager connectivityManager =
+                    (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (connectivityManager != null) {
+                connectivityManager.unregisterNetworkCallback(cloudNetworkCallback);
+            }
+            cloudNetworkCallbackRegistered = false;
+        }
         handler.removeCallbacks(clockTick);
         handler.removeCallbacks(timerTick);
         handler.removeCallbacks(multiClockTick);
@@ -572,6 +623,15 @@ public final class MainActivity extends AppCompatActivity {
             focusTimerReceiverRegistered = false;
         }
         super.onPause();
+    }
+
+    private void registerCloudNetworkCallback() {
+        if (cloudNetworkCallbackRegistered) return;
+        ConnectivityManager connectivityManager =
+                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (connectivityManager == null) return;
+        connectivityManager.registerDefaultNetworkCallback(cloudNetworkCallback);
+        cloudNetworkCallbackRegistered = true;
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -665,7 +725,11 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_TIMER_RINGTONE && resultCode == RESULT_OK) {
+        if (requestCode == REQUEST_GOOGLE_SIGN_IN) {
+            if (resultCode == RESULT_OK && data != null && cloudAuth != null) {
+                signInWithGoogleResult(data);
+            }
+        } else if (requestCode == REQUEST_TIMER_RINGTONE && resultCode == RESULT_OK) {
             Uri sound = data == null ? null
                     : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
             getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
@@ -762,6 +826,12 @@ public final class MainActivity extends AppCompatActivity {
 
     private void createNavigation() {
         tabs.removeAllTabs();
+        tabs.setTabTextColors(getColor(R.color.text_secondary),
+                getColor(R.color.primary_variant));
+        tabs.setTabIconTint(new android.content.res.ColorStateList(
+                new int[][]{{android.R.attr.state_selected}, {}},
+                new int[]{getColor(R.color.secondary), getColor(R.color.text_secondary)}));
+        tabs.setSelectedTabIndicatorColor(getColor(R.color.secondary));
         for (int i = 0; i < TABS.length; i++) {
             TabLayout.Tab tab = tabs.newTab().setText(TABS[i])
                     .setIcon(TAB_ICONS[i]);
@@ -772,7 +842,6 @@ public final class MainActivity extends AppCompatActivity {
                 activeTab = TABS[tab.getPosition()];
                 resetScrollOnRender = true;
                 render();
-                if ("Learn".equals(activeTab)) showTopicLockIntroOnce();
             }
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
             @Override public void onTabReselected(TabLayout.Tab tab) {}
@@ -782,6 +851,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void render() {
+        updateAccountBadge();
         int previousScroll = scroll.getScrollY();
         boolean resetScroll = resetScrollOnRender;
         resetScrollOnRender = false;
@@ -841,22 +911,6 @@ public final class MainActivity extends AppCompatActivity {
                 .start();
     }
 
-    private void showTopicLockIntroOnce() {
-        if (store.isCurriculumMigrationPending()) return;
-        SharedPreferences preferences = getSharedPreferences("app_onboarding", MODE_PRIVATE);
-        if (preferences.getBoolean("topic_lock_intro_shown", false)) return;
-        preferences.edit().putBoolean("topic_lock_intro_shown", true).apply();
-        content.post(() -> {
-            if (isFinishing() || !"Learn".equals(activeTab)) return;
-            new AlertDialog.Builder(this)
-                    .setTitle("Your learning path")
-                    .setMessage("Topics unlock in order. Complete every step in one topic to "
-                            + "unlock the next; your existing check-offs stay visible.")
-                    .setPositiveButton("Got it", null)
-                    .show();
-        });
-    }
-
     private void restoreScrollAfterLayout(int scrollY) {
         ViewTreeObserver observer = scroll.getViewTreeObserver();
         observer.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
@@ -904,7 +958,7 @@ public final class MainActivity extends AppCompatActivity {
         for (TrackerStore.Session session : store.getSessions()) {
             if (today.toString().equals(session.date)) todayStudySeconds += session.durationSeconds;
         }
-        for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
+        for (TrackerStore.ReadingLog reading : store.getReadingTimeEntries()) {
             if (today.toString().equals(reading.date)) {
                 todayStudySeconds += reading.durationMinutes * 60;
             }
@@ -2154,8 +2208,9 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void openSettings() {
-        settingsReturnTab = activeTab;
+        if (!"Settings".equals(activeTab)) settingsReturnTab = activeTab;
         activeTab = "Settings";
+        tabs.selectTab(null);
         resetScrollOnRender = true;
         render();
     }
@@ -2179,8 +2234,11 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderSettings() {
-        pageHeader("Settings", "Reminders & data");
-        LinearLayout reminderCard = addCardBody(content, Color.parseColor(GREEN));
+        pageHeader("Settings", "Account & reminders");
+        renderCloudProgressCard();
+
+        sectionTitle("Weekly review");
+        LinearLayout reminderCard = settingsPanel();
         reminderCard.addView(text("Weekly review reminder", 15, true));
         reminderCard.addView(text("Choose when Sylvara nudges you to review the week.",
                 13, false));
@@ -2221,6 +2279,10 @@ public final class MainActivity extends AppCompatActivity {
         day.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_list_item_1, dayNames));
         day.setText(dayNames[selectedDay], false);
+        day.setTextColor(Color.parseColor(PAGE_TEXT));
+        day.setHintTextColor(Color.parseColor(MUTED));
+        day.setPadding(dp(12), dp(8), dp(12), dp(8));
+        day.setBackground(roundedBackground("#102F2A", "#527466", 10, 1));
         reminderCard.addView(day, cardParams());
         day.setOnItemClickListener((parent, view, position, id) -> {
             prefs.edit().putInt(WeeklyReviewScheduler.KEY_DAY,
@@ -2243,27 +2305,94 @@ public final class MainActivity extends AppCompatActivity {
                 DateFormat.is24HourFormat(this)).show());
         reminderCard.addView(time);
 
-        sectionTitle("Your data");
-        LinearLayout backupCard = addCardBody(content, Color.parseColor(GREEN));
-        ImageView backupIcon = new ImageView(this);
-        backupIcon.setImageResource(R.drawable.ic_tab_topics);
-        backupIcon.setColorFilter(Color.parseColor(GREEN));
-        backupIcon.setContentDescription("Learning data backup");
-        backupCard.addView(backupIcon, new LinearLayout.LayoutParams(dp(24), dp(24)));
-        backupCard.addView(text("Share a complete XML backup of your tracker.", 13, false));
-        backupCard.addView(text("Restore is not offered because it replaces existing data.",
-                12, false));
-        addPrimaryButton(backupCard, "Export and share backup", this::shareBackup);
-        renderCloudSyncSettings();
-        sectionTitle("Notifications");
-        LinearLayout notificationCard = addCardBody(content, Color.parseColor(GREEN));
+        sectionTitle("Alarms & notifications");
+        LinearLayout notificationCard = settingsPanel();
         addSecondaryButton(notificationCard, "Alarm & notification settings",
                 this::openAlarmNotificationSettings);
         addSecondaryButton(notificationCard, "Timer notification settings",
                 this::openFocusTimerNotificationSettings);
         addSecondaryButton(notificationCard, "Exact alarm permission",
                 this::requestExactAlarmAccessIfNeeded);
-        addSecondaryButton(content, "Back to " + settingsReturnTab, this::closeSettings);
+    }
+
+    private LinearLayout settingsPanel() {
+        LinearLayout panel = vertical();
+        panel.setPadding(dp(14), dp(12), dp(14), dp(12));
+        panel.setBackground(roundedBackground("#173F37", "#47665D", 14, 1));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, dp(4), 0, dp(10));
+        content.addView(panel, params);
+        return panel;
+    }
+
+    private void renderCloudProgressCard() {
+        sectionTitle("Cloud sync");
+        LinearLayout card = settingsPanel();
+        if (cloudAuth == null || cloudFirestore == null) {
+            card.addView(text("Connect your Firebase account", 16, true));
+            addHintTo(card, "Firebase setup is required to sync progress across devices.");
+            return;
+        }
+        FirebaseUser user = cloudAuth.getCurrentUser();
+        if (user == null) {
+            card.addView(text("Keep your progress in sync", 16, true));
+            addHintTo(card, "Sign in to sync habits, check-ins, study sessions, and topics "
+                    + "across your devices.");
+            MaterialButton google = primaryButton();
+            google.setText("Continue with Google");
+            google.setOnClickListener(view -> startGoogleSignIn());
+            addActionButton(card, google);
+            addSecondaryButton(card, "Use email instead", () -> showCloudAuthDialog(false));
+            addSecondaryButton(card, "Create an email account",
+                    () -> showCloudAuthDialog(true));
+            return;
+        }
+
+        LinearLayout profile = row();
+        TextView avatar = accountAvatar(user, 48);
+        profile.addView(avatar, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout identity = vertical();
+        identity.setPadding(dp(12), 0, 0, 0);
+        String displayName = user.getDisplayName();
+        identity.addView(text(displayName == null || displayName.trim().isEmpty()
+                ? "Signed in" : displayName, 16, true));
+        addHintTo(identity, user.getEmail() == null ? "Cloud account connected" : user.getEmail());
+        profile.addView(identity, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        card.addView(profile);
+        addHintTo(card, "Your progress syncs to this account.");
+        MaterialButton sync = primaryButton();
+        sync.setText(syncInProgress ? "Sync in progress…" : "Sync now");
+        sync.setEnabled(!syncInProgress);
+        sync.setOnClickListener(view -> syncCloudProgress(true));
+        addActionButton(card, sync);
+        addSecondaryButton(card, "Manage account", this::showAccountMenu);
+    }
+
+    private TextView accountAvatar(FirebaseUser user, int sizeDp) {
+        String initials = accountInitials(user);
+        TextView avatar = text(initials, 14, true);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setPadding(0, 0, 0, 0);
+        avatar.setTextColor(Color.parseColor(BUTTON_DARK));
+        avatar.setBackground(roundedBackground("#B8E3C5", "#E7F1EB",
+                sizeDp / 2, 1));
+        avatar.setContentDescription("Account " + initials);
+        return avatar;
+    }
+
+    private String accountInitials(FirebaseUser user) {
+        String displayName = user.getDisplayName();
+        if (displayName != null && !displayName.trim().isEmpty()) {
+            String[] parts = displayName.trim().split("\\s+");
+            return (parts[0].substring(0, 1)
+                    + (parts.length > 1 ? parts[parts.length - 1].substring(0, 1) : ""))
+                    .toUpperCase(Locale.ROOT);
+        }
+        String email = user.getEmail();
+        return email == null || email.isEmpty()
+                ? "✓" : email.substring(0, 1).toUpperCase(Locale.ROOT);
     }
 
     private void initializeCloudSync() {
@@ -2273,28 +2402,119 @@ public final class MainActivity extends AppCompatActivity {
         cloudFirestore = FirebaseFirestore.getInstance(app);
     }
 
-    private void renderCloudSyncSettings() {
-        sectionTitle("Cloud sync");
-        LinearLayout card = addCardBody(content, Color.parseColor(GREEN));
-        if (cloudAuth == null || cloudFirestore == null) {
-            card.addView(text("Firebase setup required.", 14, true));
-            addCardHintTo(card, "Free Spark plan · setup instructions in README");
-            return;
-        }
-        FirebaseUser user = cloudAuth.getCurrentUser();
+    private void showAccountMenu() {
+        FirebaseUser user = cloudAuth == null ? null : cloudAuth.getCurrentUser();
         if (user == null) {
-            card.addView(text("Sync progress across phones.", 14, true));
-            addSecondaryButton(card, "Sign in", () -> showCloudAuthDialog(false));
-            addPrimaryButton(card, "Create account", () -> showCloudAuthDialog(true));
+            openSettings();
             return;
         }
-        card.addView(text(user.getEmail() == null ? "Signed in" : user.getEmail(),
-                14, true));
-        addPrimaryButton(card, "Sync now", this::syncCloudProgress);
-        addSecondaryButton(card, "Sign out", () -> {
-            cloudAuth.signOut();
-            render();
+        int appWidth = getWindow().getDecorView().getWidth();
+        if (appWidth <= 0) {
+            appWidth = getResources().getDisplayMetrics().widthPixels;
+        }
+        int appMargin = dp(16);
+        int popupWidth = Math.max(dp(1), appWidth / 2 - appMargin);
+        LinearLayout sheet = vertical();
+        sheet.setPadding(dp(12), dp(10), dp(12), dp(12));
+        sheet.setBackground(roundedBackground("#102F2A", "#527466", 16, 1));
+
+        LinearLayout heading = row();
+        heading.addView(text("Account", 17, true), new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        MaterialButton close = miniButton("×");
+        close.setContentDescription("Close account menu");
+        heading.addView(close);
+        sheet.addView(heading);
+
+        LinearLayout profile = row();
+        profile.setPadding(0, dp(8), 0, dp(8));
+        profile.addView(accountAvatar(user, 38), new LinearLayout.LayoutParams(
+                dp(38), dp(38)));
+        LinearLayout identity = vertical();
+        identity.setPadding(dp(8), 0, 0, 0);
+        String displayName = user.getDisplayName();
+        identity.addView(text(displayName == null || displayName.trim().isEmpty()
+                ? "Signed in" : displayName, 13, true));
+        TextView emailLine = text(
+                user.getEmail() == null ? "Connected" : user.getEmail(), 11, false);
+        emailLine.setSingleLine(true);
+        emailLine.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        identity.addView(emailLine);
+        profile.addView(identity, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        sheet.addView(profile);
+
+        PopupWindow popup = new PopupWindow(sheet, popupWidth,
+                LinearLayout.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(dp(12));
+        popup.setFocusable(true);
+        close.setOnClickListener(view -> popup.dismiss());
+
+        addAccountMenuButton(sheet, "Sync now", () -> {
+            popup.dismiss();
+            syncCloudProgress(true);
         });
+        addAccountMenuButton(sheet, "Add account", () -> {
+            popup.dismiss();
+            startGoogleSignIn(true);
+        });
+        addAccountMenuButton(sheet, "Switch account", () -> {
+            popup.dismiss();
+            showCloudAuthDialog(false);
+        });
+        addAccountMenuButton(sheet, "Settings", () -> {
+            popup.dismiss();
+            openSettings();
+        });
+        MaterialButton signOut = new MaterialButton(this);
+        signOut.setText("Sign out");
+        stylePageOutlinedButton(signOut);
+        signOut.setTextColor(getColor(R.color.danger));
+        signOut.setOnClickListener(view -> {
+            popup.dismiss();
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Sign out of cloud sync?")
+                    .setMessage("Your tracker data stays on this phone.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Sign out", (confirm, which) -> {
+                        cloudAuth.signOut();
+                        updateAccountBadge();
+                        render();
+                    })
+                    .show();
+        });
+        LinearLayout.LayoutParams signOutParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        signOutParams.topMargin = dp(6);
+        sheet.addView(signOut, signOutParams);
+
+        int[] badgeLocation = new int[2];
+        accountBadge.getLocationInWindow(badgeLocation);
+        int maxHeight = getResources().getDisplayMetrics().heightPixels
+                - badgeLocation[1] - accountBadge.getHeight() - dp(72);
+        sheet.measure(
+                View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
+        popup.setWidth(popupWidth);
+        popup.setHeight(Math.min(sheet.getMeasuredHeight(), maxHeight));
+        popup.showAtLocation(accountBadge.getRootView(),
+                Gravity.TOP | Gravity.RIGHT, appMargin,
+                badgeLocation[1] + accountBadge.getHeight() + dp(4));
+    }
+
+    private void addAccountMenuButton(
+            LinearLayout parent, String label, Runnable action) {
+        MaterialButton button = outlinedButton();
+        stylePageOutlinedButton(button);
+        button.setText(label);
+        button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        button.setOnClickListener(view -> action.run());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        params.topMargin = dp(6);
+        parent.addView(button, params);
     }
 
     private void showCloudAuthDialog(boolean createAccount) {
@@ -2309,6 +2529,15 @@ public final class MainActivity extends AppCompatActivity {
         password.setSingleLine(true);
         form.addView(email);
         form.addView(password, cardParams());
+        MaterialButton googleSignIn = null;
+        if (!createAccount) {
+            googleSignIn = outlinedButton();
+            googleSignIn.setText("Continue with Google");
+            stylePageOutlinedButton(googleSignIn);
+            googleSignIn.setOnClickListener(view ->
+                    startGoogleSignIn(cloudAuth.getCurrentUser() != null));
+            form.addView(googleSignIn, cardParams());
+        }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(createAccount ? "Create sync account" : "Sign in to sync")
@@ -2317,6 +2546,10 @@ public final class MainActivity extends AppCompatActivity {
                 .setPositiveButton(createAccount ? "Create" : "Sign in", null);
         if (!createAccount) builder.setNeutralButton("Reset password", null);
         AlertDialog dialog = builder.create();
+        cloudAuthDialog = dialog;
+        dialog.setOnDismissListener(ignored -> {
+            if (cloudAuthDialog == dialog) cloudAuthDialog = null;
+        });
         dialog.setOnShowListener(ignored -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
                 String address = email.getText().toString().trim();
@@ -2343,6 +2576,7 @@ public final class MainActivity extends AppCompatActivity {
                     }
                     dialog.dismiss();
                     render();
+                    autoSyncCloudProgress();
                 });
             });
             if (!createAccount) {
@@ -2369,7 +2603,124 @@ public final class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private void syncCloudProgress() {
+    private void startGoogleSignIn() {
+        startGoogleSignIn(false);
+    }
+
+    private void startGoogleSignIn(boolean forceAccountPicker) {
+        int clientIdResource = getResources().getIdentifier(
+                "default_web_client_id", "string", getPackageName());
+        if (clientIdResource == 0) {
+            showError(new IOException("Google sign-in isn't configured yet. Enable Google "
+                    + "as a sign-in provider in Firebase, add this app's signing certificate, "
+                    + "then download the updated google-services.json."));
+            return;
+        }
+        String webClientId = getString(clientIdResource);
+        if (webClientId.isEmpty()) {
+            showError(new IOException("The Google sign-in web client ID is missing from "
+                    + "google-services.json."));
+            return;
+        }
+        GoogleSignInOptions options = new GoogleSignInOptions.Builder(
+                GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(webClientId)
+                .requestEmail()
+                .build();
+        com.google.android.gms.auth.api.signin.GoogleSignInClient client =
+                GoogleSignIn.getClient(this, options);
+        Runnable launchPicker = () -> startActivityForResult(
+                client.getSignInIntent(), REQUEST_GOOGLE_SIGN_IN);
+        if (forceAccountPicker) {
+            client.signOut().addOnCompleteListener(this, signOut -> {
+                if (!signOut.isSuccessful()) {
+                    showError(signOut.getException() == null
+                            ? new IOException("Could not open the Google account chooser.")
+                            : signOut.getException());
+                    return;
+                }
+                launchPicker.run();
+            });
+        } else {
+            launchPicker.run();
+        }
+    }
+
+    private void signInWithGoogleResult(Intent data) {
+        try {
+            com.google.android.gms.auth.api.signin.GoogleSignInAccount account =
+                    GoogleSignIn.getSignedInAccountFromIntent(data)
+                            .getResult(ApiException.class);
+            if (account.getIdToken() == null || account.getIdToken().isEmpty()) {
+                showError(new IOException("Google didn't return an ID token. Check the "
+                        + "Firebase web OAuth client configuration."));
+                return;
+            }
+            cloudAuth.signInWithCredential(
+                    GoogleAuthProvider.getCredential(account.getIdToken(), null))
+                    .addOnCompleteListener(this, result -> {
+                        if (!result.isSuccessful()) {
+                            showError(result.getException() == null
+                                    ? new IOException("Could not sign in with Google.")
+                                    : result.getException());
+                            return;
+                        }
+                        if (cloudAuthDialog != null && cloudAuthDialog.isShowing()) {
+                            cloudAuthDialog.dismiss();
+                        }
+                        render();
+                        autoSyncCloudProgress();
+                    });
+        } catch (ApiException exception) {
+            if (exception.getStatusCode()
+                    != com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
+                            .SIGN_IN_CANCELLED) {
+                showError(exception);
+            }
+        }
+    }
+
+    private void updateAccountBadge() {
+        if (accountBadge == null) return;
+        FirebaseUser user = cloudAuth == null ? null : cloudAuth.getCurrentUser();
+        if (user == null) {
+            accountBadge.setVisibility(View.GONE);
+            accountBadge.setText("");
+            accountBadge.setContentDescription("Not signed in");
+            return;
+        }
+        accountBadge.setText(accountInitials(user));
+        String signedInName = user.getDisplayName() == null
+                || user.getDisplayName().trim().isEmpty()
+                ? user.getEmail() : user.getDisplayName();
+        accountBadge.setContentDescription("Signed in"
+                + (signedInName == null ? "" : " as " + signedInName)
+                + ". Open settings.");
+        accountBadge.setVisibility(View.VISIBLE);
+    }
+
+    private void autoSyncCloudProgress() {
+        if (cloudAuth == null || cloudAuth.getCurrentUser() == null
+                || !hasInternetConnection()) {
+            return;
+        }
+        syncCloudProgress(false);
+    }
+
+    private boolean hasInternetConnection() {
+        ConnectivityManager connectivityManager =
+                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (connectivityManager == null) return false;
+        Network network = connectivityManager.getActiveNetwork();
+        if (network == null) return false;
+        NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(network);
+        return capabilities != null
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
+    private void syncCloudProgress(boolean showSuccessStatus) {
+        if (syncInProgress) return;
         if (cloudAuth == null || cloudFirestore == null) {
             showError(new IOException("Cloud sync is not configured."));
             return;
@@ -2379,104 +2730,104 @@ public final class MainActivity extends AppCompatActivity {
             showCloudAuthDialog(false);
             return;
         }
+        syncInProgress = true;
+        updateSyncProgressBanner();
         final CloudProgressSync.Snapshot local;
+        final CloudProgressSync.Snapshot base;
+        final String legacySyncedHash;
         try {
             local = CloudProgressSync.fromLocal(this, store);
+            CloudProgressSync.Snapshot storedBase =
+                    CloudProgressSync.loadBaseline(this, user.getUid());
+            legacySyncedHash = cloudSyncPreferences().getString(
+                    lastSyncedHashKey(user.getUid()), "");
+            base = storedBase != null ? storedBase
+                    : local.sha256.equals(legacySyncedHash) ? local : null;
         } catch (IOException | IllegalStateException exception) {
+            finishCloudSync();
             showError(exception);
             return;
         }
         DocumentReference document = CloudProgressSync.document(
                 cloudFirestore, user.getUid());
-        document.get().addOnSuccessListener(remote -> {
-            String lastSynced = cloudSyncPreferences().getString(
-                    lastSyncedHashKey(user.getUid()), "");
-            if (!remote.exists()) {
-                confirmInitialCloudUpload(document, user.getUid(), local);
-                return;
-            }
-            final CloudProgressSync.Snapshot cloud;
+        cloudFirestore.runTransaction(transaction -> {
+            DocumentSnapshot remote = transaction.get(document);
+            CloudProgressSync.Snapshot cloud = null;
             try {
-                Map<String, Object> remoteData = remote.getData();
-                if (remoteData == null) {
-                    showError(new IOException("Cloud progress is empty or invalid."));
+                if (remote.exists()) {
+                    Map<String, Object> remoteData = remote.getData();
+                    if (remoteData == null) {
+                        throw new IOException("Cloud progress is empty or invalid.");
+                    }
+                    cloud = CloudProgressSync.fromDocument(remoteData);
+                }
+                CloudProgressSync.Snapshot mergeBase = base;
+                if (mergeBase == null && cloud != null
+                        && cloud.sha256.equals(legacySyncedHash)) {
+                    mergeBase = cloud;
+                }
+                CloudProgressSync.Snapshot merged = cloud == null
+                        ? local : CloudProgressSync.merge(mergeBase, local, cloud);
+                boolean cloudUpdated = cloud == null || !merged.sha256.equals(cloud.sha256);
+                if (cloudUpdated) {
+                    transaction.set(document, merged.toDocument());
+                }
+                return new CloudSyncResult(merged, cloudUpdated);
+            } catch (IOException exception) {
+                throw new FirebaseFirestoreException(exception.getMessage(),
+                        FirebaseFirestoreException.Code.FAILED_PRECONDITION);
+            }
+        }).addOnSuccessListener(this, merged -> {
+            try {
+                CloudProgressSync.Snapshot current = CloudProgressSync.fromLocal(this, store);
+                if (!current.sha256.equals(local.sha256)) {
+                    finishCloudSync();
+                    handler.post(this::autoSyncCloudProgress);
                     return;
                 }
-                cloud = CloudProgressSync.fromDocument(remoteData);
-            } catch (IOException exception) {
+                applyMergedCloudProgress(user.getUid(), merged.snapshot, local,
+                        merged.cloudUpdated, showSuccessStatus);
+            } catch (IOException | IllegalStateException exception) {
+                finishCloudSync();
                 showError(exception);
-                return;
             }
-            if (local.sha256.equals(cloud.sha256)) {
-                rememberCloudHash(user.getUid(), local.sha256);
-                Toast.makeText(this, "Already synced", Toast.LENGTH_SHORT).show();
-            } else if (cloud.sha256.equals(lastSynced)) {
-                uploadCloudProgress(document, user.getUid(), local, cloud.sha256);
-            } else if (local.sha256.equals(lastSynced)) {
-                downloadCloudProgress(user.getUid(), cloud, local.sha256);
-            } else {
-                showCloudConflict(document, user.getUid(), local, cloud);
-            }
-        }).addOnFailureListener(this, this::showError);
+        }).addOnFailureListener(this, exception -> {
+            finishCloudSync();
+            showError(exception);
+        });
     }
 
-    private void confirmInitialCloudUpload(
-            DocumentReference document, String userId, CloudProgressSync.Snapshot local) {
-        new AlertDialog.Builder(this)
-                .setTitle("Back up this phone?")
-                .setMessage("This uploads your tracker progress to your Firebase account.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Upload", (dialog, which) ->
-                        uploadCloudProgress(document, userId, local, null))
-                .show();
-    }
-
-    private void showCloudConflict(
-            DocumentReference document, String userId,
-            CloudProgressSync.Snapshot local, CloudProgressSync.Snapshot cloud) {
-        new AlertDialog.Builder(this)
-                .setTitle("Progress changed on both phones")
-                .setMessage("Choose which copy to keep. The current phone is backed up "
-                        + "before cloud progress replaces it.")
-                .setNegativeButton("Cancel", null)
-                .setNeutralButton("Use cloud", (dialog, which) ->
-                        downloadCloudProgress(userId, cloud, local.sha256))
-                .setPositiveButton("Keep this phone", (dialog, which) ->
-                        uploadCloudProgress(document, userId, local, cloud.sha256))
-                .show();
-    }
-
-    private void uploadCloudProgress(
-            DocumentReference document, String userId,
-            CloudProgressSync.Snapshot snapshot, String expectedCloudHash) {
-        cloudFirestore.runTransaction(transaction -> {
-            DocumentSnapshot current = transaction.get(document);
-            String currentHash = current.exists() ? current.getString("sha256") : null;
-            if (!java.util.Objects.equals(currentHash, expectedCloudHash)) {
-                throw new FirebaseFirestoreException("Cloud data changed during sync. "
-                        + "Sync again to resolve the conflict.",
-                        FirebaseFirestoreException.Code.ABORTED);
-            }
-            transaction.set(document, snapshot.toDocument());
-            return null;
-        }).addOnSuccessListener(ignored -> {
-            rememberCloudHash(userId, snapshot.sha256);
-            Toast.makeText(this, "Progress backed up", Toast.LENGTH_SHORT).show();
-        }).addOnFailureListener(this, this::showError);
-    }
-
-    private void downloadCloudProgress(
+    private void applyMergedCloudProgress(
             String userId, CloudProgressSync.Snapshot snapshot,
-            String expectedLocalHash) {
-        final CloudProgressSync.Snapshot current;
+            CloudProgressSync.Snapshot expectedLocal, boolean cloudUpdated,
+            boolean showSuccessStatus) {
+        CloudProgressSync.Snapshot current;
         try {
             current = CloudProgressSync.fromLocal(this, store);
         } catch (IOException | IllegalStateException exception) {
+            finishCloudSync();
             showError(exception);
             return;
         }
-        if (!current.sha256.equals(expectedLocalHash)) {
-            showError(new IOException("This phone changed during sync. Sync again."));
+        if (!current.sha256.equals(expectedLocal.sha256)) {
+            finishCloudSync();
+            handler.post(this::autoSyncCloudProgress);
+            return;
+        }
+        if (snapshot.sha256.equals(current.sha256)) {
+            try {
+                CloudProgressSync.saveBaseline(this, userId, snapshot);
+                rememberCloudHash(userId, snapshot.sha256);
+                finishCloudSync();
+                render();
+                if (showSuccessStatus) {
+                    Toast.makeText(this, cloudUpdated ? "Progress synced" : "Already synced",
+                            Toast.LENGTH_SHORT).show();
+                }
+            } catch (IOException exception) {
+                finishCloudSync();
+                showError(exception);
+            }
             return;
         }
         File safetyCopy = new File(getFilesDir(),
@@ -2498,17 +2849,23 @@ public final class MainActivity extends AppCompatActivity {
             creditsOutput.getFD().sync();
         } catch (IOException exception) {
             showError(exception);
+            finishCloudSync();
             return;
         }
         try {
-            store.importData(new ByteArrayInputStream(
-                    snapshot.trackerXml.getBytes(StandardCharsets.UTF_8)));
-            TrackerStore updatedStore = new TrackerStore(getFilesDir());
+            if (!snapshot.trackerXml.equals(current.trackerXml)) {
+                store.importData(new ByteArrayInputStream(
+                        snapshot.trackerXml.getBytes(StandardCharsets.UTF_8)));
+                store = new TrackerStore(getFilesDir());
+            }
             MultiTimerStore.restoreTopicCredits(this, snapshot.topicCredits);
-            store = updatedStore;
+            CloudProgressSync.saveBaseline(this, userId, snapshot);
             rememberCloudHash(userId, snapshot.sha256);
+            finishCloudSync();
             render();
-            Toast.makeText(this, "Progress synced", Toast.LENGTH_SHORT).show();
+            if (showSuccessStatus && !snapshot.sha256.equals(current.sha256)) {
+                Toast.makeText(this, "Progress synced", Toast.LENGTH_SHORT).show();
+            }
             if (store.isCurriculumMigrationPending()) {
                 content.post(this::showCurriculumMigrationPrompt);
             }
@@ -2520,8 +2877,33 @@ public final class MainActivity extends AppCompatActivity {
             } catch (IOException rollbackException) {
                 exception.addSuppressed(rollbackException);
             }
+            finishCloudSync();
             showError(exception);
             render();
+        }
+    }
+
+    private void updateSyncProgressBanner() {
+        if (syncProgressBanner != null) {
+            if (syncProgressIndicator != null) {
+                syncProgressIndicator.setIndeterminate(syncInProgress);
+            }
+            syncProgressBanner.setVisibility(syncInProgress ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void finishCloudSync() {
+        syncInProgress = false;
+        updateSyncProgressBanner();
+    }
+
+    private static final class CloudSyncResult {
+        final CloudProgressSync.Snapshot snapshot;
+        final boolean cloudUpdated;
+
+        CloudSyncResult(CloudProgressSync.Snapshot snapshot, boolean cloudUpdated) {
+            this.snapshot = snapshot;
+            this.cloudUpdated = cloudUpdated;
         }
     }
 
@@ -2535,23 +2917,6 @@ public final class MainActivity extends AppCompatActivity {
 
     private void rememberCloudHash(String userId, String hash) {
         cloudSyncPreferences().edit().putString(lastSyncedHashKey(userId), hash).apply();
-    }
-
-    private void shareBackup() {
-        java.io.File backup = new java.io.File(getCacheDir(),
-                "sylvara-" + LocalDate.now() + ".xml");
-        try (java.io.FileOutputStream output = new java.io.FileOutputStream(backup)) {
-            store.exportData(output);
-            Uri uri = androidx.core.content.FileProvider.getUriForFile(
-                    this, getPackageName() + ".fileprovider", backup);
-            Intent share = new Intent(Intent.ACTION_SEND);
-            share.setType("application/xml");
-            share.putExtra(Intent.EXTRA_STREAM, uri);
-            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(share, "Share tracker backup"));
-        } catch (IOException | IllegalArgumentException exception) {
-            showError(exception);
-        }
     }
 
     private void editHabit(TrackerStore.Habit habit) {
@@ -3085,9 +3450,8 @@ public final class MainActivity extends AppCompatActivity {
         renderMultiClocks();
         sectionTitle("Log reading time");
         renderReadingLogForm();
-        sectionTitle("Reading history");
         renderReadingHistory();
-        handlePendingSessionRecap();
+        clearPendingSessionRecap();
     }
 
     private boolean hasRunningMultiClock() {
@@ -3311,7 +3675,9 @@ public final class MainActivity extends AppCompatActivity {
                             ? stopwatch ? "Stopwatch session" : "Timer" : enteredTitle;
                     final int clockSeconds = durationSeconds;
                     if (!stopwatch && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                            && !skipMultiClockBatteryPrompt) {
+                            && !skipMultiClockBatteryPrompt
+                            && !getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE)
+                                    .getBoolean(KEY_TIMER_BATTERY_PROMPT_HANDLED, false)) {
                         android.os.PowerManager powerManager =
                                 getSystemService(android.os.PowerManager.class);
                         if (powerManager != null
@@ -3327,11 +3693,19 @@ public final class MainActivity extends AppCompatActivity {
                                             + "can alert while Sylvara is sleeping.")
                                     .setNegativeButton("Start anyway", (d, which) -> {
                                         skipMultiClockBatteryPrompt = true;
+                                        getSharedPreferences(
+                                                PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
+                                                .putBoolean(KEY_TIMER_BATTERY_PROMPT_HANDLED, true)
+                                                .apply();
                                         dialog.dismiss();
                                         createMultiClockNow(clockTitle, false, clockSeconds,
                                                 topicId, topicName);
                                     })
                                     .setPositiveButton("Allow", (d, which) -> {
+                                        getSharedPreferences(
+                                                PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
+                                                .putBoolean(KEY_TIMER_BATTERY_PROMPT_HANDLED, true)
+                                                .apply();
                                         startMultiClockAfterBatterySettings = true;
                                         dialog.dismiss();
                                         try {
@@ -3878,52 +4252,12 @@ public final class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private void handlePendingSessionRecap() {
-        if (isFinishing()) return;
+    private void clearPendingSessionRecap() {
         android.content.SharedPreferences prefs = getSharedPreferences(
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE);
-        if (prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
-                && prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)) return;
-        String sessionId = prefs.getString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, "");
-        if (sessionId.isEmpty()) return;
-        String topic = "Focus session";
-        for (TrackerStore.Session session : store.getSessions()) {
-            if (sessionId.equals(session.id) && !session.topic.isEmpty()) {
-                topic = session.topic;
-                break;
-            }
+        if (prefs.contains(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)) {
+            prefs.edit().remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply();
         }
-        LinearLayout recapContent = vertical();
-        recapContent.setPadding(dp(24), dp(4), dp(24), dp(8));
-        TextView recapTitle = text("Stopped early", 16, true);
-        recapTitle.setTextColor(getColor(R.color.text_primary));
-        recapContent.addView(recapTitle);
-        TextView recapMessage = text(
-                topic + " was saved to your history. Keep it, or discard this session?",
-                14, false);
-        recapMessage.setTextColor(getColor(R.color.text_secondary));
-        recapMessage.setPadding(dp(4), dp(8), dp(4), dp(4));
-        recapContent.addView(recapMessage);
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle("Session saved")
-                .setView(recapContent)
-                .setNegativeButton("Discard", (dialogInterface, which) ->
-                        runStoreAction(() -> {
-                    store.deleteSession(sessionId);
-                    prefs.edit().remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply();
-                    render();
-                }))
-                .setPositiveButton("Keep session", (dialogInterface, which) -> prefs.edit()
-                        .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID).apply())
-                .setCancelable(false)
-                .create();
-        dialog.setOnShowListener(ignored -> {
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(
-                    getColor(R.color.text_secondary));
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(
-                    getColor(R.color.primary));
-        });
-        dialog.show();
     }
 
     private void renderStudyGarden() {
@@ -3956,7 +4290,7 @@ public final class MainActivity extends AppCompatActivity {
                 weekSeconds += session.durationSeconds;
             }
         }
-        for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
+        for (TrackerStore.ReadingLog reading : store.getReadingTimeEntries()) {
             LocalDate readingDay = safeDate(reading.date);
             int seconds = reading.durationMinutes * 60;
             if (today.equals(readingDay)) todaySeconds += seconds;
@@ -4374,6 +4708,22 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderReadingHistory() {
+        LinearLayout historyHeader = row();
+        historyHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView historyTitle = text("Reading history", 16, true);
+        historyHeader.addView(historyTitle, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        MaterialButton historyToggle = miniButton(readingHistoryExpanded ? "Hide" : "Show");
+        historyToggle.setContentDescription(readingHistoryExpanded
+                ? "Hide reading history" : "Show reading history");
+        historyToggle.setOnClickListener(view -> {
+            readingHistoryExpanded = !readingHistoryExpanded;
+            render();
+        });
+        historyHeader.addView(historyToggle);
+        content.addView(historyHeader, cardParams());
+        if (!readingHistoryExpanded) return;
+
         LinearLayout filters = addCardBody(content, getColor(R.color.outline));
         filters.addView(text("Find a reading log", 15, true));
         EditText topicFilter = input("Search topics and notes", InputType.TYPE_CLASS_TEXT);
@@ -4687,7 +5037,7 @@ public final class MainActivity extends AppCompatActivity {
                 .setTitle("Delete this reading log?")
                 .setMessage(entry.date + " · " + topicNameForReading(entry) + "\n"
                         + formatDuration(entry.durationMinutes * 60)
-                        + "\nThis will update your study-time totals.")
+                        + "\nIts time stays in topic totals and study-time charts.")
                 .setNegativeButton("Keep log", null)
                 .setPositiveButton("Delete log", (dialog, which) -> runStoreAction(() -> {
                     store.deleteReadingLog(entry.id);
@@ -5109,7 +5459,9 @@ public final class MainActivity extends AppCompatActivity {
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                && !skipBatteryOptimizationPrompt) {
+                && !skipBatteryOptimizationPrompt
+                && !getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE)
+                        .getBoolean(KEY_TIMER_BATTERY_PROMPT_HANDLED, false)) {
             android.os.PowerManager powerManager =
                     getSystemService(android.os.PowerManager.class);
             if (powerManager != null
@@ -5121,9 +5473,15 @@ public final class MainActivity extends AppCompatActivity {
                                 + "without opening the app first.")
                         .setNegativeButton("Start anyway", (dialog, which) -> {
                             skipBatteryOptimizationPrompt = true;
+                            getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_TIMER_BATTERY_PROMPT_HANDLED, true)
+                                    .apply();
                             startTimer();
                         })
                         .setPositiveButton("Allow", (dialog, which) -> {
+                            getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_TIMER_BATTERY_PROMPT_HANDLED, true)
+                                    .apply();
                             startTimerAfterBatterySettings = true;
                             try {
                                 startActivity(new Intent(
@@ -5144,7 +5502,9 @@ public final class MainActivity extends AppCompatActivity {
         }
         skipBatteryOptimizationPrompt = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                && !skipFullScreenAlarmPrompt) {
+                && !skipFullScreenAlarmPrompt
+                && !getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE)
+                        .getBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, false)) {
             android.app.NotificationManager notificationManager =
                     getSystemService(android.app.NotificationManager.class);
             if (notificationManager != null
@@ -5156,10 +5516,17 @@ public final class MainActivity extends AppCompatActivity {
                                 + "notifications for Sylvara, or start the timer without them.")
                         .setNegativeButton("Start anyway", (dialog, which) -> {
                             skipFullScreenAlarmPrompt = true;
+                            getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, true)
+                                    .apply();
                             startTimer();
                         })
-                        .setPositiveButton("Allow", (dialog, which) ->
-                                openFullScreenAlarmSettings())
+                        .setPositiveButton("Allow", (dialog, which) -> {
+                            getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, true)
+                                    .apply();
+                            openFullScreenAlarmSettings();
+                        })
                         .show();
                 return;
             }
@@ -5375,7 +5742,7 @@ public final class MainActivity extends AppCompatActivity {
         try {
             TimerAlarmScheduler.cancelTimer(this);
             TimerAlarmScheduler.cancelSnooze(this);
-            String sessionId = store.addSession(start.toLocalDate().toString(),
+            store.addSession(start.toLocalDate().toString(),
                     start.format(DateTimeFormatter.ofPattern("HH:mm")),
                     end.format(DateTimeFormatter.ofPattern("HH:mm")),
                     seconds, timerTopicIdValue, timerTopicValue, false,
@@ -5389,7 +5756,7 @@ public final class MainActivity extends AppCompatActivity {
                     .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                     .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
                     .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
-                    .putString(TimerAlarmScheduler.KEY_PENDING_RECAP_ID, sessionId)
+                    .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
                     .putString(TimerAlarmScheduler.KEY_INTENTION, "")
                     .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
                     .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
@@ -5481,6 +5848,8 @@ public final class MainActivity extends AppCompatActivity {
         summary.addView(text(progress.completedItems + " of " + progress.totalItems
                 + " steps done · " + String.format(Locale.getDefault(),
                 "%.0f%%", progress.percentage()), 13, false));
+        summary.addView(text("Complete each topic's steps to unlock the next topic.",
+                12, false));
         LinearProgressIndicator overallProgress = new LinearProgressIndicator(this);
         overallProgress.setMax(100);
         overallProgress.setProgress((int) progress.percentage());
@@ -6055,6 +6424,8 @@ public final class MainActivity extends AppCompatActivity {
         }
 
         styleDialogContent(form);
+        name.setTextColor(getColor(R.color.text_primary));
+        guidance.setTextColor(getColor(R.color.text_primary));
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(topic == null ? "Add topic" : "Edit topic")
                 .setView(form)
@@ -6155,6 +6526,7 @@ public final class MainActivity extends AppCompatActivity {
         styleCheckBox(milestone);
         milestone.setChecked(item != null && item.milestone);
         form.addView(milestone);
+        styleDialogContent(form);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(item == null ? "Add sub-item" : "Edit sub-item")
                 .setView(form)
@@ -6185,6 +6557,30 @@ public final class MainActivity extends AppCompatActivity {
                     .setOnClickListener(view -> confirmDeleteTopicItem(topic, item, dialog));
         });
         dialog.show();
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            android.graphics.drawable.GradientDrawable background =
+                    new android.graphics.drawable.GradientDrawable();
+            background.setColor(getColor(R.color.surface));
+            background.setCornerRadius(dp(14));
+            background.setStroke(dp(1), getColor(R.color.outline));
+            window.setBackgroundDrawable(background);
+        }
+        for (int which : new int[]{AlertDialog.BUTTON_NEUTRAL,
+                AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) {
+                button.setAllCaps(false);
+                button.setLetterSpacing(0);
+                button.setTextSize(13);
+                button.setMinHeight(dp(44));
+                button.setPadding(dp(12), 0, dp(12), 0);
+            }
+        }
+        if (item != null) {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                    .setTextColor(getColor(R.color.danger));
+        }
     }
 
     private void confirmDeleteTopicItem(TrackerStore.Topic topic, TrackerStore.TopicItem item) {
@@ -6259,16 +6655,7 @@ public final class MainActivity extends AppCompatActivity {
         for (int i = 0; i < 7; i++) {
             LocalDate day = reviewWeekStart.plusDays(i);
             if (day.isAfter(LocalDate.now())) continue;
-            for (TrackerStore.Session session : store.getSessions()) {
-                if (day.toString().equals(session.date)) {
-                    studySecondsByDay[i] += session.durationSeconds;
-                }
-            }
-            for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
-                if (day.toString().equals(reading.date)) {
-                    studySecondsByDay[i] += reading.durationMinutes * 60;
-                }
-            }
+            studySecondsByDay[i] = (int) TrackerMetrics.studySecondsOnDay(store, day);
             for (TrackerStore.Habit habit : reviewHabits) {
                 int scheduleIndex = day.getDayOfWeek().getValue() - 1;
                 if ((habit.scheduleMask & (1 << scheduleIndex)) != 0) {
@@ -6531,7 +6918,7 @@ public final class MainActivity extends AppCompatActivity {
                 sessionCount++;
             }
         }
-        for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
+        for (TrackerStore.ReadingLog reading : store.getReadingTimeEntries()) {
             LocalDate day = safeDate(reading.date);
             if (day != null && !day.isBefore(monthStart) && !day.isAfter(end)) {
                 totalSeconds += reading.durationMinutes * 60;
@@ -6591,17 +6978,7 @@ public final class MainActivity extends AppCompatActivity {
                     if (Boolean.TRUE.equals(dayChecks.get(habit.id))) checkedHabits++;
                 }
             }
-            int dayStudySeconds = 0;
-            for (TrackerStore.Session session : store.getSessions()) {
-                if (day.toString().equals(session.date)) {
-                    dayStudySeconds += Math.max(0, session.durationSeconds);
-                }
-            }
-            for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
-                if (day.toString().equals(reading.date)) {
-                    dayStudySeconds += reading.durationMinutes * 60;
-                }
-            }
+            int dayStudySeconds = (int) TrackerMetrics.studySecondsOnDay(store, day);
             boolean allHabitsDone = !habits.isEmpty() && checkedHabits == habits.size();
             int level = dayStudySeconds >= 3600 || allHabitsDone ? 3
                     : dayStudySeconds > 0 || checkedHabits > 0 ? 2
@@ -6671,7 +7048,7 @@ public final class MainActivity extends AppCompatActivity {
                     sessions++;
                 }
             }
-            for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
+            for (TrackerStore.ReadingLog reading : store.getReadingTimeEntries()) {
                 LocalDate day = safeDate(reading.date);
                 if (day != null && !day.isBefore(firstDay) && !day.isAfter(lastDay)) {
                     seconds += reading.durationMinutes * 60;

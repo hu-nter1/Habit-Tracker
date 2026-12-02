@@ -103,7 +103,7 @@ final class TrackerMetrics {
                 result.sessionSeconds += session.durationSeconds;
             }
         }
-        for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
+        for (TrackerStore.ReadingLog reading : store.getReadingTimeEntries()) {
             LocalDate day = LocalDate.parse(reading.date);
             if (!day.isBefore(monday) && !day.isAfter(lastDay)) {
                 result.sessionSeconds += reading.durationMinutes * 60;
@@ -122,6 +122,22 @@ final class TrackerMetrics {
             }
         }
         return result;
+    }
+
+    static long studySecondsOnDay(TrackerStore store, LocalDate day) {
+        long seconds = 0L;
+        String date = day.toString();
+        for (TrackerStore.Session session : store.getSessions()) {
+            if (date.equals(session.date)) {
+                seconds += Math.max(0, session.durationSeconds);
+            }
+        }
+        for (TrackerStore.ReadingLog reading : store.getReadingTimeEntries()) {
+            if (date.equals(reading.date)) {
+                seconds += Math.max(0, reading.durationMinutes) * 60L;
+            }
+        }
+        return seconds;
     }
 
     private static TrackerStore.Habit findHabit(TrackerStore store, String habitId) {
@@ -177,7 +193,7 @@ final class TrackerMetrics {
                 seconds += Math.max(0, session.durationSeconds);
             }
         }
-        for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
+        for (TrackerStore.ReadingLog reading : store.getReadingTimeEntries()) {
             if (topicId.equals(reading.topicId)
                     || (reading.topicId.isEmpty() && topicName.equals(reading.topic))) {
                 seconds += Math.max(0, reading.durationMinutes) * 60L;

@@ -12,32 +12,36 @@ INFO: Configuring Android Instrumentation driver: android_instrumentation_runtim
     }
     args_map {
       key: "class"
-      value: "com.personal.studytracker.TrackerStoreIntegrationTest#focusPhaseTransitionPlaysTwoBeepTonesOnDevice"
+      value: "com.personal.studytracker.TrackerStoreIntegrationTest#firstCloudMergePreservesLocallyCheckedHabitWithMatchingId,com.personal.studytracker.TrackerStoreIntegrationTest#cloudMergeDoesNotClearLocallyCheckedHabitWhenCloudIsUnchecked,com.personal.studytracker.TrackerStoreIntegrationTest#firstCloudMergePreservesCheckInsAcrossDifferentHabitIds,com.personal.studytracker.TrackerStoreIntegrationTest#firstCloudMergeKeepsLocalCheckAcrossDifferentHabitIds,com.personal.studytracker.TrackerStoreIntegrationTest#cloudMergeRepairsExistingDuplicateHabitIdsAndCheckIns"
     }
   }
 }
 am_instrument_timeout: 31536000
 
 INFO: Configuring AndroidTestApkInstallerPlugin: apks_to_install {
-  apk_paths: "/home/king/Desktop/Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk"
+  apk_paths: "/home/king/Habit-Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk"
   install_options {
   }
   uninstall_after_test: true
 }
 apks_to_install {
-  apk_paths: "/home/king/Desktop/Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk"
+  apk_paths: "/home/king/Habit-Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk"
   install_options {
   }
   uninstall_after_test: true
 }
 
 INFO: No installables found in test fixture. Nothing to install.
-INFO: Installing [/home/king/Desktop/Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk] on device 192.168.40.235:37065.
-INFO: Installing [/home/king/Desktop/Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk] on device 192.168.40.235:37065.
+INFO: Installing [/home/king/Habit-Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk] on device 192.168.40.235:36421.
+INFO: Installing [/home/king/Habit-Tracker/android-app/build/outputs/apk/androidTest/debug/StudyTracker-debug-androidTest.apk] on device 192.168.40.235:36421.
 INFO: Start logcat streaming.
 INFO: Running Android Instrumentation driver.
-INFO: Copying files from device to host: /sdcard/Android/media/com.personal.studytracker/additional_test_output to /home/king/Desktop/Tracker/android-app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/TECNO BG6m - 14
+INFO: Copying files from device to host: /sdcard/Android/media/com.personal.studytracker/additional_test_output to /home/king/Habit-Tracker/android-app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/TECNO BG6m - 14
 INFO: Stop logcat streaming.
-INFO: Uninstalling com.personal.studytracker for device 192.168.40.235:37065.
-INFO: Uninstalling com.personal.studytracker.test for device 192.168.40.235:37065.
-INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.focusPhaseTransitionPlaysTwoBeepTonesOnDevice: PASSED
+INFO: Uninstalling com.personal.studytracker for device 192.168.40.235:36421.
+INFO: Uninstalling com.personal.studytracker.test for device 192.168.40.235:36421.
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.firstCloudMergePreservesLocallyCheckedHabitWithMatchingId: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.cloudMergeDoesNotClearLocallyCheckedHabitWhenCloudIsUnchecked: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.cloudMergeRepairsExistingDuplicateHabitIdsAndCheckIns: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.firstCloudMergeKeepsLocalCheckAcrossDifferentHabitIds: PASSED
+INFO: Execute com.personal.studytracker.TrackerStoreIntegrationTest.firstCloudMergePreservesCheckInsAcrossDifferentHabitIds: PASSED

@@ -1,0 +1,26 @@
+12-02 18:17:23.372 29772 29835 I TestRunner: started: cloudMergeRepairsExistingDuplicateHabitIdsAndCheckIns(com.personal.studytracker.TrackerStoreIntegrationTest)
+12-02 18:17:23.375   598   598 I Zygote  : Process 29611 exited due to signal 9 (Killed)
+12-02 18:17:23.383  1050  1149 I libprocessgroup: Successfully killed process cgroup uid 10176 pid 29611 in 2ms
+12-02 18:17:23.390 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+12-02 18:17:23.390 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+12-02 18:17:23.393  1050  1418 D AlarmManagerService: set alarm to kernel: 375452.225000000, type=2
+12-02 18:17:23.394  1050  1418 D AlarmManagerService: set alarm to kernel: 375428.668000000, type=3
+12-02 18:17:23.414 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+12-02 18:17:23.414 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+12-02 18:17:23.436 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+12-02 18:17:23.436 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+12-02 18:17:23.450  1401  1401 D TranSignalStrengthComponentImpl: [LTE] dbm: -95
+12-02 18:17:23.451  1401  1401 D TranSignalStrengthComponentImpl: [LTE] dbm: -95
+12-02 18:17:23.459 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+12-02 18:17:23.459 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+12-02 18:17:23.462  1401  1782 I TranPhoneInterfaceManager: MPSTCB - onSignalStrengthsChanged
+12-02 18:17:23.462  1401  1782 D TranPhoneInterfaceManager: [onSignalStrengthsChanged]
+12-02 18:17:23.462  1401  1782 D TranSmartAllocController: mDefaultDataSubId = 2  subId = 5
+12-02 18:17:23.462  1401  1782 D TranSmartAllocController: mSupport = true  mBwAllocEnable = true mSimReady =true  mScreenOn =true
+12-02 18:17:23.463  1050  1153 D TranSignalStrengthComponentImpl: [LTE] dbm: -95
+12-02 18:17:23.465  1401  1401 D UpLinkDataController: onSignalStrengthsChanged
+12-02 18:17:23.466  1401  7615 D UpLinkDataController: IdleState.processMessage:2
+12-02 18:17:23.480 11047 11047 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-02 18:17:23.482 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:466 hciEventReceived: hciEventReceived -> on_hci_event start
+12-02 18:17:23.482 18917 19051 I bluetooth: packages/modules/Bluetooth/system/gd/hci/hci_layer.cc:468 hciEventReceived: hciEventReceived -> on_hci_event end
+12-02 18:17:23.491 29772 29835 I TestRunner: finished: cloudMergeRepairsExistingDuplicateHabitIdsAndCheckIns(com.personal.studytracker.TrackerStoreIntegrationTest)

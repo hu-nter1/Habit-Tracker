@@ -31,6 +31,7 @@
     <color name="topic_accent_8">#4D7888</color>
     <color name="topic_accent_9">#A75E5B</color>
     <string name="app_name">Sylvara</string>
+    <string name="default_web_client_id" translatable="false">112802703771-g559alnescro7qqkujauvl297hta4gkh.apps.googleusercontent.com</string>
     <string name="gcm_defaultSenderId" translatable="false">112802703771</string>
     <string name="google_api_key" translatable="false">AIzaSyB0RMK_qE8nb-490diMnPIkMmsB9wgwo9s</string>
     <string name="google_app_id" translatable="false">1:112802703771:android:cf0227ffb1ecefdbbd593e</string>

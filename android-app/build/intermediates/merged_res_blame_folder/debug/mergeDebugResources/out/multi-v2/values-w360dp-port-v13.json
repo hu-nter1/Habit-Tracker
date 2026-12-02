@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.personal.studytracker-mergeDebugResources-38:/values-w360dp-port-v13/values-w360dp-port-v13.xml",
+            "outputFile": "com.personal.studytracker-mergeDebugResources-37:/values-w360dp-port-v13/values-w360dp-port-v13.xml",
             "map": [
                 {
                     "source": "/data/gradle/caches/8.9/transforms/81335119a568adab27dfc9fa2e61a412/transformed/material-1.12.0/res/values-w360dp-port-v13/values-w360dp-port-v13.xml",

@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.personal.studytracker-mergeDebugResources-38:/values-pt/values-pt.xml",
+            "outputFile": "com.personal.studytracker-mergeDebugResources-37:/values-pt/values-pt.xml",
             "map": [
                 {
                     "source": "/data/gradle/caches/8.9/transforms/32c5d5592cbced18c50b69bee66180ef/transformed/core-1.13.0/res/values-pt/values-pt.xml",

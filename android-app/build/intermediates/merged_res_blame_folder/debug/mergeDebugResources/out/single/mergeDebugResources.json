@@ -1,106 +1,110 @@
 [
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_tab_topics.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_tab_topics.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_pause.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_pause.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_chevron_right.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_chevron_right.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_bg_account_badge.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/bg_account_badge.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_tab_sessions.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_tab_sessions.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_tab_targets.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_tab_targets.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_bg_focus_hero.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/bg_focus_hero.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_tab_topics.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_tab_topics.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_settings.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_settings.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_stop.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_stop.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_location.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_location.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/xml_share_paths.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/xml/share_paths.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_chevron_left.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_chevron_left.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_location.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_location.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_tab_targets.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_tab_targets.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_tab_sessions.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_tab_sessions.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_pause.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_pause.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_bg_focus_hero.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/bg_focus_hero.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_tab_reviews.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_tab_reviews.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/mipmap-anydpi-v26/ic_launcher.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_tab_daily.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_tab_daily.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_tab_streaks.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_tab_streaks.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/xml_share_paths.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/xml/share_paths.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_add.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_add.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_tab_today.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_tab_today.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_lock.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_lock.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_expand_more.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_expand_more.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_check.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_check.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_more.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_more.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_bg_botanical_overlay.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/bg_botanical_overlay.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/mipmap-anydpi-v26/ic_launcher.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_settings.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_settings.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_lock.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_lock.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/layout_activity_main.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/layout/activity_main.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/layout_activity_main.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/layout/activity_main.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_search.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_search.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_tab_streaks.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_tab_streaks.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_launcher_foreground.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_bg_botanical_overlay.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/bg_botanical_overlay.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_tab_reviews.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_tab_reviews.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_play.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_play.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_tab_daily.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_tab_daily.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_add.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_add.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_tab_today.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_tab_today.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_launcher_foreground.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_launcher_foreground.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_play.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_play.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_stop.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_stop.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_more.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_more.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_search.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_search.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_chevron_left.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_chevron_left.xml"
     },
     {
-        "merged": "com.personal.studytracker-debug-40:/drawable_ic_action_check.xml.flat",
-        "source": "com.personal.studytracker-android-app-41:/drawable/ic_action_check.xml"
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_chevron_right.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_chevron_right.xml"
+    },
+    {
+        "merged": "/data/gradle/daemon/8.9/com.personal.studytracker-debug-39:/drawable_ic_action_expand_more.xml.flat",
+        "source": "/data/gradle/daemon/8.9/com.personal.studytracker-android-app-40:/drawable/ic_action_expand_more.xml"
     }
 ]

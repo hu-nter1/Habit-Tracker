@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.personal.studytracker-mergeDebugResources-38:/values-kk/values-kk.xml",
+            "outputFile": "com.personal.studytracker-mergeDebugResources-37:/values-kk/values-kk.xml",
             "map": [
                 {
                     "source": "/data/gradle/caches/8.9/transforms/5f6b7275577877d985bd97f5af7d9e3b/transformed/appcompat-1.6.1/res/values-kk/values-kk.xml",
@@ -57,6 +57,23 @@
                     }
                 },
                 {
+                    "source": "/data/gradle/caches/8.9/transforms/87aaab0aacc887ba854af15fbebb81f2/transformed/play-services-base-18.5.0/res/values-kk/values.xml",
+                    "from": {
+                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
+                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                        "startOffsets": "193,292,441,563,665,801,923,1042,1147,1308,1410,1563,1688,1837,1990,2049,2104",
+                        "endColumns": "98,148,121,101,135,121,118,104,160,101,152,124,148,152,58,54,73",
+                        "endOffsets": "291,440,562,664,800,922,1041,1146,1307,1409,1562,1687,1836,1989,2048,2103,2177"
+                    },
+                    "to": {
+                        "startLines": "50,51,52,53,54,55,56,57,59,60,61,62,63,64,65,66,67",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "4659,4762,4915,5041,5147,5287,5413,5536,5809,5974,6080,6237,6366,6519,6676,6739,6798",
+                        "endColumns": "102,152,125,105,139,125,122,108,164,105,156,128,152,156,62,58,77",
+                        "endOffsets": "4757,4910,5036,5142,5282,5408,5531,5640,5969,6075,6232,6361,6514,6671,6734,6793,6871"
+                    }
+                },
+                {
                     "source": "/data/gradle/caches/8.9/transforms/4a7a01def766002b35cc67c5dda6221d/transformed/play-services-basement-18.4.0/res/values-kk/values.xml",
                     "from": {
                         "startLines": "4",
@@ -105,23 +122,6 @@
                         "startOffsets": "3014,3127",
                         "endColumns": "112,116",
                         "endOffsets": "3122,3239"
-                    }
-                },
-                {
-                    "source": "/data/gradle/caches/8.9/transforms/604c4310f8610f7027286daecb6cd922/transformed/play-services-base-18.0.1/res/values-kk/values.xml",
-                    "from": {
-                        "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
-                        "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
-                        "startOffsets": "193,292,441,563,665,801,923,1042,1147,1308,1410,1563,1688,1837,1990,2049,2104",
-                        "endColumns": "98,148,121,101,135,121,118,104,160,101,152,124,148,152,58,54,73",
-                        "endOffsets": "291,440,562,664,800,922,1041,1146,1307,1409,1562,1687,1836,1989,2048,2103,2177"
-                    },
-                    "to": {
-                        "startLines": "50,51,52,53,54,55,56,57,59,60,61,62,63,64,65,66,67",
-                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "4659,4762,4915,5041,5147,5287,5413,5536,5809,5974,6080,6237,6366,6519,6676,6739,6798",
-                        "endColumns": "102,152,125,105,139,125,122,108,164,105,156,128,152,156,62,58,77",
-                        "endOffsets": "4757,4910,5036,5142,5282,5408,5531,5640,5969,6075,6232,6361,6514,6671,6734,6793,6871"
                     }
                 }
             ]

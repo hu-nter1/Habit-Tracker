@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.personal.studytracker-mergeDebugResources-38:/values-da/values-da.xml",
+            "outputFile": "com.personal.studytracker-mergeDebugResources-37:/values-da/values-da.xml",
             "map": [
                 {
                     "source": "/data/gradle/caches/8.9/transforms/9a04cc05e5be319fb43b8757daab8800/transformed/credentials-1.2.0-rc01/res/values-da/values-da.xml",
@@ -108,7 +108,7 @@
                     }
                 },
                 {
-                    "source": "/data/gradle/caches/8.9/transforms/604c4310f8610f7027286daecb6cd922/transformed/play-services-base-18.0.1/res/values-da/values.xml",
+                    "source": "/data/gradle/caches/8.9/transforms/87aaab0aacc887ba854af15fbebb81f2/transformed/play-services-base-18.5.0/res/values-da/values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
                         "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",

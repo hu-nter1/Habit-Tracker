@@ -35,6 +35,19 @@
                 android:letterSpacing="0.02"
                 android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/account_badge"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_account_badge"
+                android:gravity="center"
+                android:textColor="@color/primary"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <ImageView
                 android:id="@+id/settings_button"
                 android:layout_width="40dp"
@@ -43,7 +56,7 @@
                 android:contentDescription="Settings"
                 android:padding="8dp"
                 android:src="@drawable/ic_action_settings"
-                android:tint="@color/surface" />
+                app:tint="@color/surface" />
         </LinearLayout>
 
         <LinearLayout
@@ -63,6 +76,34 @@
                 android:textColor="#E7F1EB"
                 android:textSize="10sp" />
         </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/sync_progress_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/primary"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/sync_progress_indicator"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            app:indicatorColor="@color/secondary"
+            app:trackColor="@color/primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="4dp"
+            android:text="Sync in progress"
+            android:textColor="@color/surface"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout

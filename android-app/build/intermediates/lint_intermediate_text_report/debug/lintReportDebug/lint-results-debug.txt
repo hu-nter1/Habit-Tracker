@@ -1,7 +1,7 @@
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:160: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:160: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                 ? String.format("%d:%02d:%02d", hours, minutes, remainder)
                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:161: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:161: Warning: Implicitly using the default locale is a common source of bugs: Use String.format(Locale, ...) instead [DefaultLocale]
                 : String.format("%02d:%02d", minutes, remainder);
                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -20,7 +20,10 @@
 
    https://developer.android.com/reference/java/util/Locale.html#default_locale
 
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3148: Warning: Field requires API level 31 (current min is 26): android.provider.Settings#ACTION_REQUEST_SCHEDULE_EXACT_ALARM [InlinedApi]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:356: Warning: Field requires API level 34 (current min is 26): android.provider.Settings#ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT [InlinedApi]
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:5429: Warning: Field requires API level 31 (current min is 26): android.provider.Settings#ACTION_REQUEST_SCHEDULE_EXACT_ALARM [InlinedApi]
                 Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -46,7 +49,26 @@
    as @TargetApi(11), such that this check considers 11 rather than your
    manifest file's minimum SDK as the required API level.
 
-/home/king/Desktop/Tracker/android-app/res/drawable/bg_botanical_overlay.xml:2: Warning: Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more [VectorRaster]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3692: Warning: Use of REQUEST_IGNORE_BATTERY_OPTIMIZATIONS violates the Play Store Content Policy regarding acceptable use cases, as described in https://developer.android.com/training/monitoring-device-state/doze-standby.html [BatteryLife]
+                                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:5467: Warning: Use of REQUEST_IGNORE_BATTERY_OPTIMIZATIONS violates the Play Store Content Policy regarding acceptable use cases, as described in https://developer.android.com/training/monitoring-device-state/doze-standby.html [BatteryLife]
+                                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "BatteryLife":
+   This issue flags code that either
+   * negatively affects battery life, or
+   * uses APIs that have recently changed behavior to prevent background tasks
+   from consuming memory and battery excessively.
+
+   Generally, you should be using WorkManager instead.
+
+   For more details on how to update your code, please see
+   https://developer.android.com/topic/performance/background-optimization
+
+
+/home/king/Habit-Tracker/android-app/res/drawable/bg_botanical_overlay.xml:2: Warning: Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more [VectorRaster]
     android:width="360dp"
                    ~~~~~
 
@@ -62,7 +84,7 @@
    You should manually check whether the generated output is acceptable for
    those older devices.
 
-/home/king/Desktop/Tracker/android-app/build.gradle:2: Warning: A newer version of com.android.application than 8.7.3 is available: 9.5.2 [AndroidGradlePluginVersion]
+/home/king/Habit-Tracker/android-app/build.gradle:2: Warning: A newer version of com.android.application than 8.7.3 is available: 9.5.2 [AndroidGradlePluginVersion]
     id 'com.android.application' version '8.7.3'
                                          ~~~~~~~
 
@@ -73,13 +95,22 @@
    with an older version. However, you may simply not be aware that a more
    recent version is available, and that is what this lint check helps find.
 
-/home/king/Desktop/Tracker/android-app/build.gradle:46: Warning: A newer version of com.google.android.material:material than 1.12.0 is available: 1.14.0 [GradleDependency]
+/home/king/Habit-Tracker/android-app/build.gradle:3: Warning: A newer version of com.google.gms.google-services than 4.4.2 is available: 4.6.0 [GradleDependency]
+    id 'com.google.gms.google-services' version '4.4.2' apply false
+                                                ~~~~~~~
+/home/king/Habit-Tracker/android-app/build.gradle:47: Warning: A newer version of com.google.android.material:material than 1.12.0 is available: 1.14.0 [GradleDependency]
     implementation 'com.google.android.material:material:1.12.0'
                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/build.gradle:47: Warning: A newer version of androidx.test:runner than 1.6.2 is available: 1.7.0 [GradleDependency]
+/home/king/Habit-Tracker/android-app/build.gradle:48: Warning: A newer version of com.google.firebase:firebase-bom than 33.7.0 is available: 35.2.0 [GradleDependency]
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/build.gradle:51: Warning: A newer version of com.google.android.gms:play-services-auth than 21.3.0 is available: 22.0.0 [GradleDependency]
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/build.gradle:52: Warning: A newer version of androidx.test:runner than 1.6.2 is available: 1.7.0 [GradleDependency]
     androidTestImplementation 'androidx.test:runner:1.6.2'
                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/build.gradle:48: Warning: A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0 [GradleDependency]
+/home/king/Habit-Tracker/android-app/build.gradle:53: Warning: A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0 [GradleDependency]
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -90,7 +121,7 @@
    However, you may simply not be aware that a more recent version is
    available, and that is what this lint check helps find.
 
-/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:22: Warning: Expecting android:screenOrientation="unspecified" or "fullSensor" for this activity so the user can use the application in any orientation and provide a great experience on Chrome OS devices [LockedOrientationActivity]
+/home/king/Habit-Tracker/android-app/AndroidManifest.xml:24: Warning: Expecting android:screenOrientation="unspecified" or "fullSensor" for this activity so the user can use the application in any orientation and provide a great experience on Chrome OS devices [LockedOrientationActivity]
             android:screenOrientation="portrait">
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -103,48 +134,63 @@
 
    https://developer.android.com/topic/arc/window-management
 
-/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:22: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
+/home/king/Habit-Tracker/android-app/AndroidManifest.xml:24: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
             android:screenOrientation="portrait">
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2604: Warning: Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. R.foo.bar) than by name (e.g. getIdentifier("bar", "foo", null)). [DiscouragedApi]
+        int clientIdResource = getResources().getIdentifier(
+                                              ~~~~~~~~~~~~~
 
    Explanation for issues of type "DiscouragedApi":
    Discouraged APIs are allowed and are not deprecated, but they may be unfit
    for common use (e.g. due to slow performance or subtle behavior).
 
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:359: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:521: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
                 getDrawable(R.drawable.bg_botanical_overlay)));
                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:751: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:979: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         focusButton.setIcon(getDrawable(R.drawable.ic_tab_sessions));
                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1426: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1715: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         previousDay.setIcon(getDrawable(R.drawable.ic_action_chevron_left));
                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1458: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1745: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         nextDay.setIcon(getDrawable(R.drawable.ic_action_chevron_right));
                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1565: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1836: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+                getDrawable(R.drawable.ic_action_search).mutate();
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1973: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+                getDrawable(R.drawable.ic_action_expand_more).mutate();
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2111: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         previousWeek.setIcon(getDrawable(R.drawable.ic_action_chevron_left));
                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1582: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2128: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         nextWeek.setIcon(getDrawable(R.drawable.ic_action_chevron_right));
                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2055: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
-        timerActionButton.setIcon(getDrawable(R.drawable.ic_tab_sessions));
-                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3802: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3450: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+        newTimer.setIcon(getDrawable(R.drawable.ic_action_add));
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3459: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+        newStopwatch.setIcon(getDrawable(R.drawable.ic_action_add));
+                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:5061: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+                getDrawable(R.drawable.ic_action_expand_more).mutate();
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6586: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         previous.setIcon(getDrawable(R.drawable.ic_action_chevron_left));
                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3814: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6598: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         next.setIcon(getDrawable(R.drawable.ic_action_chevron_right));
                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3983: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6855: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         previous.setIcon(getDrawable(R.drawable.ic_action_chevron_left));
                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3997: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6869: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         next.setIcon(getDrawable(R.drawable.ic_action_chevron_right));
                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4629: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:7509: Warning: Use AppCompatResources.getDrawable() [UseCompatLoadingForDrawables from androidx.appcompat]
         button.setIcon(getDrawable(R.drawable.ic_action_add));
                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -155,13 +201,13 @@
    Identifier: androidx.appcompat
    Feedback: https://issuetracker.google.com/issues/new?component=460343
 
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4683: Warning: Use TextViewCompat.setCompoundDrawableTintList() [UseCompatTextViewDrawableApis from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:7584: Warning: Use TextViewCompat.setCompoundDrawableTintList() [UseCompatTextViewDrawableApis from androidx.appcompat]
             field.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(
             ^
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4875: Warning: Use TextViewCompat.setCompoundDrawableTintList() [UseCompatTextViewDrawableApis from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:7807: Warning: Use TextViewCompat.setCompoundDrawableTintList() [UseCompatTextViewDrawableApis from androidx.appcompat]
         field.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(
         ^
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4900: Warning: Use TextViewCompat.setCompoundDrawableTintList() [UseCompatTextViewDrawableApis from androidx.appcompat]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:7832: Warning: Use TextViewCompat.setCompoundDrawableTintList() [UseCompatTextViewDrawableApis from androidx.appcompat]
         field.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(
         ^
 
@@ -172,18 +218,7 @@
    Identifier: androidx.appcompat
    Feedback: https://issuetracker.google.com/issues/new?component=460343
 
-/home/king/Desktop/Tracker/android-app/res/layout/activity_main.xml:54: Warning: Use app:drawableStartCompat instead of android:drawableStart [UseCompatTextViewDrawableXml from androidx.appcompat]
-                android:drawableStart="@drawable/ic_location"
-                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-   Explanation for issues of type "UseCompatTextViewDrawableXml":
-   TextView uses android: compound drawable attributes instead of app: ones
-
-   Vendor: Android Open Source Project
-   Identifier: androidx.appcompat
-   Feedback: https://issuetracker.google.com/issues/new?component=460343
-
-/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:13: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+/home/king/Habit-Tracker/android-app/AndroidManifest.xml:15: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
         android:allowBackup="false"
                              ~~~~~
 
@@ -203,19 +238,19 @@
    https://developer.android.com/about/versions/12/backup-restore#xml-changes
    https://goo.gle/DataExtractionRules
 
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/ConsistencyCalendarView.java:55: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/ConsistencyCalendarView.java:55: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
             canvas.drawRoundRect(new RectF(left, top, right, bottom),
                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusGardenView.java:27: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusGardenView.java:27: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
         canvas.drawRoundRect(new RectF(0, 0, width, height), 28, 28, paint);
                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusGardenView.java:29: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusGardenView.java:29: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
         canvas.drawOval(new RectF(-width * .08f, height * .70f,
                         ^
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusGardenView.java:38: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusGardenView.java:38: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
             Path stem = new Path();
                         ~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4445: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:7308: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
                 Path completionLine = new Path();
                                       ~~~~~~~~~~
 
@@ -230,49 +265,61 @@
    Some methods allocate memory on your behalf (such as Bitmap.create), and
    these should be handled in the same way.
 
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/AlarmSoundService.java:106: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/AlarmSoundService.java:109: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/AlarmSoundService.java:121: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/AlarmSoundService.java:124: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/AlarmSoundService.java:160: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/DailyReminderReceiver.java:49: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/DailyReminderReceiver.java:49: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:23: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:23: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:36: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:36: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:45: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusTimerNotificationService.java:45: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:195: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:317: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:214: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:336: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/PlanReminderReceiver.java:57: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3656: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+                    if (!stopwatch && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:5440: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/PlanReminderReceiver.java:57: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/PlanReminderReceiver.java:74: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/PlanReminderReceiver.java:74: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/PlanReminderReceiver.java:114: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/PlanReminderReceiver.java:114: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/PlanReminderScheduler.java:175: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/PlanReminderScheduler.java:175: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/TimerAlarmReceiver.java:175: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/TimerAlarmReceiver.java:272: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/TimerAlarmReceiver.java:318: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/WeeklyReviewReceiver.java:21: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/WeeklyReviewReceiver.java:53: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+        Notification.Builder notification = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
 
    Explanation for issues of type "ObsoleteSdkInt":
    This check flags version checks that are not necessary, because the
@@ -283,7 +330,7 @@
    where the version qualifier is less than or equal to the minSdkVersion,
    where the contents should be merged into the best folder.
 
-/home/king/Desktop/Tracker/android-app/res/layout/activity_main.xml:7: Warning: Possible overdraw: Root element paints background @color/background with a theme that also paints a background (inferred theme is @style/AppTheme) [Overdraw]
+/home/king/Habit-Tracker/android-app/res/layout/activity_main.xml:7: Warning: Possible overdraw: Root element paints background @color/background with a theme that also paints a background (inferred theme is @style/AppTheme) [Overdraw]
     android:background="@color/background">
     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -308,34 +355,40 @@
    performance if you pre-mix the background with your drawable and use that
    resulting image or color as a custom theme background instead.
 
-/home/king/Desktop/Tracker/android-app/res/drawable/bg_focus_hero.xml:1: Warning: The resource R.drawable.bg_focus_hero appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/drawable/bg_focus_hero.xml:1: Warning: The resource R.drawable.bg_focus_hero appears to be unused [UnusedResources]
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
 ^
-/home/king/Desktop/Tracker/android-app/res/values/colors.xml:13: Warning: The resource R.color.page_text appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/values/colors.xml:13: Warning: The resource R.color.page_text appears to be unused [UnusedResources]
     <color name="page_text">#D9E8DB</color>
            ~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/res/values/colors.xml:14: Warning: The resource R.color.page_muted appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/values/colors.xml:14: Warning: The resource R.color.page_muted appears to be unused [UnusedResources]
     <color name="page_muted">#B6CCBD</color>
            ~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/res/values/colors.xml:29: Warning: The resource R.color.green appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/values/colors.xml:18: Warning: The resource R.color.timer_face appears to be unused [UnusedResources]
+    <color name="timer_face">#E1EBDD</color>
+           ~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/res/values/colors.xml:29: Warning: The resource R.color.green appears to be unused [UnusedResources]
     <color name="green">#21594D</color>
            ~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/res/values/colors.xml:30: Warning: The resource R.color.green_light appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/values/colors.xml:30: Warning: The resource R.color.green_light appears to be unused [UnusedResources]
     <color name="green_light">#E0ECE2</color>
            ~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/res/values/colors.xml:31: Warning: The resource R.color.text appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/values/colors.xml:31: Warning: The resource R.color.text appears to be unused [UnusedResources]
     <color name="text">#20302B</color>
            ~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/res/values/colors.xml:32: Warning: The resource R.color.muted appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/values/colors.xml:32: Warning: The resource R.color.muted appears to be unused [UnusedResources]
     <color name="muted">#61746B</color>
            ~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/res/values/colors.xml:33: Warning: The resource R.color.line appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/values/colors.xml:33: Warning: The resource R.color.line appears to be unused [UnusedResources]
     <color name="line">#CAD8CE</color>
            ~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/res/drawable/ic_action_check.xml:1: Warning: The resource R.drawable.ic_action_check appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/drawable/ic_action_check.xml:1: Warning: The resource R.drawable.ic_action_check appears to be unused [UnusedResources]
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
 ^
-/home/king/Desktop/Tracker/android-app/res/drawable/ic_tab_targets.xml:1: Warning: The resource R.drawable.ic_tab_targets appears to be unused [UnusedResources]
+/home/king/Habit-Tracker/android-app/res/drawable/ic_location.xml:1: Warning: The resource R.drawable.ic_location appears to be unused [UnusedResources]
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+^
+/home/king/Habit-Tracker/android-app/res/drawable/ic_tab_targets.xml:1: Warning: The resource R.drawable.ic_tab_targets appears to be unused [UnusedResources]
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
 ^
 
@@ -353,7 +406,7 @@
    lint.unused-resources.exclude-tests =true.
    ,
 
-/home/king/Desktop/Tracker/android-app/res/mipmap-anydpi-v26/ic_launcher.xml:1: Warning: The application adaptive icon is missing a monochrome tag [MonochromeLauncherIcon]
+/home/king/Habit-Tracker/android-app/res/mipmap-anydpi-v26/ic_launcher.xml:1: Warning: The application adaptive icon is missing a monochrome tag [MonochromeLauncherIcon]
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
 ^
 
@@ -369,10 +422,17 @@
    application iconwill not show if your monochrome attribute is not also
    specified in android:roundIcon.
 
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/ConsistencyCalendarView.java:13: Warning: Custom view ConsistencyCalendarView is missing constructor used by tools: (Context) or (Context,AttributeSet) or (Context,AttributeSet,int) [ViewConstructor]
+/home/king/Habit-Tracker/android-app/res/layout/activity_main.xml:77: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+                android:textSize="10sp" />
+                ~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SmallSp":
+   Avoid using sizes smaller than 11sp.
+
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/ConsistencyCalendarView.java:13: Warning: Custom view ConsistencyCalendarView is missing constructor used by tools: (Context) or (Context,AttributeSet) or (Context,AttributeSet,int) [ViewConstructor]
 final class ConsistencyCalendarView extends View {
             ~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/FocusGardenView.java:10: Warning: Custom view FocusGardenView is missing constructor used by tools: (Context) or (Context,AttributeSet) or (Context,AttributeSet,int) [ViewConstructor]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/FocusGardenView.java:10: Warning: Custom view FocusGardenView is missing constructor used by tools: (Context) or (Context,AttributeSet) or (Context,AttributeSet,int) [ViewConstructor]
 final class FocusGardenView extends View {
             ~~~~~~~~~~~~~~~
 
@@ -388,141 +448,155 @@ final class FocusGardenView extends View {
    to see if View#isInEditMode() is false, since that method will return false
    at runtime but true within a user interface editor.
 
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:264: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1851: Warning: Custom view `EditText` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+        habitSearchField.setOnTouchListener((view, event) -> {
+        ^
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1851: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+        habitSearchField.setOnTouchListener((view, event) -> {
+                                            ^
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:5076: Warning: Custom view `MaterialAutoCompleteTextView` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+        field.setOnTouchListener((view, event) -> {
+        ^
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:5076: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+        field.setOnTouchListener((view, event) -> {
+                                 ^
+
+   Explanation for issues of type "ClickableViewAccessibility":
+   If a View that overrides onTouchEvent or uses an OnTouchListener does not
+   also implement performClick and call it when clicks are detected, the View
+   may not handle accessibility actions properly. Logic handling the click
+   actions should ideally be placed in View#performClick as some accessibility
+   services invoke performClick when a click action should occur.
+
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:397: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
         dismiss.setText("Dismiss alarm");
                         ~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:270: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:403: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
         snooze.setText("Snooze 5 min");
                        ~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:285: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:420: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                    timerStatus.setText("Stopwatch");
+                                        ~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:448: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                if (!stopwatchPanelSelected) timerStatus.setText("Finishing your session…");
+                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:487: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
                 if (timerStatus != null) timerStatus.setText("Stopwatch");
                                                              ~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:319: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                timerStatus.setText("Finishing your session…");
-                                    ~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:441: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                headerLocation.setText("Location unavailable · tap to allow");
-                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:517: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            headerLocation.setText("Tap to show your area");
-                                   ~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:525: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        headerLocation.setText("Finding your area…");
-                               ~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:528: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            headerLocation.setText("Location off · tap to retry");
-                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:541: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                        headerLocation.setText("Location off · tap to retry");
-                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:549: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                    headerLocation.setText("Area unavailable · retry");
-                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:554: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            headerLocation.setText("Permission needed · tap to allow");
-                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:583: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                else headerLocation.setText("Location active · name unavailable");
-                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:792: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
-                check.setText(habit.name + (habit.core ? "  ·  Core" : ""));
-                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1261: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1033: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                    check.setText(habit.name + (habit.core ? "  ·  Core" : ""));
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1537: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
         repeatWeekly.setText("Repeat weekly");
                              ~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1664: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1581: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        highPriority.setText("High priority");
+                             ~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1891: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                if (!scheduledToday) check.setText(habit.name + " · Rest day");
+                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1891: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                if (!scheduledToday) check.setText(habit.name + " · Rest day");
+                                                                ~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1920: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                restore.setText("Restore " + archived.name);
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1920: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                restore.setText("Restore " + archived.name);
+                                ~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2005: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        saveLog.setText("Save daily log");
+                        ~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2242: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        enabled.setText("Remind me each week");
+                        ~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2289: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        time.setText("Time: " + reminderTime.format(DateTimeFormatter.ofPattern(
+                     ^
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2289: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        time.setText("Time: " + reminderTime.format(DateTimeFormatter.ofPattern(
+                     ~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2336: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            google.setText("Continue with Google");
+                           ~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2465: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        signOut.setText("Sign out");
+                        ~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2528: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            googleSignIn.setText("Continue with Google");
+                                 ~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2906: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
         core.setText("Core habit (track streak)");
                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1845: Warning: Number formatting does not take into account locale settings. Consider using String.format instead. [SetTextI18n]
-        timerMinutes.setText(Integer.toString(
-                             ^
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1857: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        preset25.setOnClickListener(view -> timerMinutes.setText("25"));
-                                                                 ~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1862: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        preset50.setOnClickListener(view -> timerMinutes.setText("50"));
-                                                                 ~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1872: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        cycleToggle.setText("Automatic focus cycles · 5 min breaks (15 min every 4 rounds)");
-                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1899: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        countdownMode.setText("Countdown");
-                              ~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1906: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        stopwatch.setText("Stopwatch");
-                          ~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1921: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        timerInterrupted.setText("Interrupted");
-                                 ~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1952: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
-        timerSoundButton.setText("Alarm sound: " + getRingtoneTitle(displayedTimerSound));
-                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:1952: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        timerSoundButton.setText("Alarm sound: " + getRingtoneTitle(displayedTimerSound));
-                                 ~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2040: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3279: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
                 timerStatus.setText("Time's up · dismiss or snooze below");
                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2041: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-                timerCountdown.setText("Done");
-                                       ~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2114: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3280: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                timerCountdown.setText("00:00:00");
+                                       ~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3420: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             discard.setText("Discard stopwatch");
                             ~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2221: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        interruptedOnly.setText("Interrupted sessions only");
-                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2353: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4000: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                blockView.setText(duration + "m");
+                                  ~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4098: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        label.setText(blockName + " block " + (selectedCycleIndex + 1)
+                      ^
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4098: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        label.setText(blockName + " block " + (selectedCycleIndex + 1)
+                                               ~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4098: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        label.setText(blockName + " block " + (selectedCycleIndex + 1)
+                                  ~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4105: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            views.get(index).setText((focusBlock ? "FOCUS\n" : "BREAK\n")
+                                     ^
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4106: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                    + minutes + " min");
+                                ~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4407: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
             showAll.setText("Show all " + matches.size() + " sessions");
                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2353: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4407: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             showAll.setText("Show all " + matches.size() + " sessions");
                             ~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2353: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4407: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             showAll.setText("Show all " + matches.size() + " sessions");
                                                            ~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2371: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            timerStatus.setText("Ready when you are");
-                                ~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2382: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-            timerStatus.setText("Ready when you are");
-                                ~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2465: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        minutes.setText("20");
-                        ~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2469: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        addSecondaryButton(durationPresets, "15 min", () -> minutes.setText("15"));
-                                                                            ~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2470: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        addSecondaryButton(durationPresets, "30 min", () -> minutes.setText("30"));
-                                                                            ~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2471: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        addSecondaryButton(durationPresets, "45 min", () -> minutes.setText("45"));
-                                                                            ~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2815: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
-        interrupted.setText("This session was interrupted");
-                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2896: Warning: Number formatting does not take into account locale settings. Consider using String.format instead. [SetTextI18n]
-        minutes.setText(Integer.toString(entry.durationMinutes));
-                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2900: Warning: Number formatting does not take into account locale settings. Consider using String.format instead. [SetTextI18n]
-        if (entry.pagesRead > 0) pagesRead.setText(Integer.toString(entry.pagesRead));
-                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3551: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4452: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            timerStatus.setText("Ready");
+                                ~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:4458: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        timerStatus.setText("Ready");
+                            ~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:5986: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
                 focusNext.setText("Focus next step");
                                   ~~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3600: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6196: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        chooseDate.setText("Choose date");
+                           ~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6232: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            status.setText("Applied", false);
+                           ~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6299: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            posted.setText("Posted to LinkedIn");
+                           ~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6341: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
             progressText.setText(completedItems + " of " + totalItems
                                  ^
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3600: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6341: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             progressText.setText(completedItems + " of " + totalItems
                                                   ~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3601: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6342: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
                     + " steps done · " + String.format(Locale.getDefault(), "%.0f%%",
                       ~~~~~~~~~~~~~~~~
-/home/king/Desktop/Tracker/android-app/src/com/personal/studytracker/MainActivity.java:3657: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6398: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             manageSteps.setText("Manage steps");
                                 ~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:6504: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        milestone.setText("Achievement milestone (certificate or CTF)");
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
    Explanation for issues of type "SetTextI18n":
    When calling TextView#setText
@@ -537,4 +611,48 @@ final class FocusGardenView extends View {
 
    https://developer.android.com/guide/topics/resources/localization.html
 
-0 errors, 106 warnings
+/home/king/Habit-Tracker/android-app/res/layout/activity_main.xml:56: Warning: Hardcoded string "Settings", should use @string resource [HardcodedText]
+                android:contentDescription="Settings"
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/king/Habit-Tracker/android-app/res/layout/activity_main.xml:104: Warning: Hardcoded string "Sync in progress", should use @string resource [HardcodedText]
+            android:text="Sync in progress"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "HardcodedText":
+   Hardcoding text attributes directly in layout files is bad for several
+   reasons:
+
+   * When creating configuration variations (for example for landscape or
+   portrait) you have to repeat the actual text (and keep it up to date when
+   making changes)
+
+   * The application cannot be translated to other languages by just adding
+   new translations for existing string resources.
+
+   There are quickfixes to automatically extract this hardcoded string into a
+   resource lookup.
+
+/home/king/Habit-Tracker/android-app/src/com/personal/studytracker/MainActivity.java:2496: Warning: Use "Gravity.END" instead of "Gravity.RIGHT" to ensure correct behavior in right-to-left locales [RtlHardcoded]
+                Gravity.TOP | Gravity.RIGHT, appMargin,
+                                      ~~~~~
+
+   Explanation for issues of type "RtlHardcoded":
+   Using Gravity#LEFT and Gravity#RIGHT can lead to problems when a layout is
+   rendered in locales where text flows from right to left. Use Gravity#START
+   and Gravity#END instead. Similarly, in XML gravity and layout_gravity
+   attributes, use start rather than left.
+
+   For XML attributes such as paddingLeft and layout_marginLeft, use
+   paddingStart and layout_marginStart. NOTE: If your minSdkVersion is less
+   than 17, you should add both the older left/right attributes as well as the
+   new start/end attributes. On older platforms, where RTL is not supported
+   and the start/end attributes are unknown and therefore ignored, you need
+   the older left/right attributes. There is a separate lint check which
+   catches that type of error.
+
+   (Note: For Gravity#LEFT and Gravity#START, you can use these constants even
+   when targeting older platforms, because the start bitmask is a superset of
+   the left bitmask. Therefore, you can use gravity="start" rather than
+   gravity="left|start".)
+
+0 errors, 128 warnings

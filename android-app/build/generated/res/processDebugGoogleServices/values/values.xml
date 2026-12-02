@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="default_web_client_id" translatable="false">112802703771-g559alnescro7qqkujauvl297hta4gkh.apps.googleusercontent.com</string>
     <string name="gcm_defaultSenderId" translatable="false">112802703771</string>
     <string name="google_api_key" translatable="false">AIzaSyB0RMK_qE8nb-490diMnPIkMmsB9wgwo9s</string>
     <string name="google_app_id" translatable="false">1:112802703771:android:cf0227ffb1ecefdbbd593e</string>

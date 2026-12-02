@@ -30,6 +30,7 @@ color topic_accent_6
 color topic_accent_7
 color topic_accent_8
 color topic_accent_9
+drawable bg_account_badge
 drawable bg_botanical_overlay
 drawable bg_focus_hero
 drawable ic_action_add
@@ -53,16 +54,20 @@ drawable ic_tab_streaks
 drawable ic_tab_targets
 drawable ic_tab_today
 drawable ic_tab_topics
+id account_badge
 id app_header
 id content
 id header_datetime
 id main_scroll
 id settings_button
+id sync_progress_banner
+id sync_progress_indicator
 id tabs
 id title
 layout activity_main
 mipmap ic_launcher
 string app_name
+string default_web_client_id
 string gcm_defaultSenderId
 string google_api_key
 string google_app_id
@@ -73,4 +78,3 @@ style AppTheme
 style TextAppearance.StudyTracker.Tab
 style Widget.StudyTracker.Button
 style Widget.StudyTracker.Button.Outlined
-xml share_paths

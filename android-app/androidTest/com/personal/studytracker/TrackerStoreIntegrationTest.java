@@ -117,6 +117,264 @@ public final class TrackerStoreIntegrationTest {
                 new CloudProgressSync.Snapshot("<tracker/>", credits).sha256));
     }
 
+    @Test public void cloudMergeCombinesChangesAndUsesLastSyncForSameRecord()
+            throws IOException {
+        String baseXml = "<tracker version=\"1\"><habits>"
+                + "<habit id=\"h1\" name=\"Habit\"/>"
+                + "</habits><plans><plan id=\"p1\" text=\"Remove me\"/>"
+                + "</plans></tracker>";
+        String localXml = "<tracker version=\"1\"><habits>"
+                + "<habit id=\"h1\" name=\"Local edit\"/>"
+                + "</habits><plans/></tracker>";
+        String cloudXml = "<tracker version=\"1\"><habits>"
+                + "<habit id=\"h1\" name=\"Cloud edit\"/>"
+                + "</habits><plans><plan id=\"p1\" text=\"Remove me\"/>"
+                + "<plan id=\"p2\" text=\"Cloud addition\"/>"
+                + "</plans></tracker>";
+        Map<String, Long> baseCredits = new HashMap<>();
+        baseCredits.put("topic", 100L);
+        Map<String, Long> localCredits = new HashMap<>();
+        localCredits.put("topic", 150L);
+        Map<String, Long> cloudCredits = new HashMap<>();
+        cloudCredits.put("topic", 130L);
+
+        CloudProgressSync.Snapshot merged = CloudProgressSync.merge(
+                new CloudProgressSync.Snapshot(baseXml, baseCredits),
+                new CloudProgressSync.Snapshot(localXml, localCredits),
+                new CloudProgressSync.Snapshot(cloudXml, cloudCredits));
+
+        assertTrue(merged.trackerXml.contains("name=\"Local edit\""));
+        assertTrue(merged.trackerXml.contains("id=\"p2\""));
+        assertFalse(merged.trackerXml.contains("id=\"p1\""));
+        assertEquals(Long.valueOf(180L), merged.topicCredits.get("topic"));
+    }
+
+    @Test public void cloudMergePropagatesRemoteDeletions()
+            throws IOException {
+        String baseXml = "<tracker version=\"1\"><habits>"
+                + "<habit id=\"h1\" name=\"Delete remotely\"/>"
+                + "</habits></tracker>";
+        CloudProgressSync.Snapshot base =
+                new CloudProgressSync.Snapshot(baseXml, new HashMap<>());
+        CloudProgressSync.Snapshot merged = CloudProgressSync.merge(
+                base, base,
+                new CloudProgressSync.Snapshot(
+                        "<tracker version=\"1\"><habits/></tracker>",
+                        new HashMap<>()));
+
+        assertFalse(merged.trackerXml.contains("h1"));
+    }
+
+    @Test public void firstCloudMergeKeepsUniqueLocalAdditionsAndLatestCloudEdits()
+            throws IOException {
+        CloudProgressSync.Snapshot local = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><habits>"
+                        + "<habit id=\"shared\" name=\"Local version\"/>"
+                        + "<habit id=\"local-only\" name=\"Local addition\"/>"
+                        + "</habits></tracker>", new HashMap<>());
+        CloudProgressSync.Snapshot cloud = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><habits>"
+                        + "<habit id=\"shared\" name=\"Latest cloud version\"/>"
+                        + "<habit id=\"cloud-only\" name=\"Cloud addition\"/>"
+                        + "</habits></tracker>", new HashMap<>());
+
+        CloudProgressSync.Snapshot merged =
+                CloudProgressSync.merge(null, local, cloud);
+
+        assertTrue(merged.trackerXml.contains("Latest cloud version"));
+        assertTrue(merged.trackerXml.contains("local-only"));
+        assertTrue(merged.trackerXml.contains("cloud-only"));
+    }
+
+    @Test public void firstCloudMergePreservesLocallyCheckedHabitWithMatchingId()
+            throws IOException {
+        String day = "2026-12-02";
+        CloudProgressSync.Snapshot local = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><habits><habit id=\"read\" "
+                        + "name=\"Read\" core=\"false\"/></habits><daily_checks>"
+                        + "<week start=\"2026-11-30\"><day date=\"" + day
+                        + "\"><check habit_id=\"read\" done=\"true\"/>"
+                        + "</day></week></daily_checks></tracker>",
+                new HashMap<>());
+        CloudProgressSync.Snapshot cloud = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><habits><habit id=\"read\" "
+                        + "name=\"Read\" core=\"false\"/></habits><daily_checks>"
+                        + "<week start=\"2026-11-30\"><day date=\"" + day
+                        + "\"><check habit_id=\"read\" done=\"false\"/>"
+                        + "</day></week></daily_checks></tracker>",
+                new HashMap<>());
+
+        CloudProgressSync.Snapshot merged =
+                CloudProgressSync.merge(null, local, cloud);
+
+        TrackerStore restored = storeFromXml(merged.trackerXml);
+        assertEquals(Boolean.TRUE, restored.getChecks().get(day).get("read"));
+    }
+
+    @Test public void cloudMergeDoesNotClearLocallyCheckedHabitWhenCloudIsUnchecked()
+            throws IOException {
+        String day = "2026-12-02";
+        String baseXml = "<tracker version=\"1\"><habits><habit id=\"read\" "
+                + "name=\"Read\" core=\"false\"/></habits><daily_checks>"
+                + "<week start=\"2026-11-30\"><day date=\"" + day
+                + "\"><check habit_id=\"read\" done=\"false\"/>"
+                + "</day></week></daily_checks></tracker>";
+        String localXml = baseXml.replace("done=\"false\"", "done=\"true\"");
+        CloudProgressSync.Snapshot base =
+                new CloudProgressSync.Snapshot(baseXml, new HashMap<>());
+        CloudProgressSync.Snapshot local =
+                new CloudProgressSync.Snapshot(localXml, new HashMap<>());
+        CloudProgressSync.Snapshot cloud =
+                new CloudProgressSync.Snapshot(baseXml, new HashMap<>());
+
+        CloudProgressSync.Snapshot merged =
+                CloudProgressSync.merge(base, local, cloud);
+
+        TrackerStore restored = storeFromXml(merged.trackerXml);
+        assertEquals(Boolean.TRUE, restored.getChecks().get(day).get("read"));
+    }
+
+    @Test public void firstCloudMergePreservesCheckInsAcrossDifferentHabitIds()
+            throws IOException {
+        String day = "2026-12-02";
+        CloudProgressSync.Snapshot local = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><habits><habit id=\"local-id\" "
+                        + "name=\"Read\" core=\"false\"/></habits><daily_checks/></tracker>",
+                new HashMap<>());
+        CloudProgressSync.Snapshot cloud = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><habits><habit id=\"cloud-id\" "
+                        + "name=\"Read\" core=\"false\"/></habits><daily_checks>"
+                        + "<week start=\"2026-11-30\"><day date=\"" + day
+                        + "\"><check habit_id=\"cloud-id\" done=\"true\"/>"
+                        + "</day></week></daily_checks></tracker>",
+                new HashMap<>());
+
+        CloudProgressSync.Snapshot merged =
+                CloudProgressSync.merge(null, local, cloud);
+
+        assertEquals(1, countOccurrences(merged.trackerXml, "<habit "));
+        assertTrue(merged.trackerXml.contains("id=\"local-id\""));
+        TrackerStore restored = storeFromXml(merged.trackerXml);
+        assertEquals(Boolean.TRUE, restored.getChecks().get(day).get("local-id"));
+    }
+
+    @Test public void firstCloudMergeKeepsLocalCheckAcrossDifferentHabitIds()
+            throws IOException {
+        String day = "2026-12-02";
+        CloudProgressSync.Snapshot local = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><habits><habit id=\"local-id\" "
+                        + "name=\"Read\" core=\"false\"/></habits><daily_checks>"
+                        + "<week start=\"2026-11-30\"><day date=\"" + day
+                        + "\"><check habit_id=\"local-id\" done=\"true\"/>"
+                        + "</day></week></daily_checks></tracker>",
+                new HashMap<>());
+        CloudProgressSync.Snapshot cloud = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><habits><habit id=\"cloud-id\" "
+                        + "name=\"Read\" core=\"false\"/></habits><daily_checks>"
+                        + "<week start=\"2026-11-30\"><day date=\"" + day
+                        + "\"><check habit_id=\"cloud-id\" done=\"false\"/>"
+                        + "</day></week></daily_checks></tracker>",
+                new HashMap<>());
+
+        CloudProgressSync.Snapshot merged =
+                CloudProgressSync.merge(null, local, cloud);
+
+        TrackerStore restored = storeFromXml(merged.trackerXml);
+        assertEquals(Boolean.TRUE, restored.getChecks().get(day).get("local-id"));
+    }
+
+    @Test public void cloudMergeRepairsExistingDuplicateHabitIdsAndCheckIns()
+            throws IOException {
+        String baseXml = "<tracker version=\"1\"><habits>"
+                + "<habit id=\"local-id\" name=\"Read\" core=\"false\"/>"
+                + "<habit id=\"cloud-id\" name=\"Read\" core=\"false\"/>"
+                + "</habits><daily_checks><week start=\"2026-11-30\"><day "
+                + "date=\"2026-12-02\"><check habit_id=\"local-id\" done=\"false\"/>"
+                + "<check habit_id=\"cloud-id\" done=\"true\"/></day></week>"
+                + "</daily_checks></tracker>";
+        CloudProgressSync.Snapshot base =
+                new CloudProgressSync.Snapshot(baseXml, new HashMap<>());
+        CloudProgressSync.Snapshot merged =
+                CloudProgressSync.merge(base, base, base);
+
+        assertEquals(1, countOccurrences(merged.trackerXml, "<habit "));
+        assertEquals(1, countOccurrences(merged.trackerXml, "<check "));
+        TrackerStore restored = storeFromXml(merged.trackerXml);
+        assertEquals(Boolean.TRUE, restored.getChecks().get("2026-12-02").get("local-id"));
+    }
+
+    @Test public void firstCloudMergeMatchesTopicsByNameAndStepsByText()
+            throws IOException {
+        CloudProgressSync.Snapshot local = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><topics><topic id=\"local-topic\" "
+                        + "name=\"Linux\" guidance=\"Local note\"><item id=\"local-step\" "
+                        + "text=\"Install Linux\" done=\"false\"/></topic></topics></tracker>",
+                new HashMap<>());
+        CloudProgressSync.Snapshot cloud = new CloudProgressSync.Snapshot(
+                "<tracker version=\"1\"><topics><topic id=\"cloud-topic\" "
+                        + "name=\"Linux\" guidance=\"Cloud note\"><item id=\"cloud-step\" "
+                        + "text=\"Install Linux\" done=\"true\"/></topic>"
+                        + "<topic id=\"cloud-backup\" name=\"Linux\" "
+                        + "guidance=\"Latest cloud note\"><item id=\"cloud-backup-step\" "
+                        + "text=\"Install Linux\" done=\"false\"/></topic></topics></tracker>",
+                new HashMap<>());
+
+        CloudProgressSync.Snapshot merged =
+                CloudProgressSync.merge(null, local, cloud);
+
+        assertEquals(1, countOccurrences(merged.trackerXml, "<topic "));
+        assertEquals(1, countOccurrences(merged.trackerXml, "<item "));
+        assertTrue(merged.trackerXml.contains("id=\"local-topic\""));
+        assertTrue(merged.trackerXml.contains("id=\"local-step\""));
+        assertTrue(merged.trackerXml.contains("guidance=\"Latest cloud note\""));
+    }
+
+    @Test public void existingDuplicateTopicsCollapseToOneUpdatedTopic()
+            throws IOException {
+        String baseXml = "<tracker version=\"1\"><topics>"
+                + "<topic id=\"original\" name=\"Linux\" guidance=\"Old note\"/>"
+                + "</topics></tracker>";
+        String cloudXml = "<tracker version=\"1\"><topics>"
+                + "<topic id=\"original\" name=\"Linux\" guidance=\"Old note\"/>"
+                + "<topic id=\"backup\" name=\"Linux\" guidance=\"Updated note\"/>"
+                + "</topics></tracker>";
+        Map<String, Long> baseCredits = new HashMap<>();
+        baseCredits.put("original", 60L);
+        Map<String, Long> cloudCredits = new HashMap<>();
+        cloudCredits.put("original", 60L);
+        cloudCredits.put("backup", 15L);
+        CloudProgressSync.Snapshot base =
+                new CloudProgressSync.Snapshot(baseXml, baseCredits);
+        CloudProgressSync.Snapshot local =
+                new CloudProgressSync.Snapshot(baseXml, baseCredits);
+        CloudProgressSync.Snapshot cloud =
+                new CloudProgressSync.Snapshot(cloudXml, cloudCredits);
+
+        CloudProgressSync.Snapshot merged =
+                CloudProgressSync.merge(base, local, cloud);
+
+        assertEquals(1, countOccurrences(merged.trackerXml, "<topic "));
+        assertTrue(merged.trackerXml.contains("id=\"original\""));
+        assertTrue(merged.trackerXml.contains("guidance=\"Updated note\""));
+        assertEquals(Long.valueOf(75L), merged.topicCredits.get("original"));
+    }
+
+    private static int countOccurrences(String value, String target) {
+        int count = 0;
+        int index = 0;
+        while ((index = value.indexOf(target, index)) >= 0) {
+            count++;
+            index += target.length();
+        }
+        return count;
+    }
+
+    private TrackerStore storeFromXml(String xml) throws IOException {
+        Files.write(new File(directory, "tracker.xml").toPath(),
+                xml.getBytes(StandardCharsets.UTF_8));
+        return new TrackerStore(directory);
+    }
+
     @Test public void curriculumTopicsUnlockFromCurrentChecklistProgress() throws IOException {
         TrackerStore store = new TrackerStore(directory);
         TrackerStore.Topic linux = store.getTopics().get(0);
@@ -182,6 +440,29 @@ public final class TrackerStoreIntegrationTest {
         store.addReadingLog(today, topic.id, 30, 0, "Study notes");
         assertEquals(3600L, TrackerMetrics.topicStudySeconds(store, topic.id));
         assertEquals(0L, TrackerMetrics.topicStudySeconds(store, "unrelated-topic"));
+    }
+
+    @Test public void deletingReadingLogHidesItButPreservesTopicAndGraphTime()
+            throws IOException {
+        TrackerStore store = new TrackerStore(directory);
+        TrackerStore.Topic topic = store.getTopics().get(0);
+        LocalDate day = LocalDate.now();
+        store.addReadingLog(day.toString(), topic.id, 30, 4, "Keep credited time");
+        String readingId = store.getReadingLogs().get(0).id;
+
+        store.deleteReadingLog(readingId);
+
+        assertTrue(store.getReadingLogs().isEmpty());
+        assertEquals(1800L, TrackerMetrics.topicStudySeconds(store, topic.id));
+        assertEquals(1800L, TrackerMetrics.studySecondsOnDay(store, day));
+        assertEquals(1800, TrackerMetrics.week(
+                store, day.with(DayOfWeek.MONDAY)).sessionSeconds);
+
+        TrackerStore reloaded = new TrackerStore(directory);
+        assertTrue(reloaded.getReadingLogs().isEmpty());
+        assertEquals(1, reloaded.getReadingTimeEntries().size());
+        assertEquals(1800L, TrackerMetrics.topicStudySeconds(reloaded, topic.id));
+        assertEquals(1800L, TrackerMetrics.studySecondsOnDay(reloaded, day));
     }
 
     @Test public void earlierTopicTimeDoesNotChangeDatedStudyTotals() throws IOException {

@@ -2951,6 +2951,7 @@ drawable abc_textfield_search_material
 drawable abc_vector_test
 drawable avd_hide_password
 drawable avd_show_password
+drawable bg_account_badge
 drawable bg_botanical_overlay
 drawable bg_focus_hero
 drawable btn_checkbox_checked_mtrl
@@ -3153,6 +3154,7 @@ id accessibility_custom_action_6
 id accessibility_custom_action_7
 id accessibility_custom_action_8
 id accessibility_custom_action_9
+id account_badge
 id action_bar
 id action_bar_activity_content
 id action_bar_container
@@ -3506,6 +3508,8 @@ id stop
 id stretch
 id submenuarrow
 id submit_area
+id sync_progress_banner
+id sync_progress_indicator
 id tabMode
 id tabs
 id tag_accessibility_actions
@@ -3842,6 +3846,7 @@ string common_open_on_phone
 string common_signin_button_text
 string common_signin_button_text_long
 string copy_toast_msg
+string default_web_client_id
 string error_a11y_label
 string error_icon_content_description
 string exposed_dropdown_menu_content_description
@@ -5252,4 +5257,3 @@ styleable ViewBackgroundHelper android_background backgroundTint backgroundTintM
 styleable ViewPager2 android_orientation
 styleable ViewStubCompat android_id android_layout android_inflatedId
 xml image_share_filepaths
-xml share_paths

@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.personal.studytracker-mergeDebugResources-38:/values-en-rXC/values-en-rXC.xml",
+            "outputFile": "com.personal.studytracker-mergeDebugResources-37:/values-en-rXC/values-en-rXC.xml",
             "map": [
                 {
                     "source": "/data/gradle/caches/8.9/transforms/9a04cc05e5be319fb43b8757daab8800/transformed/credentials-1.2.0-rc01/res/values-en-rXC/values-en-rXC.xml",

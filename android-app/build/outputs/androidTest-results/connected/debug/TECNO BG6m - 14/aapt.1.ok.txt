@@ -1,7 +1,7 @@
-EXECUTING: /data/Android/Sdk/build-tools/34.0.0/aapt dump badging /home/king/Desktop/Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk
-CURRENT_WORKING_DIRECTORY: /home/king/Desktop/Tracker/android-app
-START_TIME: 2026-11-22 15:30:44.254
-START_TIME-NANOS: 2026-11-22 15:30:44.254530812
+EXECUTING: /data/Android/Sdk/build-tools/34.0.0/aapt dump badging /home/king/Habit-Tracker/android-app/build/outputs/apk/debug/StudyTracker-debug.apk
+CURRENT_WORKING_DIRECTORY: /home/king/Habit-Tracker
+START_TIME: 2026-12-02 18:17:25.620
+START_TIME-NANOS: 2026-12-02 18:17:25.620185313
 ENVIRONMENT:
 
 *****************************************
@@ -11,13 +11,17 @@ package: name='com.personal.studytracker' versionCode='1' versionName='1.0' plat
 sdkVersion:'26'
 targetSdkVersion:'35'
 uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.USE_FULL_SCREEN_INTENT'
 uses-permission: name='android.permission.VIBRATE'
 uses-permission: name='android.permission.SCHEDULE_EXACT_ALARM'
+uses-permission: name='android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'
 uses-permission: name='android.permission.FOREGROUND_SERVICE'
 uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
 uses-permission: name='android.permission.FOREGROUND_SERVICE_SPECIAL_USE'
 uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='com.google.android.providers.gsf.permission.READ_GSERVICES'
 uses-permission: name='com.personal.studytracker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 application-label:'Sylvara'
 application-label-af:'Sylvara'
@@ -122,6 +126,7 @@ feature-group: label=''
   uses-feature: name='android.hardware.screen.portrait'
   uses-implied-feature: name='android.hardware.screen.portrait' reason='one or more activities have specified a portrait orientation'
 main
+other-activities
 other-receivers
 other-services
 supports-screens: 'small' 'normal' 'large' 'xlarge'
@@ -129,7 +134,7 @@ supports-any-density: 'true'
 locales: '--_--' 'af' 'am' 'ar' 'as' 'az' 'be' 'bg' 'bn' 'bs' 'ca' 'cs' 'da' 'de' 'el' 'en-AU' 'en-CA' 'en-GB' 'en-IN' 'en-XC' 'es' 'es-419' 'es-US' 'et' 'eu' 'fa' 'fi' 'fr' 'fr-CA' 'gl' 'gu' 'hi' 'hr' 'hu' 'hy' 'in' 'is' 'it' 'iw' 'ja' 'ka' 'kk' 'km' 'kn' 'ko' 'ky' 'lo' 'lt' 'lv' 'mk' 'ml' 'mn' 'mr' 'ms' 'my' 'nb' 'ne' 'nl' 'or' 'pa' 'pl' 'pt' 'pt-BR' 'pt-PT' 'ro' 'ru' 'si' 'sk' 'sl' 'sq' 'sr' 'sr-Latn' 'sv' 'sw' 'ta' 'te' 'th' 'tl' 'tr' 'uk' 'ur' 'uz' 'vi' 'zh-CN' 'zh-HK' 'zh-TW' 'zu'
 densities: '120' '160' '240' '320' '480' '640' '65534'
 ===================
-END_TIME: 2026-11-22 15:30:44.326
-END_TIME-NANOS: 2026-11-22 15:30:44.326815727
-DURATION: 72ms
+END_TIME: 2026-12-02 18:17:25.681
+END_TIME-NANOS: 2026-12-02 18:17:25.681206871
+DURATION: 61ms
 EXIT CODE: 0
