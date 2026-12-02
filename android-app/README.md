@@ -15,10 +15,10 @@ keeping Sylvara's own colors, artwork, and layout.
 Primary actions use mint fills, secondary actions use outlined evergreen
 surfaces, and buttons keep consistent 48dp touch targets with clear ripple and
 disabled states. Timer pause/resume and date navigation use accessible icon
-buttons. While timing, save and pause are grouped as balanced, compact
-rounded-rectangle actions rather than oversized or circular buttons. Add and
-focus actions include compact leading icons, and topic dropdowns use the app's
-evergreen palette.
+buttons. Timer start, pause, resume, stop, and reset use clear circular icon
+controls inspired by familiar clock interfaces, with accessible descriptions.
+Alarm sound is presented as a settings row, and independent clock actions share
+a balanced two-button row.
 
 ## Build and install
 
@@ -93,6 +93,11 @@ Per-topic study time includes saved sessions and reading logs, plus active or
 completed independent timers that have not been saved as sessions. The active
 focus timer is reflected live while it runs; removing an independent clock
 keeps its elapsed time in the topic total.
+Choose **Edit topic time** once at the top of Learn to open its dedicated
+editor, then select any topic. The editor only adds hours/minutes; it cannot
+reduce previously logged time. This undated time is added to the topic's
+all-time comparison only; it is not added to a dated session or the weekly
+activity graph. The Review chart remains based on dated activity.
 Study-session topic fields are dropdowns populated from the saved curriculum,
 including topics added in Learn; sessions also save the selected topic ID so
 renaming a topic does not break its history. Each `<reading>` in
@@ -103,9 +108,9 @@ monthly, and per-topic study-time totals; page counts are summarized in
 Reading history when provided.
 Study sessions can have optional `intention`, `recap`, and `distractions`
 attributes. Older XML files without these attributes continue to load.
-Timer-session intentions, reflections, and distraction notes can be reviewed
-under each topic in the Study tab's Time by Topic section. The Review chart
-includes focus sessions and any reading records retained from earlier versions.
+Timer-session intentions, reflections, and distraction notes are stored with
+each saved session. The Review chart includes focus sessions and any reading
+records retained from earlier versions.
 
 The Today tab brings together today's check-ins, focus time, number goals,
 streaks, and a short dated plan. Its learning-progress prompt points to the
@@ -129,7 +134,7 @@ before saving. While either mode is running, an ongoing phone notification
 shows a live countdown or elapsed stopwatch, the selected topic, and a
 Pause action while running. When paused, it offers both Resume and Stop & save;
 stopping from either the notification or Study screen saves the session in
-Time by Topic. Tapping the notification opens Sylvara. The notification is
+the selected topic's history. Tapping the notification opens Sylvara. The notification is
 quiet and remains visible while the app is in the background. Choose the focus
 alarm sound from the Study timer.
 The Study tab also provides independent countdown timers and stopwatch
@@ -137,10 +142,10 @@ sessions. Multiple clocks can run concurrently with one another and with the
 focus timer. Each stopwatch supports laps and can be saved as a study session;
 independent timer and stopwatch state persists across app restarts, and
 countdown alarms are restored after device restarts.
-The Study screen keeps the focus timer and a collapsed Time by Topic summary.
-Expand it to filter saved timer-session counts and totals by topic for the last
-7 days, 30 days, or all time; topics are ranked by focused time. You can
-optionally add a session intention, jot distractions without pausing, and save
+The Study screen keeps the focus timer, reading logger, and reading history.
+Use **Countdown** and **Stopwatch** to switch between independent clocks;
+switching views does not stop or change the other clock. You can optionally
+add a session intention, jot distractions without pausing, and save
 a short reflection when a session ends. These notes are stored with the session
 in XML. Focus/break cycles are not part of the timer controls; each countdown
 runs as a single timer.

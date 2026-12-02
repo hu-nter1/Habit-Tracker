@@ -150,6 +150,46 @@ public final class TrackerStoreIntegrationTest {
         assertEquals(0L, TrackerMetrics.topicStudySeconds(store, "unrelated-topic"));
     }
 
+    @Test public void earlierTopicTimeDoesNotChangeDatedStudyTotals() throws IOException {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "multi_clocks", Context.MODE_PRIVATE);
+        Map<String, ?> original = new HashMap<>(prefs.getAll());
+        try {
+            TrackerStore store = new TrackerStore(directory);
+            store.addTopic("Prior time test " + UUID.randomUUID(), "");
+            TrackerStore.Topic topic = store.getTopics().get(store.getTopics().size() - 1);
+            store.addSession(LocalDate.now().toString(), "09:00", "09:30",
+                    1800, topic.id, topic.name, false);
+            LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
+            long datedStudyBefore = TrackerMetrics.week(store, monday).sessionSeconds;
+            long totalBefore = MultiTimerStore.topicStudySeconds(context, topic.id);
+
+            MultiTimerStore.creditTopicTime(context, topic.id, 3 * 3600L + 20 * 60L);
+
+            assertEquals(1800L, TrackerMetrics.topicStudySeconds(store, topic.id));
+            assertEquals(datedStudyBefore, TrackerMetrics.week(store, monday).sessionSeconds);
+            assertEquals(totalBefore + 3 * 3600L + 20 * 60L,
+                    MultiTimerStore.topicStudySeconds(context, topic.id));
+            assertEquals(3 * 3600L + 20 * 60L,
+                    MultiTimerStore.creditedTopicSeconds(context, topic.id));
+            MultiTimerStore.creditTopicTime(context, topic.id, -3600L);
+            assertEquals(3 * 3600L + 20 * 60L,
+                    MultiTimerStore.creditedTopicSeconds(context, topic.id));
+        } finally {
+            android.content.SharedPreferences.Editor restore = prefs.edit();
+            for (String key : prefs.getAll().keySet()) {
+                if (key.startsWith("topic_credit_")) restore.remove(key);
+            }
+            for (Map.Entry<String, ?> entry : original.entrySet()) {
+                if (entry.getKey().startsWith("topic_credit_")) {
+                    restore.putLong(entry.getKey(), (Long) entry.getValue());
+                }
+            }
+            restore.apply();
+        }
+    }
+
     @Test public void cycleDurationsValidateAndFitTotalFocusTime() {
         assertFalse(TimerAlarmScheduler.isValidCycleFocusMinutes(4));
         assertTrue(TimerAlarmScheduler.isValidCycleFocusMinutes(5));

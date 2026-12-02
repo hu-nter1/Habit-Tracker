@@ -91,6 +91,7 @@ public final class MainActivity extends AppCompatActivity {
     private static final String BUTTON_DARK = "#173F37";
     private static final String BUTTON_SURFACE = "#214A40";
     private static final String BUTTON_OUTLINE = "#648C79";
+    private static final String KEY_SELECTED_STUDY_STOPWATCH = "selected_study_stopwatch";
     private static final int ACTION_BUTTON_HEIGHT_DP = 48;
     private static final String[] TABS = {
             "Today", "Habits", "Study", "Review", "Learn"
@@ -152,6 +153,10 @@ public final class MainActivity extends AppCompatActivity {
     private boolean startTimerAfterBatterySettings;
     private boolean skipMultiClockBatteryPrompt;
     private boolean startMultiClockAfterBatterySettings;
+    private String editingTopicTimeId = "";
+    private String readingHistoryQuery = "";
+    private LocalDate readingHistoryFrom;
+    private LocalDate readingHistoryTo;
     private String pendingMultiClockTitle = "";
     private boolean pendingMultiClockStopwatch;
     private int pendingMultiClockSeconds;
@@ -194,7 +199,7 @@ public final class MainActivity extends AppCompatActivity {
     private String cyclePreset = "Custom";
     private TextView timerStatus;
     private TextView timerCountdown;
-    private MaterialButton timerActionButton;
+    private FrameLayout timerActionButton;
     private FocusSproutView focusSprout;
     private TextView headerDateTime;
     private TextView durationIntro;
@@ -341,7 +346,6 @@ public final class MainActivity extends AppCompatActivity {
         if (!isTimerAlarmRinging()) return;
         LinearLayout alarmCard = addCardBody(content, Color.parseColor(AMBER));
         alarmCard.addView(text("Your focus session is complete", 16, true));
-        addCardHintTo(alarmCard, "Stop the sound now or snooze it for five minutes.");
         LinearLayout actions = row();
         MaterialButton dismiss = primaryButton();
         dismiss.setText("Dismiss alarm");
@@ -363,10 +367,13 @@ public final class MainActivity extends AppCompatActivity {
         @Override public void run() {
             if (!timerRunning || timerStatus == null) return;
             if (timerPaused) return;
+            boolean stopwatchPanelSelected = stopwatchMode && !timerStopwatch;
             if (timerStopwatch) {
                 long elapsedMillis = activeStopwatchMillis(System.currentTimeMillis());
-                if (timerStatus != null) timerStatus.setText("Stopwatch");
-                if (timerCountdown != null) {
+                if (!stopwatchPanelSelected && timerStatus != null) {
+                    timerStatus.setText("Stopwatch");
+                }
+                if (!stopwatchPanelSelected && timerCountdown != null) {
                     String elapsedLabel = formatStopwatchPrecise(elapsedMillis);
                     timerCountdown.setText(elapsedLabel);
                     timerCountdown.setContentDescription("Elapsed time " + elapsedLabel);
@@ -392,12 +399,14 @@ public final class MainActivity extends AppCompatActivity {
                             Toast.LENGTH_LONG).show();
                     return;
                 }
-                timerStatus.setText("Finishing your session…");
+                if (!stopwatchPanelSelected) timerStatus.setText("Finishing your session…");
                 handler.postDelayed(this, 300);
                 return;
             }
-            timerStatus.setText(timerCycleBreak ? "Rest and reset" : "Focusing");
-            if (timerCountdown != null) {
+            if (!stopwatchPanelSelected) {
+                timerStatus.setText(timerCycleBreak ? "Rest and reset" : "Focusing");
+            }
+            if (!stopwatchPanelSelected && timerCountdown != null) {
                 String countdown = formatClock((int) remaining);
                 timerCountdown.setText(countdown);
                 timerCountdown.setContentDescription("Time remaining " + countdown);
@@ -408,7 +417,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private final Runnable multiClockTick = new Runnable() {
         @Override public void run() {
-            if (!"Study".equals(activeTab) || multiClockTimeViews.isEmpty()) return;
+            if (!"Study".equals(activeTab)) return;
             long now = System.currentTimeMillis();
             boolean running = false;
             for (MultiTimerStore.Clock clock : MultiTimerStore.getClocks(MainActivity.this)) {
@@ -422,6 +431,15 @@ public final class MainActivity extends AppCompatActivity {
                 time.setText(label);
                 time.setContentDescription(clock.stopwatch
                         ? "Elapsed time " + label : "Time remaining " + label);
+            }
+            MultiTimerStore.Clock selectedStopwatch = selectedStudyStopwatch();
+            if (stopwatchMode && !timerStopwatch && selectedStopwatch != null
+                    && selectedStopwatch.isRunning() && timerCountdown != null) {
+                String label = formatStopwatchPrecise(selectedStopwatch.elapsedMillis(now));
+                timerCountdown.setText(label);
+                timerCountdown.setContentDescription("Elapsed time " + label);
+                if (timerStatus != null) timerStatus.setText("Stopwatch");
+                running = true;
             }
             if (running) handler.postDelayed(this, 50L);
         }
@@ -557,6 +575,12 @@ public final class MainActivity extends AppCompatActivity {
     @Override public void onBackPressed() {
         if ("Settings".equals(activeTab)) {
             closeSettings();
+            return;
+        }
+        if ("Learn".equals(activeTab) && !editingTopicTimeId.isEmpty()) {
+            editingTopicTimeId = "";
+            resetScrollOnRender = true;
+            render();
             return;
         }
         super.onBackPressed();
@@ -902,13 +926,13 @@ public final class MainActivity extends AppCompatActivity {
 
         sectionTitle("Today's habits");
         if (habits.isEmpty()) {
-            addHint("Your routine starts here. Add a habit to build a steady daily rhythm.");
+            addHint("No habits yet.");
             addPrimaryButton(content, "Add your first habit", () -> {
                 selectTab("Habits");
                 content.post(() -> editHabit(null));
             });
         } else if (scheduledHabits.isEmpty()) {
-            addHint("No habits are scheduled for today. See all habits in the Habits tab.");
+            addHint("No habits today.");
         } else {
             LinearLayout habitProgress = addCardBody(content, Color.parseColor(GREEN));
             TextView progressLabel = text(completedHabits + " of " + scheduledHabits.size()
@@ -1288,7 +1312,6 @@ public final class MainActivity extends AppCompatActivity {
         });
         content.addView(comingUpToggle, cardParams());
         if (!todayComingUpExpanded) return;
-        addHint("Make a little room for what matters over the next few days.");
         LinearLayout dates = row();
         for (int i = 1; i <= 3; i++) {
             LocalDate day = today.plusDays(i);
@@ -1720,7 +1743,7 @@ public final class MainActivity extends AppCompatActivity {
         if (habits.isEmpty()) {
             renderEmptyHabitsState();
         } else if (scheduledHabits.isEmpty()) {
-            addHint("No habits are scheduled for this day.");
+            addHint("No habits today.");
         }
         if (!habits.isEmpty()) {
             LinearLayout habitFilter = row();
@@ -1786,7 +1809,6 @@ public final class MainActivity extends AppCompatActivity {
         habitSearchRow.setVisibility(displayedHabits.isEmpty() ? View.GONE : View.VISIBLE);
         if (!displayedHabits.isEmpty()) {
             if (habitDate.isAfter(LocalDate.now())) {
-                addHint("Pick the habits you want to focus on. Mark them complete when the day arrives.");
             }
             String normalizedHabitSearch = habitSearch.trim().toLowerCase(Locale.ROOT);
             int visibleHabits = 0;
@@ -1823,7 +1845,7 @@ public final class MainActivity extends AppCompatActivity {
                 habitRow.setOnClickListener(view -> editHabit(habit));
                 body.addView(habitRow);
             }
-            if (visibleHabits == 0) addHint("No habits match that search.");
+            if (visibleHabits == 0) addHint("No matches.");
         }
         if (!habits.isEmpty()) addPrimaryButton(content, "Add habit", () -> editHabit(null));
 
@@ -2056,10 +2078,9 @@ public final class MainActivity extends AppCompatActivity {
         controlsCard.addView(controls);
 
         if (habits.isEmpty()) {
-            addHint("Your weekly check-ins will appear here after you add habits.");
+            addHint("No check-ins yet.");
             return;
         }
-        addHint("Only today can be checked off here. Upcoming days are for planning.");
         String[] dayLabels = {"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"};
         for (TrackerStore.Habit habit : habits) {
             LinearLayout body = addCardBody(content, Color.parseColor(
@@ -2144,7 +2165,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderSettings() {
-        pageHeader("Settings", "App-wide reminders and data tools.");
+        pageHeader("Settings", "Reminders & data");
         LinearLayout reminderCard = addCardBody(content, Color.parseColor(GREEN));
         reminderCard.addView(text("Weekly review reminder", 15, true));
         reminderCard.addView(text("Choose when Sylvara nudges you to review the week.",
@@ -2346,7 +2367,6 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderTargets() {
         sectionTitle("Goals & targets");
-        addHint("Track a number you care about, like pages read, minutes studied, or practice problems.");
         sectionTitle("Log a measurement");
         LinearLayout entryForm = addCardBody(content, Color.parseColor(GREEN));
         EditText entryDate = input("Date (YYYY-MM-DD)", InputType.TYPE_CLASS_DATETIME);
@@ -2489,12 +2509,16 @@ public final class MainActivity extends AppCompatActivity {
         MaterialButton stopwatchModeButton = miniButton("Stopwatch");
         styleModeButton(countdownMode, !stopwatchMode);
         styleModeButton(stopwatchModeButton, stopwatchMode);
-        countdownMode.setEnabled(!timerRunning);
-        stopwatchModeButton.setEnabled(!timerRunning);
+        countdownMode.setContentDescription(timerRunning
+                ? "Switch to countdown mode; this will stop and save the current session"
+                : "Switch to countdown mode");
+        stopwatchModeButton.setContentDescription(timerRunning
+                ? "Switch to stopwatch mode; this will stop and save the current session"
+                : "Switch to stopwatch mode");
         countdownMode.setOnClickListener(view -> setStopwatchMode(false));
         stopwatchModeButton.setOnClickListener(view -> setStopwatchMode(true));
-        modeBar.addView(countdownMode, new LinearLayout.LayoutParams(0, dp(22), 1));
-        LinearLayout.LayoutParams stopwatchParams = new LinearLayout.LayoutParams(0, dp(22), 1);
+        modeBar.addView(countdownMode, new LinearLayout.LayoutParams(0, dp(48), 1));
+        LinearLayout.LayoutParams stopwatchParams = new LinearLayout.LayoutParams(0, dp(48), 1);
         stopwatchParams.setMarginStart(dp(6));
         modeBar.addView(stopwatchModeButton, stopwatchParams);
         timerCard.addView(modeBar);
@@ -2534,16 +2558,38 @@ public final class MainActivity extends AppCompatActivity {
         Uri timerSound = timerSoundValue.isEmpty() ? null : Uri.parse(timerSoundValue);
         Uri displayedTimerSound = timerSound == null
                 ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : timerSound;
-        MaterialButton timerSoundButton = outlinedButton();
-        stylePageOutlinedButton(timerSoundButton);
-        timerSoundButton.setText("Timer alarm sound · "
+        LinearLayout soundRow = row();
+        soundRow.setGravity(Gravity.CENTER_VERTICAL);
+        soundRow.setPadding(dp(14), 0, dp(12), 0);
+        soundRow.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1));
+        TextView soundLabel = text("Alarm sound", 14, true);
+        soundRow.addView(soundLabel, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView soundValue = text(getRingtoneTitle(displayedTimerSound), 13, false);
+        soundValue.setSingleLine(true);
+        soundValue.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        soundRow.addView(soundValue);
+        ImageView soundChevron = new ImageView(this);
+        soundChevron.setImageResource(R.drawable.ic_action_chevron_right);
+        soundChevron.setColorFilter(Color.parseColor(PAGE_MUTED));
+        LinearLayout.LayoutParams soundChevronParams = new LinearLayout.LayoutParams(
+                dp(18), dp(18));
+        soundChevronParams.setMarginStart(dp(6));
+        soundRow.addView(soundChevron, soundChevronParams);
+        soundRow.setContentDescription("Choose timer alarm sound. "
                 + getRingtoneTitle(displayedTimerSound));
-        timerSoundButton.setContentDescription("Choose timer alarm sound");
-        timerSoundButton.setOnClickListener(view -> chooseTimerSound(timerSound));
-        LinearLayout.LayoutParams timerSoundButtonParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
-        timerSoundButtonParams.bottomMargin = dp(12);
-        timerCard.addView(timerSoundButton, timerSoundButtonParams);
+        soundRow.setFocusable(true);
+        soundRow.setClickable(true);
+        android.graphics.drawable.Drawable soundRowShape =
+                roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1);
+        soundRow.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(
+                        Color.argb(42, 184, 227, 197)), soundRowShape, null));
+        soundRow.setOnClickListener(view -> chooseTimerSound(timerSound));
+        LinearLayout.LayoutParams soundRowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+        soundRowParams.bottomMargin = dp(12);
+        timerCard.addView(soundRow, soundRowParams);
         if (!timerCurriculumStep.isEmpty()) {
             addCardHintTo(timerCard, "Curriculum step · " + timerCurriculumStep);
         }
@@ -2551,12 +2597,20 @@ public final class MainActivity extends AppCompatActivity {
         LinearLayout timerFace = vertical();
         timerFace.setGravity(Gravity.CENTER);
         timerFace.setPadding(0, dp(24), 0, dp(20));
-        timerCountdown = text(timerRunning
-                ? (timerStopwatch
-                    ? formatStopwatchPrecise(activeStopwatchMillis(System.currentTimeMillis()))
-                    : formatClock((int) remainingTimerSeconds(System.currentTimeMillis())))
-                : stopwatchMode ? formatStopwatchPrecise(0L)
-                    : formatClock(selectedTimerDurationSeconds()),
+        boolean independentStopwatchView = stopwatchMode && !timerStopwatch;
+        MultiTimerStore.Clock shownStopwatch = independentStopwatchView
+                ? selectedStudyStopwatch() : null;
+        boolean shownStopwatchRunning = shownStopwatch != null && shownStopwatch.isRunning();
+        boolean shownStopwatchPaused = shownStopwatch != null && shownStopwatch.paused;
+        timerCountdown = text(independentStopwatchView
+                ? formatStopwatchPrecise(shownStopwatch == null ? 0L
+                        : shownStopwatch.elapsedMillis(System.currentTimeMillis()))
+                : timerRunning
+                    ? (timerStopwatch
+                        ? formatStopwatchPrecise(activeStopwatchMillis(System.currentTimeMillis()))
+                        : formatClock((int) remainingTimerSeconds(System.currentTimeMillis())))
+                    : stopwatchMode ? formatStopwatchPrecise(0L)
+                        : formatClock(selectedTimerDurationSeconds()),
                 38, true);
         timerCountdown.setTextColor(getColor(R.color.timer_accent));
         timerCountdown.setTypeface(android.graphics.Typeface.create(
@@ -2570,10 +2624,14 @@ public final class MainActivity extends AppCompatActivity {
         timerCountdown.setContentDescription(timerStopwatch || stopwatchMode
                 ? "Elapsed time " + timerCountdown.getText()
                 : "Time remaining " + timerCountdown.getText());
-        timerStatus = text(timerRunning
-                ? timerPaused ? "Paused"
-                    : timerCycleBreak ? "Break" : timerStopwatch ? "Stopwatch" : "Focusing"
-                : "Ready", 10, false);
+        timerStatus = text(independentStopwatchView
+                ? shownStopwatch == null ? "Ready"
+                    : shownStopwatch.complete ? "Saved"
+                    : shownStopwatchPaused ? "Paused" : "Stopwatch"
+                : timerRunning
+                    ? timerPaused ? "Paused"
+                        : timerCycleBreak ? "Break" : timerStopwatch ? "Stopwatch" : "Focusing"
+                    : "Ready", 10, false);
         timerStatus.setPadding(0, dp(3), 0, 0);
         timerStatus.setGravity(Gravity.CENTER);
         timerStatus.setSingleLine(true);
@@ -2594,73 +2652,137 @@ public final class MainActivity extends AppCompatActivity {
             }
         }
 
-        timerActionButton = primaryButton();
         boolean alarmRinging = isTimerAlarmRinging();
-        timerActionButton.setText(alarmRinging ? "Dismiss alarm" : stopwatchMode
-                ? "Start stopwatch" : "Start timer");
-        timerActionButton.setContentDescription(alarmRinging
-                ? "Dismiss focus timer alarm" : stopwatchMode
-                    ? "Start stopwatch"                     : "Start timer");
-        timerActionButton.setIcon(getDrawable(R.drawable.ic_tab_sessions));
-        timerActionButton.setIconTint(android.content.res.ColorStateList.valueOf(
-                Color.parseColor(BUTTON_DARK)));
-        timerActionButton.setIconSize(dp(20));
-        timerActionButton.setIconPadding(dp(8));
+        timerActionButton = timerCircleButton(R.drawable.ic_action_play,
+                stopwatchMode ? "Start stopwatch" : "Start timer", true);
         timerActionButton.setOnClickListener(view -> {
             if (alarmRinging) dismissAlarm();
+            else if (independentStopwatchView) startSelectedStudyStopwatch();
             else startTimer();
         });
         if (alarmRinging) timerActionButton.setVisibility(View.GONE);
         timerCard.addView(timerFace, faceParams);
-        if (timerStopwatch) renderMainStopwatchLaps(timerCard);
-        if (timerRunning) {
+        if (independentStopwatchView && shownStopwatch != null
+                && !shownStopwatch.laps.isEmpty()) {
+            renderIndependentStopwatchLaps(timerCard, shownStopwatch);
+        } else if (timerStopwatch) {
+            renderMainStopwatchLaps(timerCard);
+        }
+        if (independentStopwatchView) {
+            if (shownStopwatchRunning || shownStopwatchPaused) {
+                LinearLayout timerActions = row();
+                timerActions.setGravity(Gravity.CENTER);
+                FrameLayout stopButton = timerCircleButton(R.drawable.ic_action_stop,
+                        "Save stopwatch as a study session", false);
+                stopButton.setOnClickListener(view -> saveMultiStopwatch(shownStopwatch));
+                timerActions.addView(stopButton,
+                        new LinearLayout.LayoutParams(dp(64), dp(64)));
+                FrameLayout runButton = timerCircleButton(
+                        shownStopwatchPaused ? R.drawable.ic_action_play
+                                : R.drawable.ic_action_pause,
+                        shownStopwatchPaused ? "Resume stopwatch" : "Pause stopwatch",
+                        shownStopwatchPaused);
+                runButton.setOnClickListener(view -> {
+                    if (shownStopwatchPaused) {
+                        MultiTimerStore.resume(
+                                this, shownStopwatch.id, System.currentTimeMillis());
+                    } else {
+                        MultiTimerStore.pause(
+                                this, shownStopwatch.id, System.currentTimeMillis());
+                    }
+                    render();
+                });
+                LinearLayout.LayoutParams runParams = new LinearLayout.LayoutParams(
+                        dp(64), dp(64));
+                runParams.setMarginStart(dp(10));
+                timerActions.addView(runButton, runParams);
+                if (shownStopwatchRunning) {
+                    MaterialButton lapButton = miniButton("Lap");
+                    stylePageOutlinedButton(lapButton);
+                    lapButton.setContentDescription("Record stopwatch lap");
+                    lapButton.setOnClickListener(view -> {
+                        MultiTimerStore.addLap(
+                                this, shownStopwatch.id, System.currentTimeMillis());
+                        render();
+                    });
+                    LinearLayout.LayoutParams lapParams = new LinearLayout.LayoutParams(
+                            dp(68), dp(48));
+                    lapParams.setMarginStart(dp(10));
+                    timerActions.addView(lapButton, lapParams);
+                }
+                timerCard.addView(timerActions);
+            } else {
+                LinearLayout startActions = row();
+                startActions.setGravity(Gravity.CENTER);
+                startActions.addView(timerActionButton,
+                        new LinearLayout.LayoutParams(dp(68), dp(68)));
+                timerCard.addView(startActions);
+                if (shownStopwatch != null && shownStopwatch.complete) {
+                    addCardHintTo(timerCard, "Saved");
+                }
+            }
+        } else if (timerRunning) {
             LinearLayout timerActions = row();
             timerActions.setGravity(Gravity.CENTER);
             if (timerPaused) {
-                FrameLayout resumeButton = iconLabelActionButton(
-                        R.drawable.ic_action_play, "Resume", "Resume focus session",
-                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                FrameLayout resumeButton = timerCircleButton(
+                        R.drawable.ic_action_play, "Resume focus session", true);
                 resumeButton.setOnClickListener(view -> resumeTimer());
                 timerActions.addView(resumeButton, new LinearLayout.LayoutParams(
-                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP)));
-                FrameLayout stopButton = iconLabelActionButton(
+                        dp(64), dp(64)));
+                FrameLayout stopButton = timerCircleButton(
                         R.drawable.ic_action_stop,
-                        "Stop",
                         timerCycleBreak ? "Stop timer"
                                 : timerStopwatch ? "Stop stopwatch and save session"
                                 : "Stop focus session and save",
-                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                        false);
                 stopButton.setOnClickListener(view -> stopTimer());
                 LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(
-                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                        dp(64), dp(64));
                 stopParams.setMarginStart(dp(10));
                 timerActions.addView(stopButton, stopParams);
                 if (timerStopwatch) addMainStopwatchLapButton(timerActions);
             } else {
-                FrameLayout stopButton = iconLabelActionButton(
+                FrameLayout stopButton = timerCircleButton(
                         R.drawable.ic_action_stop,
-                        "Stop",
                         timerCycleBreak ? "Stop timer"
                                 : timerStopwatch ? "Stop stopwatch and save session"
                                 : "Stop focus session and save",
-                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                        false);
                 stopButton.setOnClickListener(view -> stopTimer());
                 timerActions.addView(stopButton, new LinearLayout.LayoutParams(
-                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP)));
-                FrameLayout pauseButton = iconLabelActionButton(
-                        R.drawable.ic_action_pause, "Pause", "Pause focus timer",
-                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                        dp(64), dp(64)));
+                FrameLayout pauseButton = timerCircleButton(
+                        R.drawable.ic_action_pause, "Pause focus timer", true);
                 pauseButton.setOnClickListener(view -> pauseTimer());
                 LinearLayout.LayoutParams pauseParams = new LinearLayout.LayoutParams(
-                        dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
+                        dp(64), dp(64));
                 pauseParams.setMarginStart(dp(10));
                 timerActions.addView(pauseButton, pauseParams);
                 if (timerStopwatch) addMainStopwatchLapButton(timerActions);
             }
             timerCard.addView(timerActions);
-        } else {
-            timerCard.addView(timerActionButton);
-            if (!alarmRinging) addSecondaryButton(timerCard, "Reset", this::resetTimerInput);
+        } else if (!alarmRinging) {
+            LinearLayout timerActions = row();
+            timerActions.setGravity(Gravity.CENTER);
+            if (!stopwatchMode) {
+                FrameLayout resetButton = timerCircleButton(
+                        android.R.drawable.ic_popup_sync, "Reset timer duration", false);
+                resetButton.setOnClickListener(view -> resetTimerInput());
+                timerActions.addView(resetButton, new LinearLayout.LayoutParams(
+                        dp(64), dp(64)));
+                LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(
+                        dp(68), dp(68));
+                startParams.setMarginStart(dp(20));
+                timerActions.addView(timerActionButton, startParams);
+            } else {
+                timerActions.addView(timerActionButton, new LinearLayout.LayoutParams(
+                        dp(68), dp(68)));
+                if (shownStopwatch != null && shownStopwatch.complete) {
+                    addCardHintTo(timerCard, "Saved");
+                }
+            }
+            timerCard.addView(timerActions);
         }
         if (timerRunning && timerStopwatch) {
             MaterialButton discard = outlinedButton();
@@ -2675,7 +2797,6 @@ public final class MainActivity extends AppCompatActivity {
         }
 
         renderMultiClocks();
-        renderTopicStudySummary();
         sectionTitle("Log reading time");
         renderReadingLogForm();
         sectionTitle("Reading history");
@@ -2694,15 +2815,35 @@ public final class MainActivity extends AppCompatActivity {
         multiClockTimeViews.clear();
         sectionTitle("Independent timers and stopwatches");
         LinearLayout card = addCardBody(content, getColor(R.color.timer_accent));
-        addHintTo(card, "These run independently of your focus timer and each other.");
-        addSecondaryButton(card, "New countdown timer",
-                () -> showMultiClockDialog(false));
-        addSecondaryButton(card, "New stopwatch session",
-                () -> showMultiClockDialog(true));
+        LinearLayout launchActions = row();
+        MaterialButton newTimer = miniButton("Timer");
+        stylePageOutlinedButton(newTimer);
+        newTimer.setIcon(getDrawable(R.drawable.ic_action_add));
+        newTimer.setIconTint(android.content.res.ColorStateList.valueOf(
+                Color.parseColor(PAGE_TEXT)));
+        newTimer.setIconSize(dp(18));
+        newTimer.setIconPadding(dp(6));
+        newTimer.setContentDescription("New countdown timer");
+        newTimer.setOnClickListener(view -> showMultiClockDialog(false));
+        MaterialButton newStopwatch = miniButton("Stopwatch");
+        stylePageOutlinedButton(newStopwatch);
+        newStopwatch.setIcon(getDrawable(R.drawable.ic_action_add));
+        newStopwatch.setIconTint(android.content.res.ColorStateList.valueOf(
+                Color.parseColor(PAGE_TEXT)));
+        newStopwatch.setIconSize(dp(18));
+        newStopwatch.setIconPadding(dp(6));
+        newStopwatch.setContentDescription("New stopwatch session");
+        newStopwatch.setOnClickListener(view -> showMultiClockDialog(true));
+        launchActions.addView(newTimer, new LinearLayout.LayoutParams(0, dp(48), 1));
+        LinearLayout.LayoutParams newStopwatchParams = new LinearLayout.LayoutParams(
+                0, dp(48), 1);
+        newStopwatchParams.setMarginStart(dp(8));
+        launchActions.addView(newStopwatch, newStopwatchParams);
+        card.addView(launchActions);
 
         List<MultiTimerStore.Clock> clocks = MultiTimerStore.getClocks(this);
         if (clocks.isEmpty()) {
-            addCardHintTo(card, "No independent timers or stopwatches yet.");
+            addCardHintTo(card, "No clocks.");
             return;
         }
         long now = System.currentTimeMillis();
@@ -3299,8 +3440,6 @@ public final class MainActivity extends AppCompatActivity {
         parent.addView(selectedLabel);
         parent.addView(durationSlider, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
-        addCardHintTo(parent,
-                "Green = focus · amber = break · tap to edit · long-press focus to remove.");
     }
 
     private String cycleSummaryText(List<CycleSegment> segments) {
@@ -3511,8 +3650,7 @@ public final class MainActivity extends AppCompatActivity {
         LinearLayout gardenCopy = vertical();
         gardenCopy.addView(text("Your focus garden", 14, true));
         addCardHintTo(gardenCopy, totalSeconds == 0
-                ? "Your first session plants a seed."
-                : formatDuration(totalSeconds) + " focused · keep growing.");
+                ? "No focus yet." : formatDuration(totalSeconds) + " focused");
         gardenRow.addView(gardenCopy, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         FocusGardenView garden = new FocusGardenView(this, totalSeconds / 60);
@@ -3774,12 +3912,58 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void setStopwatchMode(boolean enabled) {
-        if (timerRunning) return;
+        if (stopwatchMode == enabled) return;
         stopwatchMode = enabled;
         getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
                 .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH_MODE, enabled)
                 .apply();
         render();
+    }
+
+    private MultiTimerStore.Clock selectedStudyStopwatch() {
+        String id = getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE)
+                .getString(KEY_SELECTED_STUDY_STOPWATCH, "");
+        return id.isEmpty() ? null : MultiTimerStore.find(this, id);
+    }
+
+    private void startSelectedStudyStopwatch() {
+        MultiTimerStore.Clock existing = selectedStudyStopwatch();
+        if (existing != null && !existing.complete) {
+            if (existing.paused) {
+                MultiTimerStore.resume(this, existing.id, System.currentTimeMillis());
+                render();
+            }
+            return;
+        }
+        TrackerStore.Topic activeTopic = TrackerMetrics.currentActiveTopic(store);
+        String topicId = timerTopicIdValue;
+        String topicName = timerTopicValue;
+        if ((topicId == null || topicId.isEmpty()) && activeTopic != null) {
+            topicId = activeTopic.id;
+            topicName = activeTopic.name;
+        }
+        MultiTimerStore.Clock clock = MultiTimerStore.create(
+                this, "Stopwatch", true, 0,
+                topicId == null ? "" : topicId,
+                topicName == null ? "" : topicName,
+                System.currentTimeMillis());
+        getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_SELECTED_STUDY_STOPWATCH, clock.id)
+                .apply();
+        render();
+    }
+
+    private void renderIndependentStopwatchLaps(
+            LinearLayout parent, MultiTimerStore.Clock clock) {
+        long previous = 0L;
+        for (int i = 0; i < clock.laps.size(); i++) {
+            long total = clock.laps.get(i);
+            long split = Math.max(0L, total - previous);
+            addCardHintTo(parent, String.format(Locale.getDefault(),
+                    "Lap %02d   +%s   %s", i + 1,
+                    formatStopwatchPrecise(split), formatStopwatchPrecise(total)));
+            previous = total;
+        }
     }
 
     private void styleModeButton(MaterialButton button, boolean selected) {
@@ -3830,9 +4014,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderReadingLogForm() {
         LinearLayout form = addCardBody(content, getColor(R.color.outline));
-        form.addView(text("Log reading hours", 16, true));
-        addCardHintTo(form,
-                "Choose the date, hours, and what you were reading. Pick the current study topic or enter another target.");
+        form.addView(text("Log reading time", 16, true));
 
         EditText date = input("Date (YYYY-MM-DD)", InputType.TYPE_CLASS_DATETIME);
         date.setText(LocalDate.now().toString());
@@ -3840,14 +4022,32 @@ public final class MainActivity extends AppCompatActivity {
         addFieldLabel(form, "DATE");
         form.addView(date);
 
-        MaterialAutoCompleteTextView target = readingTargetField("");
-        addFieldLabel(form, "TARGET");
+        MaterialAutoCompleteTextView target = topicDropdown("Choose a topic", "", "");
+        addFieldLabel(form, "TOPIC");
         form.addView(target);
 
-        EditText hours = input("Hours read (e.g. 1.5)",
-                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        addFieldLabel(form, "TIME SPENT · HOURS");
-        form.addView(hours);
+        LinearLayout duration = row();
+        EditText hours = input("0", InputType.TYPE_CLASS_NUMBER);
+        EditText minutes = input("0", InputType.TYPE_CLASS_NUMBER);
+        LinearLayout hoursColumn = vertical();
+        addFieldLabel(hoursColumn, "HOURS");
+        hoursColumn.addView(hours);
+        duration.addView(hoursColumn, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout minutesColumn = vertical();
+        addFieldLabel(minutesColumn, "MINUTES");
+        minutesColumn.addView(minutes);
+        LinearLayout.LayoutParams minutesParams = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        minutesParams.setMarginStart(dp(10));
+        duration.addView(minutesColumn, minutesParams);
+        form.addView(duration);
+
+        EditText notes = input("Notes (optional)",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                        | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        addFieldLabel(form, "NOTES");
+        form.addView(notes);
 
         addPrimaryButton(form, "Save reading", () -> {
             LocalDate readingDay = parseDate(date, "Date");
@@ -3856,170 +4056,60 @@ public final class MainActivity extends AppCompatActivity {
                 date.setError("Reading can be logged for today or an earlier date");
                 return;
             }
+            String topicId = target.getTag() instanceof String
+                    ? (String) target.getTag() : "";
             String targetName = target.getText().toString().trim();
-            if (targetName.isEmpty()) {
-                target.setError("Choose or enter what you were reading");
+            if (topicId.isEmpty() || targetName.isEmpty()) {
+                target.setError("Choose a topic");
                 target.requestFocus();
                 return;
             }
-            int duration;
+            int durationMinutes;
             try {
-                double hoursRead = Double.parseDouble(hours.getText().toString().trim());
-                if (!Double.isFinite(hoursRead) || hoursRead <= 0 || hoursRead > 12) {
+                int hourCount = Integer.parseInt(hours.getText().toString().trim());
+                int minuteCount = Integer.parseInt(minutes.getText().toString().trim());
+                if (hourCount < 0 || hourCount > 12 || minuteCount < 0
+                        || minuteCount > 59 || hourCount * 60 + minuteCount <= 0
+                        || hourCount * 60 + minuteCount > 720) {
                     throw new NumberFormatException();
                 }
-                duration = (int) Math.round(hoursRead * 60);
-                if (duration < 1 || duration > 720) throw new NumberFormatException();
+                durationMinutes = hourCount * 60 + minuteCount;
             } catch (NumberFormatException exception) {
-                hours.setError("Enter more than 0 and up to 12 hours");
+                hours.setError("Enter a duration from 1 minute to 12 hours");
                 return;
             }
             runStoreAction(() -> {
-                store.addReadingLogForTarget(
-                        readingDay.toString(), targetName, duration, 0, "");
+                store.addReadingLog(readingDay.toString(), topicId,
+                        durationMinutes, 0, notes.getText().toString().trim());
                 Toast.makeText(this, "Reading saved", Toast.LENGTH_SHORT).show();
                 render();
             });
         });
     }
 
-    private void renderTopicStudySummary() {
-        android.content.SharedPreferences prefs = getSharedPreferences(
-                TimerAlarmScheduler.PREFS, MODE_PRIVATE);
-        boolean expanded = prefs.getBoolean("study_time_by_topic_expanded", false);
-        LinearLayout header = row();
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("Time by Topic", 18, true);
-        title.setTextColor(Color.parseColor(PAGE_TEXT));
-        title.setPadding(dp(6), dp(10), dp(6), dp(10));
-        header.addView(title, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        MaterialButton toggle = outlinedButton();
-        stylePageOutlinedButton(toggle);
-        toggle.setText(expanded ? "Hide" : "Show");
-        toggle.setSingleLine(true);
-        toggle.setContentDescription((expanded ? "Collapse" : "Expand")
-                + " time by topic");
-        header.addView(toggle, new LinearLayout.LayoutParams(dp(76), dp(44)));
-        View.OnClickListener toggleListener = view -> {
-            prefs.edit().putBoolean("study_time_by_topic_expanded", !expanded).apply();
-            render();
-        };
-        toggle.setOnClickListener(toggleListener);
-        header.setOnClickListener(toggleListener);
-        content.addView(header, cardParams());
-        if (!expanded) return;
-
-        int selectedRange = prefs.getInt("study_time_by_topic_range", 2);
-        LinearLayout ranges = row();
-        String[] rangeLabels = {"7 days", "30 days", "All time"};
-        for (int i = 0; i < rangeLabels.length; i++) {
-            final int range = i;
-            MaterialButton rangeButton = miniButton(rangeLabels[i]);
-            styleModeButton(rangeButton, selectedRange == i);
-            rangeButton.setOnClickListener(view -> {
-                prefs.edit().putInt("study_time_by_topic_range", range).apply();
-                render();
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, dp(44), 1);
-            if (i > 0) params.setMarginStart(dp(6));
-            ranges.addView(rangeButton, params);
-        }
-        content.addView(ranges, cardParams());
-        LocalDate today = LocalDate.now();
-        LocalDate from = selectedRange == 0 ? today.minusDays(6)
-                : selectedRange == 1 ? today.minusDays(29) : null;
-        addHint(selectedRange == 2 ? "All saved focus timer sessions."
-                : "Focus sessions from " + from.format(DateTimeFormatter.ofPattern(
-                        "MMM d", Locale.getDefault())) + " to today.");
-        Map<String, int[]> totals = new java.util.LinkedHashMap<>();
-        Map<String, List<TrackerStore.Session>> sessionsByTopic =
-                new java.util.LinkedHashMap<>();
-        for (TrackerStore.Session session : store.getSessions()) {
-            LocalDate day = safeDate(session.date);
-            if (day == null || from != null && day.isBefore(from) || day.isAfter(today)) continue;
-            String topic = topicNameForSession(session);
-            if (topic == null || topic.trim().isEmpty()) topic = "Unassigned topic";
-            int[] total = totals.computeIfAbsent(topic, key -> new int[2]);
-            total[0]++;
-            total[1] += Math.max(0, session.durationSeconds);
-            sessionsByTopic.computeIfAbsent(topic, key -> new ArrayList<>()).add(session);
-        }
-        if (totals.isEmpty()) {
-            addHint("Your timer sessions will appear here.");
-            return;
-        }
-        List<Map.Entry<String, int[]>> sortedTotals = new ArrayList<>(totals.entrySet());
-        Collections.sort(sortedTotals, (first, second) -> {
-            int durationOrder = Integer.compare(second.getValue()[1], first.getValue()[1]);
-            return durationOrder != 0 ? durationOrder
-                    : first.getKey().compareToIgnoreCase(second.getKey());
-        });
-        int longestTopicSeconds = sortedTotals.get(0).getValue()[1];
-        for (Map.Entry<String, int[]> entry : sortedTotals) {
-            int[] total = entry.getValue();
-            String sessionLabel = total[0] == 1 ? "1 session" : total[0] + " sessions";
-            LinearLayout topicCard = addCardBody(content, Color.parseColor(GREEN));
-            LinearLayout summary = row();
-            TextView topicName = text(entry.getKey(), 14, true);
-            summary.addView(topicName, new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            summary.addView(text(formatDuration(total[1]), 14, true));
-            topicCard.addView(summary);
-            addCardHintTo(topicCard, sessionLabel);
-            LinearProgressIndicator progress = new LinearProgressIndicator(this);
-            progress.setMax(100);
-            progress.setProgress(longestTopicSeconds == 0 ? 0
-                    : total[1] * 100 / longestTopicSeconds);
-            progress.setIndicatorColor(Color.parseColor(GREEN));
-            progress.setTrackColor(getColor(R.color.outline));
-            progress.setTrackCornerRadius(dp(4));
-            topicCard.addView(progress, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
-            List<TrackerStore.Session> topicSessions = sessionsByTopic.get(entry.getKey());
-            String expandedKey = "topic_sessions_expanded_"
-                    + Integer.toHexString(entry.getKey().hashCode());
-            boolean detailsExpanded = prefs.getBoolean(expandedKey, false);
-            MaterialButton sessionDetails = miniButton(detailsExpanded
-                    ? "Hide session notes" : "Session notes");
-            sessionDetails.setOnClickListener(view -> {
-                prefs.edit().putBoolean(expandedKey, !detailsExpanded).apply();
-                render();
-            });
-            topicCard.addView(sessionDetails);
-            if (detailsExpanded) {
-                Collections.sort(topicSessions, (first, second) ->
-                        (second.date + second.start).compareTo(first.date + first.start));
-                for (TrackerStore.Session session : topicSessions) {
-                    LinearLayout details = vertical();
-                    details.setPadding(dp(8), dp(6), dp(8), dp(6));
-                    details.addView(text(session.date + " · " + session.start
-                            + " · " + formatDuration(session.durationSeconds), 12, true));
-                    if (!session.intention.isEmpty()) {
-                        addCardHintTo(details, "Intention · " + session.intention);
-                    }
-                    if (!session.recap.isEmpty()) {
-                        addCardHintTo(details, "Reflection · " + session.recap);
-                    }
-                    if (!session.distractions.isEmpty()) {
-                        addCardHintTo(details, "Distractions · " + session.distractions);
-                    }
-                    topicCard.addView(details);
-                }
-            }
-        }
-    }
-
     private void renderReadingHistory() {
         LinearLayout filters = addCardBody(content, getColor(R.color.outline));
+        filters.addView(text("Find a reading log", 15, true));
         EditText topicFilter = input("Search topics and notes", InputType.TYPE_CLASS_TEXT);
+        topicFilter.setText(readingHistoryQuery);
         EditText from = input("Start date", InputType.TYPE_CLASS_DATETIME);
         EditText to = input("End date", InputType.TYPE_CLASS_DATETIME);
+        if (readingHistoryFrom != null) from.setText(readingHistoryFrom.toString());
+        if (readingHistoryTo != null) to.setText(readingHistoryTo.toString());
         makeDatePicker(from, "From date", true);
         makeDatePicker(to, "To date", true);
         addFieldLabel(filters, "SEARCH");
         filters.addView(topicFilter);
+        topicFilter.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count,
+                    int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before,
+                    int count) {
+                readingHistoryQuery = s.toString();
+                displayReadingHistory(readingHistoryQuery, readingHistoryFrom, readingHistoryTo);
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
         LinearLayout range = row();
         LinearLayout rangeFrom = vertical();
         LinearLayout rangeTo = vertical();
@@ -4035,7 +4125,7 @@ public final class MainActivity extends AppCompatActivity {
         range.addView(rangeTo, toParams);
         filters.addView(range);
         LinearLayout filterActions = row();
-        MaterialButton apply = miniButton("Apply");
+        MaterialButton apply = miniButton("Apply dates");
         apply.setOnClickListener(view -> {
             LocalDate start = optionalDate(from, "From date");
             LocalDate end = optionalDate(to, "To date");
@@ -4045,16 +4135,27 @@ public final class MainActivity extends AppCompatActivity {
                 to.setError("Must not be before From date");
                 return;
             }
-            displayReadingHistory(topicFilter.getText().toString(), start, end);
+            readingHistoryFrom = start;
+            readingHistoryTo = end;
+            displayReadingHistory(readingHistoryQuery, start, end);
         });
-        filterActions.addView(apply, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+        filterActions.addView(apply, new LinearLayout.LayoutParams(0, dp(44), 1));
+        MaterialButton clear = miniButton("Clear");
+        clear.setOnClickListener(view -> {
+            readingHistoryQuery = "";
+            readingHistoryFrom = null;
+            readingHistoryTo = null;
+            render();
+        });
+        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(0, dp(44), 1);
+        clearParams.setMarginStart(dp(8));
+        filterActions.addView(clear, clearParams);
         filters.addView(filterActions);
 
         LinearLayout list = vertical();
         list.setTag("reading-history-list");
         content.addView(list);
-        displayReadingHistory("", null, null);
+        displayReadingHistory(readingHistoryQuery, readingHistoryFrom, readingHistoryTo);
     }
 
     private void displayReadingHistory(String query, LocalDate from, LocalDate to) {
@@ -4095,7 +4196,7 @@ public final class MainActivity extends AppCompatActivity {
             totalPages += entry.pagesRead;
         }
         if (store.getReadingLogs().isEmpty()) {
-            addHintTo(list, "Your saved reading sessions will appear here.");
+            addHintTo(list, "No reading sessions yet.");
             return;
         }
         String summary = matches.size() + (matches.size() == 1 ? " reading log" : " reading logs")
@@ -4103,7 +4204,7 @@ public final class MainActivity extends AppCompatActivity {
         if (totalPages > 0) summary += " · " + totalPages + " pages";
         addCardTo(list, summary, GREEN);
         if (matches.isEmpty()) {
-            addHintTo(list, "No reading logs match those filters.");
+            addHintTo(list, "No matches.");
             return;
         }
         for (TrackerStore.ReadingLog entry : matches) {
@@ -4487,9 +4588,7 @@ public final class MainActivity extends AppCompatActivity {
     private void promptForTimerActivity(MaterialAutoCompleteTextView field) {
         LinearLayout form = vertical();
         form.setPadding(dp(24), dp(4), dp(24), dp(8));
-        TextView description = text(
-                "Give this timer a name. It will be listed separately from your study targets.",
-                14, false);
+        TextView description = text("Name this timer.", 14, false);
         description.setTextColor(getColor(R.color.text_secondary));
         description.setPadding(dp(4), 0, dp(4), dp(12));
         form.addView(description);
@@ -4668,6 +4767,10 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void startTimer() {
+        if (stopwatchMode) {
+            startSelectedStudyStopwatch();
+            return;
+        }
         timerTopicIdValue = selectedTopicId(timerTopic);
         if (timerTopic.getText().toString().trim().isEmpty()) {
             timerTopic.setError("Choose a study topic");
@@ -4696,10 +4799,6 @@ public final class MainActivity extends AppCompatActivity {
                     .show();
             return;
         }
-        if (stopwatchMode) {
-            startStopwatch();
-            return;
-        }
         if (!alarmNotificationsAvailable()) {
             new AlertDialog.Builder(this)
                     .setTitle("Turn on alarm notifications")
@@ -4708,10 +4807,6 @@ public final class MainActivity extends AppCompatActivity {
                     .setPositiveButton("Open settings", (dialog, which) ->
                             openAlarmNotificationSettings())
                     .show();
-            return;
-        }
-        if (stopwatchMode) {
-            startStopwatch();
             return;
         }
         if (!TimerAlarmScheduler.canScheduleExact(this)) {
@@ -5036,7 +5131,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderStreaks() {
-        pageHeader("Your streaks", "Show up consistently; let momentum build.");
+        pageHeader("Your streaks", "");
         int count = 0;
         for (TrackerStore.Habit habit : store.getHabits()) {
             if (!habit.core) continue;
@@ -5065,28 +5160,38 @@ public final class MainActivity extends AppCompatActivity {
                     + (streak.lastMissed == null ? "None recorded" : streak.lastMissed));
         }
         if (count == 0) {
-            addHint("Choose the habits that matter most from the Habits page to track streaks.");
+            addHint("No streaks yet.");
             addSecondaryButton(content, "Choose core habits", () -> selectTab("Habits"));
         }
     }
 
     private void renderTopics() {
         topicStudyTimeViews.clear();
-        pageHeader("Learning path", "Small steps add up. Pick a topic and work at your own pace.");
+        if (!editingTopicTimeId.isEmpty()) {
+            renderTopicTimeEditor();
+            return;
+        }
+        pageHeader("Learning path", "");
         addSecondaryButton(content, topicManagementMode ? "Done editing topics"
                 : "Edit topics and steps", () -> {
             topicManagementMode = !topicManagementMode;
             expandedTopics.clear();
             render();
         });
+        if (!store.getTopics().isEmpty()) {
+            addSecondaryButton(content, "Edit topic time", () -> {
+                editingTopicTimeId = store.getTopics().get(0).id;
+                resetScrollOnRender = true;
+                render();
+            });
+        }
         if (topicManagementMode) {
-            addHint("Manage topic names, guidance, and all checklist steps here.");
             addPrimaryButton(content, "Add topic", () -> editTopic(null));
         }
         TrackerMetrics.CurriculumProgress progress = TrackerMetrics.curriculum(store);
         LinearLayout summary = addCardBody(content, Color.parseColor(AMBER));
         summary.setTag("curriculum-progress-summary");
-        summary.addView(text("Your progress", 15, true));
+        summary.addView(text("Progress", 15, true));
         summary.addView(text(progress.completedItems + " of " + progress.totalItems
                 + " steps done · " + String.format(Locale.getDefault(),
                 "%.0f%%", progress.percentage()), 13, false));
@@ -5098,7 +5203,6 @@ public final class MainActivity extends AppCompatActivity {
         overallProgress.setTrackCornerRadius(dp(4));
         summary.addView(overallProgress, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(8)));
-        addHint("Tap a topic to see its checklist. Your progress is saved as you go.");
         EditText search = input("Search topics", InputType.TYPE_CLASS_TEXT);
         search.setText(topicSearch);
         search.setSelection(search.getText().length());
@@ -5165,11 +5269,12 @@ public final class MainActivity extends AppCompatActivity {
                     + prerequisite + " first to unlock this.");
         }
 
-        TextView guidance = text(topic.guidance.isEmpty()
-                ? "No guidance note yet." : topic.guidance, 13, false);
-        guidance.setTextColor(Color.parseColor(MUTED));
-        card.addView(guidance);
-        TextView topicTime = text("Study time: " + formatTopicStudyTime(
+        if (!topic.guidance.isEmpty()) {
+            TextView guidance = text(topic.guidance, 13, false);
+            guidance.setTextColor(Color.parseColor(MUTED));
+            card.addView(guidance);
+        }
+        TextView topicTime = text("Time: " + formatTopicStudyTime(
                 topicStudySeconds(topic.id)), 12, false);
         topicStudyTimeViews.put(topic.id, topicTime);
         card.addView(topicTime);
@@ -5298,6 +5403,99 @@ public final class MainActivity extends AppCompatActivity {
         return seconds + elapsedMillis / 1000L;
     }
 
+    private void renderTopicTimeEditor() {
+        TrackerStore.Topic topic = null;
+        for (TrackerStore.Topic candidate : store.getTopics()) {
+            if (editingTopicTimeId.equals(candidate.id)) {
+                topic = candidate;
+                break;
+            }
+        }
+        if (topic == null) {
+            editingTopicTimeId = "";
+            renderTopics();
+            return;
+        }
+        TrackerStore.Topic selectedTopic = topic;
+        pageHeader("Edit topic time", "");
+        addSecondaryButton(content, "Back", () -> {
+            editingTopicTimeId = "";
+            resetScrollOnRender = true;
+            render();
+        });
+        addFieldLabel(content, "TOPIC");
+        MaterialAutoCompleteTextView topicPicker = topicDropdown(
+                "Choose a topic", selectedTopic.id, selectedTopic.name);
+        topicPicker.setOnItemClickListener((parent, view, position, itemId) -> {
+            String topicName = (String) parent.getItemAtPosition(position);
+            for (TrackerStore.Topic candidate : store.getTopics()) {
+                if (!candidate.name.equals(topicName)) continue;
+                editingTopicTimeId = candidate.id;
+                render();
+                return;
+            }
+        });
+        content.addView(topicPicker, cardParams());
+        LinearLayout timeCard = addCardBody(content, Color.parseColor(GREEN));
+        timeCard.addView(text("Total", 14, true));
+        long currentSeconds = topicStudySeconds(selectedTopic.id);
+        TextView currentTime = text(formatTopicStudyTime(currentSeconds), 16, true);
+        currentTime.setTextColor(Color.parseColor(PAGE_TEXT));
+        timeCard.addView(currentTime);
+        LinearLayout form = addCardBody(content, Color.parseColor(GREEN));
+        LinearLayout duration = row();
+        EditText hours = input("0", InputType.TYPE_CLASS_NUMBER);
+        EditText minutes = input("0", InputType.TYPE_CLASS_NUMBER);
+        hours.setText("0");
+        minutes.setText("0");
+        hours.setSelectAllOnFocus(true);
+        minutes.setSelectAllOnFocus(true);
+        hours.setContentDescription("Additional hours");
+        minutes.setContentDescription("Additional minutes");
+        LinearLayout hourColumn = vertical();
+        addFieldLabel(hourColumn, "HOURS");
+        hourColumn.addView(hours);
+        duration.addView(hourColumn, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout minuteColumn = vertical();
+        addFieldLabel(minuteColumn, "MINUTES");
+        minuteColumn.addView(minutes);
+        LinearLayout.LayoutParams minuteParams = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        minuteParams.setMarginStart(dp(10));
+        duration.addView(minuteColumn, minuteParams);
+        form.addView(duration);
+        addPrimaryButton(form, "Add to logged time", () -> {
+            long hourCount;
+            long minuteCount;
+            try {
+                hourCount = Long.parseLong(hours.getText().toString().trim());
+                minuteCount = Long.parseLong(minutes.getText().toString().trim());
+            } catch (NumberFormatException exception) {
+                hours.setError("Enter whole numbers");
+                return;
+            }
+            if (hourCount < 0 || hourCount > 100_000) {
+                hours.setError("Enter 0 to 100000 hours");
+                return;
+            }
+            if (minuteCount < 0 || minuteCount > 59) {
+                minutes.setError("Enter 0 to 59 minutes");
+                return;
+            }
+            long seconds = hourCount * 3600L + minuteCount * 60L;
+            if (seconds == 0L) {
+                hours.setError("Enter some time");
+                return;
+            }
+            MultiTimerStore.creditTopicTime(this, selectedTopic.id, seconds);
+            Toast.makeText(this, "Time added to " + selectedTopic.name,
+                    Toast.LENGTH_SHORT).show();
+            editingTopicTimeId = "";
+            render();
+        });
+    }
+
     private String formatTopicStudyTime(long seconds) {
         long safeSeconds = Math.max(0L, seconds);
         long hours = safeSeconds / 3600L;
@@ -5330,7 +5528,7 @@ public final class MainActivity extends AppCompatActivity {
         summary.addView(text(thisMonth + " applications this month · "
                 + awaiting + " awaiting response", 13, true));
         if (applications.isEmpty()) {
-            addHint("Your applications will appear here. Keep a record of each next step.");
+            addHint("No applications.");
             addSecondaryButton(content, "Add your first application",
                     () -> editJobApplication(null));
             return;
@@ -5446,7 +5644,7 @@ public final class MainActivity extends AppCompatActivity {
         achievements.sort((left, right) -> Long.compare(
                 achievementTimestamp(right), achievementTimestamp(left)));
         if (achievements.isEmpty()) {
-            addHint("Completed topics and tagged milestones will be collected here.");
+            addHint("No achievements yet.");
             addSecondaryButton(content, "Open learning path", () -> selectTab("Learn"));
             return;
         }
@@ -5721,7 +5919,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderReviews() {
-        pageHeader("Review", "Look back at what you did, then choose what comes next.");
+        pageHeader("Review", "");
         LinearLayout period = row();
         MaterialButton previous = outlinedButton();
         previous.setIcon(getDrawable(R.drawable.ic_action_chevron_left));
@@ -5857,9 +6055,6 @@ public final class MainActivity extends AppCompatActivity {
                     .show();
         });
         weeklyComparison.addView(weeklyComparisonButton);
-        addCardHintTo(weeklyComparison, weeklyValue.isEmpty()
-                ? "Your answer is saved once for this review week."
-                : "Saved for " + reviewWeekLabel() + ".");
 
         sectionTitle("Daily comparison history");
         LinearLayout comparisonToggle = row();
@@ -5885,7 +6080,6 @@ public final class MainActivity extends AppCompatActivity {
                 addStudyComparisonRow(comparisonList, day);
             }
             if (previousComparisonCount == 0) {
-                addHintTo(comparisonList, "Your earlier daily comparisons remain available here.");
             }
             content.addView(comparisonList);
         }
@@ -5918,7 +6112,6 @@ public final class MainActivity extends AppCompatActivity {
         content.addView(reflectionButton, cardParams());
         if (!reviewReflectionExpanded) {
             if (!review.blocker.isEmpty() || !review.change.isEmpty() || !review.notes.isEmpty()) {
-                addHint("A weekly note is saved. Expand it to review or edit it.");
             }
         } else {
         LinearLayout reflectionForm = addCardBody(content, getColor(R.color.outline));
@@ -6134,7 +6327,6 @@ public final class MainActivity extends AppCompatActivity {
         calendarCard.addView(new ConsistencyCalendarView(this, month, activityLevels),
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, dp(180)));
-        addCardHintTo(calendarCard, "Darker squares are quieter days; brighter squares show more completed activity.");
 
         sectionTitle("Weeks so far");
         LinearLayout weeks = new LinearLayout(this);
@@ -6568,6 +6760,7 @@ public final class MainActivity extends AppCompatActivity {
         heading.setTextColor(Color.parseColor(PAGE_TEXT));
         heading.setPadding(dp(4), dp(4), dp(4), dp(1));
         content.addView(heading);
+        if (subtitle.isEmpty()) return;
         TextView description = text(subtitle, 13, false);
         description.setTextColor(Color.parseColor(PAGE_MUTED));
         description.setPadding(dp(4), 0, dp(4), dp(3));
@@ -6592,13 +6785,13 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void addHintTo(LinearLayout parent, String value) {
-        TextView hint = text(value, 13, false);
+        TextView hint = text(value, 12, false);
         hint.setTextColor(Color.parseColor(PAGE_MUTED));
         parent.addView(hint);
     }
 
     private void addCardHintTo(LinearLayout parent, String value) {
-        TextView hint = text(value, 13, false);
+        TextView hint = text(value, 12, false);
         hint.setTextColor(Color.parseColor(MUTED));
         parent.addView(hint);
     }
@@ -6787,6 +6980,37 @@ public final class MainActivity extends AppCompatActivity {
         button.setTextColor(buttonStateColors(BUTTON_DARK, "#E4ECE6"));
         button.setRippleColor(android.content.res.ColorStateList.valueOf(
                 Color.argb(44, 23, 63, 55)));
+        button.setElevation(dp(2));
+        return button;
+    }
+
+    private FrameLayout timerCircleButton(
+            int iconResource, String description, boolean primary) {
+        FrameLayout button = new FrameLayout(this);
+        button.setContentDescription(description);
+        button.setMinimumWidth(dp(64));
+        button.setMinimumHeight(dp(64));
+        button.setFocusable(true);
+        button.setClickable(true);
+        android.graphics.drawable.GradientDrawable shape =
+                new android.graphics.drawable.GradientDrawable();
+        shape.setColor(Color.parseColor(primary ? BUTTON_MINT : BUTTON_SURFACE));
+        shape.setCornerRadius(dp(36));
+        if (!primary) {
+            shape.setStroke(dp(1), Color.parseColor(BUTTON_OUTLINE));
+        }
+        android.graphics.drawable.GradientDrawable mask =
+                new android.graphics.drawable.GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(dp(36));
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(
+                        Color.argb(52, 184, 227, 197)), shape, mask));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconResource);
+        icon.setColorFilter(Color.parseColor(primary ? BUTTON_DARK : PAGE_TEXT));
+        button.addView(icon, new FrameLayout.LayoutParams(
+                dp(24), dp(24), Gravity.CENTER));
         button.setElevation(dp(2));
         return button;
     }
@@ -7048,11 +7272,11 @@ public final class MainActivity extends AppCompatActivity {
         catch (RuntimeException exception) { return null; }
     }
 
-    private String formatDuration(int seconds) {
-        int minutes = Math.max(0, seconds) / 60;
+    private String formatDuration(long seconds) {
+        long minutes = Math.max(0L, seconds) / 60L;
         if (minutes < 60) return minutes + (minutes == 1 ? " min" : " min");
-        int hours = minutes / 60;
-        int remainder = minutes % 60;
+        long hours = minutes / 60;
+        long remainder = minutes % 60;
         String result = hours + (hours == 1 ? " hour" : " hours");
         if (remainder > 0) result += " " + remainder + " min";
         return result;

@@ -191,6 +191,13 @@ final class MultiTimerStore {
         }
     }
 
+    static long creditedTopicSeconds(Context context, String topicId) {
+        synchronized (LOCK) {
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getLong(topicCreditKey(topicId), 0L);
+        }
+    }
+
     static void restoreAlarms(Context context) {
         synchronized (LOCK) {
             long now = System.currentTimeMillis();
