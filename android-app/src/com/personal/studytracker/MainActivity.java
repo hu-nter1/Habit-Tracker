@@ -2481,25 +2481,11 @@ public final class MainActivity extends AppCompatActivity {
     private void renderSessions() {
         android.content.SharedPreferences timerPrefs = getSharedPreferences(
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE);
-        ensureCyclePlan(timerPrefs);
-        addFocusHero();
-        renderStudyGarden();
         renderTimerAlarmControls();
         LinearLayout timerCard = addCardBody(content, getColor(R.color.timer_accent));
-        timerMinutes = input("Minutes", InputType.TYPE_CLASS_NUMBER);
-        timerMinutes.setText(Integer.toString(
-                cycleModeSelected ? Math.max(1, cycleFocusTotalMinutes())
-                        : timerDurationSeconds > 0
-                        ? Math.max(1, timerDurationSeconds / 60) : 25));
-        durationIntro = text(stopwatchMode ? "Count your focus time"
-                : cycleModeSelected ? "Plan your focus session"
-                : "Choose your focus time", 16, true);
+        durationIntro = text(stopwatchMode ? "Stopwatch" : "Timer", 18, true);
         durationIntro.setPadding(0, 0, 0, dp(4));
         timerCard.addView(durationIntro);
-        durationLabel = fieldLabel("DURATION IN MINUTES");
-        durationLabel.setVisibility(stopwatchMode || cycleModeSelected
-                ? View.GONE : View.VISIBLE);
-        timerCard.addView(durationLabel);
         LinearLayout modeBar = row();
         MaterialButton countdownMode = miniButton("Countdown");
         MaterialButton stopwatchModeButton = miniButton("Stopwatch");
@@ -2515,37 +2501,25 @@ public final class MainActivity extends AppCompatActivity {
         modeBar.addView(stopwatchModeButton, stopwatchParams);
         timerCard.addView(modeBar);
 
-        timerMinutes.setVisibility(stopwatchMode || cycleModeSelected
-                ? View.GONE : View.VISIBLE);
-        timerCard.addView(timerMinutes);
-        if (!stopwatchMode) {
-            TextView cycleLabel = fieldLabel("SESSION STRUCTURE");
-            timerCard.addView(cycleLabel);
-            LinearLayout cycleBar = row();
-            MaterialButton cycleOff = miniButton("Off");
-            MaterialButton cycleOn = miniButton("On");
-            styleModeButton(cycleOff, !cycleModeSelected);
-            styleModeButton(cycleOn, cycleModeSelected);
-            cycleOff.setEnabled(!timerRunning);
-            cycleOn.setEnabled(!timerRunning);
-            cycleOff.setOnClickListener(view -> {
-                cycleModeSelected = false;
-                timerPrefs.edit().putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false).apply();
-                render();
-            });
-            cycleOn.setOnClickListener(view -> {
-                cycleModeSelected = true;
-                timerPrefs.edit().putBoolean(
-                        TimerAlarmScheduler.KEY_CYCLE_ENABLED, true).apply();
-                render();
-            });
-            cycleBar.addView(cycleOff, new LinearLayout.LayoutParams(0, dp(22), 1));
-            LinearLayout.LayoutParams cycleOnParams = new LinearLayout.LayoutParams(0, dp(22), 1);
-            cycleOnParams.setMarginStart(dp(6));
-            cycleBar.addView(cycleOn, cycleOnParams);
-            timerCard.addView(cycleBar);
-            renderCyclePlanner(timerCard, timerPrefs);
-        }
+        LinearLayout durationWheels = row();
+        timerHoursPicker = makeTimePicker(0, 12);
+        timerMinutePicker = makeTimePicker(0, 59);
+        timerSecondPicker = makeTimePicker(0, 59);
+        int initialDuration = timerDurationSeconds > 0 ? timerDurationSeconds : 25 * 60;
+        timerHoursPicker.setValue(Math.min(12, initialDuration / 3600));
+        timerMinutePicker.setValue((initialDuration / 60) % 60);
+        timerSecondPicker.setValue(initialDuration % 60);
+        addTimePickerColumn(durationWheels, timerHoursPicker, "h");
+        addTimePickerColumn(durationWheels, timerMinutePicker, "m");
+        addTimePickerColumn(durationWheels, timerSecondPicker, "s");
+        timerCard.addView(durationWheels);
+        durationWheels.setVisibility(stopwatchMode || timerRunning ? View.GONE : View.VISIBLE);
+        NumberPicker.OnValueChangeListener durationListener = (picker, oldValue, newValue) ->
+                updateTimerPreview();
+        timerHoursPicker.setOnValueChangedListener(durationListener);
+        timerMinutePicker.setOnValueChangedListener(durationListener);
+        timerSecondPicker.setOnValueChangedListener(durationListener);
+
         if (timerRunning && timerCycleEnabled) {
             addCardHintTo(timerCard, timerCycleBreak
                     ? "Break time · the next focus round starts automatically."
@@ -2584,34 +2558,16 @@ public final class MainActivity extends AppCompatActivity {
             addCardHintTo(timerCard, "Curriculum step · " + timerCurriculumStep);
         }
 
-        FrameLayout timerFace = new FrameLayout(this);
-        timerProgress = new CircularProgressIndicator(this);
-        timerProgress.setIndicatorSize(dp(172));
-        timerProgress.setIndicatorInset(dp(4));
-        timerProgress.setTrackThickness(dp(8));
-        timerProgress.setMax(Math.max(1, timerDurationSeconds));
-        timerProgress.setIndicatorColor(getColor(R.color.timer_accent));
-        timerProgress.setTrackColor(getColor(R.color.timer_track));
-        android.graphics.drawable.GradientDrawable timerFaceBackground =
-                new android.graphics.drawable.GradientDrawable();
-        timerFaceBackground.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        timerFaceBackground.setColor(getColor(R.color.timer_face));
-        View timerFaceSurface = new View(this);
-        timerFaceSurface.setBackground(timerFaceBackground);
-        timerFace.addView(timerFaceSurface, new FrameLayout.LayoutParams(
-                dp(158), dp(158), Gravity.CENTER));
-        FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(
-                dp(190), dp(190), Gravity.CENTER);
-        timerFace.addView(timerProgress, progressParams);
-        LinearLayout timerLabels = vertical();
-        timerLabels.setPadding(dp(4), 0, dp(4), 0);
-        timerLabels.setGravity(Gravity.CENTER);
+        LinearLayout timerFace = vertical();
+        timerFace.setGravity(Gravity.CENTER);
+        timerFace.setPadding(0, dp(24), 0, dp(20));
         timerCountdown = text(timerRunning
                 ? (timerStopwatch
-                    ? formatStopwatchTime(activeStopwatchSeconds(System.currentTimeMillis()))
+                    ? formatStopwatchPrecise(activeStopwatchSeconds(
+                            System.currentTimeMillis()) * 1000L)
                     : formatClock((int) remainingTimerSeconds(System.currentTimeMillis())))
-                : stopwatchMode ? formatStopwatchTime(0)
-                    : formatClock(timerDurationSeconds > 0 ? timerDurationSeconds : 25 * 60),
+                : stopwatchMode ? formatStopwatchPrecise(0L)
+                    : formatClock(selectedTimerDurationSeconds()),
                 38, true);
         timerCountdown.setTextColor(getColor(R.color.timer_accent));
         timerCountdown.setTypeface(android.graphics.Typeface.create(
@@ -2625,12 +2581,6 @@ public final class MainActivity extends AppCompatActivity {
         timerCountdown.setContentDescription(timerStopwatch || stopwatchMode
                 ? "Elapsed time " + timerCountdown.getText()
                 : "Time remaining " + timerCountdown.getText());
-        if (timerRunning && timerCycleEnabled) {
-            TextView phaseLabel = text(timerCycleBreak ? "Break" : "Focus", 12, true);
-            phaseLabel.setGravity(Gravity.CENTER);
-            phaseLabel.setTextColor(getColor(R.color.text_primary));
-            timerLabels.addView(phaseLabel);
-        }
         timerStatus = text(timerRunning
                 ? timerPaused ? "Paused"
                     : timerCycleBreak ? "Break" : timerStopwatch ? "Stopwatch" : "Focusing"
@@ -2640,47 +2590,19 @@ public final class MainActivity extends AppCompatActivity {
         timerStatus.setSingleLine(true);
         timerStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);
         timerStatus.setTextColor(getColor(R.color.text_primary));
-        timerLabels.addView(timerCountdown);
-        timerLabels.addView(timerStatus);
-        FrameLayout.LayoutParams labelsParams = new FrameLayout.LayoutParams(
-                dp(148),
-                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-        timerFace.addView(timerLabels, labelsParams);
-        timerMinutes.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(
-                    CharSequence value, int start, int count, int after) {}
-            @Override public void onTextChanged(
-                    CharSequence value, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable value) {
-                updateTimerPreview();
-            }
-        });
+        timerFace.addView(timerCountdown);
+        timerFace.addView(timerStatus);
         LinearLayout.LayoutParams faceParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(170));
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         faceParams.setMargins(0, dp(8), 0, 0);
         updateTimerPreview();
-
-        if (timerRunning && !timerStopwatch) {
-            long remaining = remainingTimerSeconds(System.currentTimeMillis());
-            timerProgress.setMax(Math.max(1, timerDurationSeconds));
-            timerProgress.setProgress(Math.max(0, timerDurationSeconds - (int) remaining));
-            focusSprout.setProgress(1f - (float) remaining
-                    / Math.max(1, timerDurationSeconds));
-        } else if (timerRunning && timerStopwatch) {
-            long elapsed = activeStopwatchSeconds(System.currentTimeMillis());
-            timerProgress.setMax(3600);
-            timerProgress.setProgress((int) (elapsed % 3600));
-            focusSprout.setProgress(Math.min(1f, elapsed / 1500f));
-        } else {
+        if (!timerRunning) {
             boolean ringing = isTimerAlarmRinging();
             if (ringing) {
                 timerStatus.setText("Time's up · dismiss or snooze below");
                 timerCountdown.setText("00:00");
                 timerCountdown.setContentDescription("Timer complete");
-            } else {
-                timerProgress.setProgress(0);
             }
-            focusSprout.setProgress(0f);
         }
 
         timerActionButton = primaryButton();
@@ -2722,6 +2644,7 @@ public final class MainActivity extends AppCompatActivity {
                         dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
                 stopParams.setMarginStart(dp(10));
                 timerActions.addView(stopButton, stopParams);
+                if (timerStopwatch) addMainStopwatchLapButton(timerActions, timerCard);
             } else {
                 FrameLayout stopButton = iconLabelActionButton(
                         R.drawable.ic_action_stop,
@@ -2741,6 +2664,7 @@ public final class MainActivity extends AppCompatActivity {
                         dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
                 pauseParams.setMarginStart(dp(10));
                 timerActions.addView(pauseButton, pauseParams);
+                if (timerStopwatch) addMainStopwatchLapButton(timerActions, timerCard);
             }
             timerCard.addView(timerActions);
         } else {
@@ -2753,6 +2677,7 @@ public final class MainActivity extends AppCompatActivity {
             discard.setOnClickListener(view -> confirmDiscardStopwatch());
             timerCard.addView(discard);
         }
+        if (timerStopwatch) renderMainStopwatchLaps(timerCard);
         timerCard.addView(timerFace, faceParams);
         if (timerRunning && !timerPaused) {
             handler.removeCallbacks(timerTick);
@@ -3019,7 +2944,7 @@ public final class MainActivity extends AppCompatActivity {
                     end.format(DateTimeFormatter.ofPattern("HH:mm")),
                     seconds, clock.topicId, clock.topicName, false,
                     clock.title, "", "");
-            MultiTimerStore.complete(this, clock.id);
+            MultiTimerStore.complete(this, clock.id, true);
             Toast.makeText(this, "Stopwatch session saved: "
                     + formatStopwatchTime(seconds), Toast.LENGTH_SHORT).show();
             render();
@@ -5285,6 +5210,44 @@ public final class MainActivity extends AppCompatActivity {
                 card.addView(focusNext, cardParams());
             }
         }
+    }
+
+    private long topicStudySeconds(String topicId) {
+        long seconds = TrackerMetrics.topicStudySeconds(store, topicId)
+                + MultiTimerStore.topicStudySeconds(this, topicId);
+        SharedPreferences prefs = getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE);
+        if (!prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
+                || prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                || !topicId.equals(prefs.getString(TimerAlarmScheduler.KEY_TOPIC_ID, ""))) {
+            return seconds;
+        }
+        long now = System.currentTimeMillis();
+        long elapsedMillis;
+        if (prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)) {
+            elapsedMillis = Math.max(0L, prefs.getInt(
+                    TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L);
+            if (!prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false)) {
+                elapsedMillis += Math.max(0L, now - prefs.getLong(
+                        TimerAlarmScheduler.KEY_START_MILLIS, now));
+            }
+        } else {
+            int duration = prefs.getInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, 0);
+            long remaining = prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
+                    ? prefs.getLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)
+                    : Math.max(0L, prefs.getLong(
+                            TimerAlarmScheduler.KEY_END_MILLIS, now) - now);
+            elapsedMillis = Math.max(0L, duration * 1000L - remaining);
+        }
+        return seconds + elapsedMillis / 1000L;
+    }
+
+    private String formatTopicStudyTime(long seconds) {
+        long safeSeconds = Math.max(0L, seconds);
+        long hours = safeSeconds / 3600L;
+        long minutes = (safeSeconds % 3600L) / 60L;
+        double days = safeSeconds / 86400.0;
+        return String.format(Locale.getDefault(), "%d h %02d min · %.2f days",
+                hours, minutes, days);
     }
 
     private void toggleTopic(TrackerStore.Topic topic) {
