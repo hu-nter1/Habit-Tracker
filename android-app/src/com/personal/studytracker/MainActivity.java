@@ -852,6 +852,10 @@ public final class MainActivity extends AppCompatActivity {
 
     private void render() {
         updateAccountBadge();
+        if ("Settings".equals(activeTab)
+                && tabs.getSelectedTabPosition() != TabLayout.Tab.INVALID_POSITION) {
+            tabs.selectTab(null);
+        }
         int previousScroll = scroll.getScrollY();
         boolean resetScroll = resetScrollOnRender;
         resetScrollOnRender = false;
@@ -2821,7 +2825,7 @@ public final class MainActivity extends AppCompatActivity {
                 finishCloudSync();
                 render();
                 if (showSuccessStatus) {
-                    Toast.makeText(this, cloudUpdated ? "Progress synced" : "Already synced",
+                    Toast.makeText(this, cloudUpdated ? "Progress synced" : "Synced",
                             Toast.LENGTH_SHORT).show();
                 }
             } catch (IOException exception) {

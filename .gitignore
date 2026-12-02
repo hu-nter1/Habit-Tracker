@@ -1,1 +1,3 @@
 android-app/google-services.json
+/android-app/.gradle/
+/android-app/build/
