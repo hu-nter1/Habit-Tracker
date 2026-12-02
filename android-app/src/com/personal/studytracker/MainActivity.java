@@ -2317,6 +2317,31 @@ public final class MainActivity extends AppCompatActivity {
                 this::openFocusTimerNotificationSettings);
         addSecondaryButton(notificationCard, "Exact alarm permission",
                 this::requestExactAlarmAccessIfNeeded);
+
+        sectionTitle("Policies & help");
+        LinearLayout helpCard = settingsPanel();
+        addHintTo(helpCard, "Read Sylvara's policies, account information, and setup guide.");
+        addSecondaryButton(helpCard, "Privacy Policy",
+                () -> openExternalLink("https://al-nar.github.io/sylvara-docs/privacy-policy/"));
+        addSecondaryButton(helpCard, "Terms & Disclaimers",
+                () -> openExternalLink("https://al-nar.github.io/sylvara-docs/terms/"));
+        addSecondaryButton(helpCard, "Account & Data Requests",
+                () -> openExternalLink("https://al-nar.github.io/sylvara-docs/account-and-data/"));
+        addSecondaryButton(helpCard, "Firebase Setup Guide",
+                () -> openExternalLink("https://al-nar.github.io/sylvara-docs/firebase-setup/"));
+        addSecondaryButton(helpCard, "Contact Support",
+                () -> openExternalLink("mailto:all4.nar2@gmail.com"));
+    }
+
+    private void openExternalLink(String url) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException exception) {
+            Log.e(TAG, "Could not open link: " + url, exception);
+            Toast.makeText(this, "No app is available to open this link.",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private LinearLayout settingsPanel() {
