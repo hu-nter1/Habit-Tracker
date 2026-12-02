@@ -5302,9 +5302,10 @@ public final class MainActivity extends AppCompatActivity {
         long safeSeconds = Math.max(0L, seconds);
         long hours = safeSeconds / 3600L;
         long minutes = (safeSeconds % 3600L) / 60L;
+        long remainder = safeSeconds % 60L;
         double days = safeSeconds / 86400.0;
-        return String.format(Locale.getDefault(), "%d h %02d min · %.2f days",
-                hours, minutes, days);
+        return String.format(Locale.getDefault(), "%d h %02d min %02d sec · %.2f days",
+                hours, minutes, remainder, days);
     }
 
     private void toggleTopic(TrackerStore.Topic topic) {

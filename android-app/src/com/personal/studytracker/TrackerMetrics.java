@@ -164,13 +164,22 @@ final class TrackerMetrics {
 
     static long topicStudySeconds(TrackerStore store, String topicId) {
         long seconds = 0L;
+        String topicName = "";
+        for (TrackerStore.Topic topic : store.getTopics()) {
+            if (topicId.equals(topic.id)) {
+                topicName = topic.name;
+                break;
+            }
+        }
         for (TrackerStore.Session session : store.getSessions()) {
-            if (topicId.equals(session.topicId)) {
+            if (topicId.equals(session.topicId)
+                    || (session.topicId.isEmpty() && topicName.equals(session.topic))) {
                 seconds += Math.max(0, session.durationSeconds);
             }
         }
         for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
-            if (topicId.equals(reading.topicId)) {
+            if (topicId.equals(reading.topicId)
+                    || (reading.topicId.isEmpty() && topicName.equals(reading.topic))) {
                 seconds += Math.max(0, reading.durationMinutes) * 60L;
             }
         }

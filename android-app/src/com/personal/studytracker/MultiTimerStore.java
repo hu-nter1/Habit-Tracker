@@ -185,6 +185,12 @@ final class MultiTimerStore {
         }
     }
 
+    static void creditTopicTime(Context context, String topicId, long seconds) {
+        synchronized (LOCK) {
+            credit(context, topicId, seconds);
+        }
+    }
+
     static void restoreAlarms(Context context) {
         synchronized (LOCK) {
             long now = System.currentTimeMillis();
@@ -272,24 +278,24 @@ final class MultiTimerStore {
                 value.put("laps", laps);
                 array.put(value);
             }
-
-            private static void credit(Context context, String topicId, long seconds) {
-                if (seconds <= 0L || topicId == null || topicId.isEmpty()) return;
-                SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-                String key = topicCreditKey(topicId);
-                prefs.edit().putLong(key, prefs.getLong(key, 0L) + seconds).apply();
-            }
-
-            private static String topicCreditKey(String topicId) {
-                String encoded = Base64.encodeToString(topicId.getBytes(StandardCharsets.UTF_8),
-                        Base64.NO_WRAP | Base64.URL_SAFE);
-                return KEY_TOPIC_CREDIT_PREFIX + encoded;
-            }
         } catch (JSONException exception) {
             throw new IllegalStateException("Could not save timers and stopwatches", exception);
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY_CLOCKS, array.toString()).apply();
+    }
+
+    private static void credit(Context context, String topicId, long seconds) {
+        if (seconds <= 0L || topicId == null || topicId.isEmpty()) return;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String key = topicCreditKey(topicId);
+        prefs.edit().putLong(key, prefs.getLong(key, 0L) + seconds).apply();
+    }
+
+    private static String topicCreditKey(String topicId) {
+        String encoded = Base64.encodeToString(topicId.getBytes(StandardCharsets.UTF_8),
+                Base64.NO_WRAP | Base64.URL_SAFE);
+        return KEY_TOPIC_CREDIT_PREFIX + encoded;
     }
 
     private static void schedule(Context context, Clock clock) {

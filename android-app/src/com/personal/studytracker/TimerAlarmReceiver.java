@@ -77,6 +77,9 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
             saved = false;
             Log.e(TAG, "Could not save completed focus session", exception);
         }
+        if (!saved) {
+            MultiTimerStore.creditTopicTime(context, topicId, durationSeconds);
+        }
 
         if (saved && cycleEnabled) {
             int completedRounds = prefs.getInt(

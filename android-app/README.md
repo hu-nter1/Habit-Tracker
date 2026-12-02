@@ -140,10 +140,10 @@ countdown alarms are restored after device restarts.
 The Study screen keeps the focus timer and a collapsed Time by Topic summary.
 Expand it to filter saved timer-session counts and totals by topic for the last
 7 days, 30 days, or all time; topics are ranked by focused time. You can
-optionally add a session intention, jot distractions without pausing, and save a short reflection
-when a session ends. These notes are stored with the session in XML. Automatic
-focus/break cycles are not part of the timer controls; each countdown runs as a
-single timer.
+optionally add a session intention, jot distractions without pausing, and save
+a short reflection when a session ends. These notes are stored with the session
+in XML. Focus/break cycles are not part of the timer controls; each countdown
+runs as a single timer.
 When the countdown ends, the app logs the session to the existing `<sessions>`
 XML section, then plays the device alarm sound and vibration. Dismiss and
 five-minute snooze controls are available both in the notification and inside
