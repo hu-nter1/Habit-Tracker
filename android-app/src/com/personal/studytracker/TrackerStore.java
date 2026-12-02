@@ -13,8 +13,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -117,6 +119,7 @@ final class TrackerStore {
     static final class Achievement {
         String id;
         String sourceKey, text, date;
+        long completedAtMillis;
         boolean postedToLinkedIn;
     }
 
@@ -189,6 +192,7 @@ final class TrackerStore {
             topicsCurriculumVersion = Curriculum.VERSION;
             save();
         }
+        if (!curriculumMigrationPending && synchronizeTopicAchievements()) save();
         createAutomaticBackup(filesDir);
     }
 
@@ -295,24 +299,10 @@ final class TrackerStore {
 
     void migrateCurriculum(boolean append) throws IOException {
         if (!curriculumMigrationPending) return;
-        if (append) {
-            List<Topic> previousTopics = new ArrayList<>(topics);
-            topics.clear();
-            topics.addAll(previousTopics);
-            for (Curriculum.Definition definition : Curriculum.all()) {
-                if (findExistingTopic(previousTopics, definition.name) != null) continue;
-                Topic topic = new Topic(UUID.randomUUID().toString(),
-                        definition.name, definition.guidance);
-                for (String itemText : definition.items) {
-                    topic.items.add(new TopicItem(UUID.randomUUID().toString(), itemText, false));
-                }
-                topics.add(topic);
-            }
-        } else {
-            replaceAllTopicsWithCurriculum();
-        }
+        reorganizeLearningPath(append);
         curriculumMigrationPending = false;
         topicsCurriculumVersion = Curriculum.VERSION;
+        synchronizeTopicAchievements();
         save();
     }
 
@@ -837,15 +827,24 @@ final class TrackerStore {
     }
 
     void addTopicItem(String topicId, String text, boolean milestone) throws IOException {
-        requireText(text, "Sub-item");
-        findTopic(topicId).items.add(new TopicItem(
+        requireText(text, "Step");
+        Topic topic = findTopic(topicId);
+        topic.items.add(new TopicItem(
                 UUID.randomUUID().toString(), text.trim(), false, milestone));
+        updateTopicCompletionAchievement(topic);
         save();
     }
 
     void updateTopicItem(String topicId, String itemId, String text) throws IOException {
-        requireText(text, "Sub-item");
-        findTopicItem(topicId, itemId).text = text.trim();
+        requireText(text, "Step");
+        Topic topic = findTopic(topicId);
+        TopicItem item = findTopicItem(topicId, itemId);
+        removeAchievement("milestone:" + topic.id + ":" + item.id);
+        item.text = text.trim();
+        if (item.done && item.milestone) {
+            recordAchievement("milestone:" + topic.id + ":" + item.id,
+                    "Milestone: " + item.text);
+        }
         save();
     }
 
@@ -853,25 +852,13 @@ final class TrackerStore {
         Topic topic = findTopic(topicId);
         TopicItem item = findTopicItem(topicId, itemId);
         item.done = done;
-        if (done) {
-            if (item.milestone) {
-                recordAchievement("milestone:" + topic.id + ":" + item.id,
-                        "Milestone: " + item.text);
-            }
-            if (!topic.items.isEmpty()) {
-                boolean complete = true;
-                for (TopicItem topicItem : topic.items) {
-                    if (!topicItem.done) {
-                        complete = false;
-                        break;
-                    }
-                }
-                if (complete) {
-                    recordAchievement("topic:" + topic.id,
-                            "Completed topic: " + topic.name);
-                }
-            }
+        String milestoneKey = "milestone:" + topic.id + ":" + item.id;
+        if (done && item.milestone) {
+            recordAchievement(milestoneKey, "Milestone: " + item.text);
+        } else {
+            removeAchievement(milestoneKey);
         }
+        updateTopicCompletionAchievement(topic);
         save();
     }
 
@@ -883,6 +870,8 @@ final class TrackerStore {
         if (milestone && item.done) {
             recordAchievement("milestone:" + topic.id + ":" + item.id,
                     "Milestone: " + item.text);
+        } else {
+            removeAchievement("milestone:" + topic.id + ":" + item.id);
         }
         save();
     }
@@ -891,6 +880,8 @@ final class TrackerStore {
         Topic topic = findTopic(topicId);
         TopicItem item = findTopicItem(topicId, itemId);
         topic.items.remove(item);
+        removeAchievement("milestone:" + topic.id + ":" + item.id);
+        updateTopicCompletionAchievement(topic);
         save();
     }
 
@@ -944,15 +935,73 @@ final class TrackerStore {
     }
 
     private void recordAchievement(String sourceKey, String text) {
+        long now = System.currentTimeMillis();
         for (Achievement achievement : achievements) {
-            if (sourceKey.equals(achievement.sourceKey)) return;
+            if (!sourceKey.equals(achievement.sourceKey)) continue;
+            achievement.text = text;
+            achievement.completedAtMillis = now;
+            achievement.date = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+                    .toLocalDate().toString();
+            return;
         }
         Achievement achievement = new Achievement();
         achievement.id = UUID.randomUUID().toString();
         achievement.sourceKey = sourceKey;
         achievement.text = text;
-        achievement.date = LocalDate.now().toString();
+        achievement.completedAtMillis = now;
+        achievement.date = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+                .toLocalDate().toString();
         achievements.add(achievement);
+    }
+
+    private void updateTopicCompletionAchievement(Topic topic) {
+        boolean complete = !topic.items.isEmpty();
+        for (TopicItem item : topic.items) {
+            if (!item.done) {
+                complete = false;
+                break;
+            }
+        }
+        String sourceKey = "topic:" + topic.id;
+        if (complete) recordAchievement(sourceKey, "Completed topic: " + topic.name);
+        else removeAchievement(sourceKey);
+    }
+
+    private boolean synchronizeTopicAchievements() {
+        boolean changed = false;
+        for (Topic topic : topics) {
+            String sourceKey = "topic:" + topic.id;
+            boolean complete = !topic.items.isEmpty();
+            for (TopicItem item : topic.items) {
+                if (!item.done) {
+                    complete = false;
+                    break;
+                }
+            }
+            Achievement existing = null;
+            for (Achievement achievement : achievements) {
+                if (sourceKey.equals(achievement.sourceKey)) {
+                    existing = achievement;
+                    break;
+                }
+            }
+            if (complete && existing == null) {
+                recordAchievement(sourceKey, "Completed topic: " + topic.name);
+                changed = true;
+            } else if (!complete && existing != null) {
+                removeAchievement(sourceKey);
+                changed = true;
+            } else if (complete && existing != null
+                    && !existing.text.equals("Completed topic: " + topic.name)) {
+                existing.text = "Completed topic: " + topic.name;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private void removeAchievement(String sourceKey) {
+        achievements.removeIf(achievement -> sourceKey.equals(achievement.sourceKey));
     }
 
     private TopicItem findTopicItem(String topicId, String itemId) throws IOException {
@@ -1023,6 +1072,12 @@ final class TrackerStore {
 
     private void prepareCurriculumMigration() throws IOException {
         if (topicsCurriculumVersion >= Curriculum.VERSION) return;
+        if (topicsCurriculumVersion >= 2) {
+            reorganizeLearningPath(true);
+            topicsCurriculumVersion = Curriculum.VERSION;
+            save();
+            return;
+        }
         if (!hasLegacyStarterTopics()) {
             topicsCurriculumVersion = Curriculum.VERSION;
             save();
@@ -1036,9 +1091,89 @@ final class TrackerStore {
                 }
             }
         }
-        replaceStarterTopicsWithCurriculum();
+        reorganizeLearningPath(true);
         topicsCurriculumVersion = Curriculum.VERSION;
         save();
+    }
+
+    private void reorganizeLearningPath(boolean preserveProgress) {
+        List<Topic> previousTopics = new ArrayList<>(topics);
+        Map<String, Topic> rebuiltTopics = new LinkedHashMap<>();
+        Map<String, String> migratedTopicIds = new HashMap<>();
+        Set<String> curriculumNames = new HashSet<>();
+        for (Curriculum.Definition definition : Curriculum.all()) {
+            curriculumNames.add(definition.name);
+            Topic source = null;
+            for (Topic candidate : previousTopics) {
+                if (definition.name.equals(
+                        Curriculum.targetNameForPreviousTopic(candidate.name))) {
+                    source = candidate;
+                    break;
+                }
+            }
+            Topic target = new Topic(source == null ? UUID.randomUUID().toString() : source.id,
+                    definition.name, definition.guidance);
+            for (String itemText : definition.items) {
+                target.items.add(new TopicItem(UUID.randomUUID().toString(), itemText, false));
+            }
+            rebuiltTopics.put(definition.name, target);
+        }
+
+        for (Curriculum.Definition definition : Curriculum.all()) {
+            Topic target = rebuiltTopics.get(definition.name);
+            for (Topic source : previousTopics) {
+                if (!definition.name.equals(
+                        Curriculum.targetNameForPreviousTopic(source.name))) continue;
+                migratedTopicIds.put(source.id, target.id);
+                if (!preserveProgress) continue;
+                for (TopicItem oldItem : source.items) {
+                    if (!oldItem.done) continue;
+                    TopicItem matchingItem = null;
+                    for (TopicItem item : target.items) {
+                        if (item.text.equals(oldItem.text)) {
+                            matchingItem = item;
+                            break;
+                        }
+                    }
+                    if (matchingItem != null) {
+                        matchingItem.done = true;
+                        matchingItem.milestone = oldItem.milestone;
+                    } else {
+                        String historicalText = "Completed previously: " + source.name
+                                + " — " + oldItem.text;
+                        boolean alreadyAdded = false;
+                        for (TopicItem item : target.items) {
+                            if (item.text.equals(historicalText)) {
+                                alreadyAdded = true;
+                                break;
+                            }
+                        }
+                        if (!alreadyAdded) {
+                            target.items.add(new TopicItem(oldItem.id, historicalText,
+                                    true, oldItem.milestone));
+                        }
+                    }
+                }
+            }
+        }
+
+        List<Topic> rebuilt = new ArrayList<>(rebuiltTopics.values());
+        for (Topic topic : previousTopics) {
+            if (Curriculum.targetNameForPreviousTopic(topic.name) == null
+                    && !curriculumNames.contains(topic.name)) {
+                rebuilt.add(topic);
+            }
+        }
+        topics.clear();
+        topics.addAll(rebuilt);
+        for (Session session : sessions) {
+            String migratedId = migratedTopicIds.get(session.topicId);
+            if (migratedId != null) session.topicId = migratedId;
+        }
+        for (ReadingLog reading : readingLogs) {
+            String migratedId = migratedTopicIds.get(reading.topicId);
+            if (migratedId != null) reading.topicId = migratedId;
+        }
     }
 
     private boolean hasLegacyStarterTopics() {
@@ -1055,22 +1190,6 @@ final class TrackerStore {
                 || "Cloud Basics".equals(name) || "Scripting".equals(name)
                 || "Explore Roles".equals(name) || "Build Evidence".equals(name)
                 || "Apply for Jobs".equals(name);
-    }
-
-    private void replaceStarterTopicsWithCurriculum() {
-        List<Topic> previousTopics = new ArrayList<>(topics);
-        List<Topic> customTopics = new ArrayList<>();
-        for (Topic topic : topics) {
-            if (!isLegacyStarterName(topic.name)) customTopics.add(topic);
-        }
-        topics.clear();
-        addCurriculumTopics(previousTopics, customTopics);
-    }
-
-    private void replaceAllTopicsWithCurriculum() {
-        List<Topic> previousTopics = new ArrayList<>(topics);
-        topics.clear();
-        addCurriculumTopics(previousTopics, null);
     }
 
     private void addCurriculumTopics(
@@ -1165,6 +1284,9 @@ final class TrackerStore {
                         achievement.sourceKey = attr(parser, "source_key");
                         achievement.text = attr(parser, "text");
                         achievement.date = attr(parser, "date");
+                        String completedAt = attr(parser, "completed_at_millis");
+                        achievement.completedAtMillis = completedAt.isEmpty() ? 0L
+                                : parseNonNegativeLong(completedAt);
                         achievement.postedToLinkedIn = Boolean.parseBoolean(
                                 attr(parser, "posted_to_linkedin"));
                         if (achievement.id.isEmpty() || achievement.sourceKey.isEmpty()
@@ -1474,6 +1596,8 @@ final class TrackerStore {
                 xml.attribute(null, "source_key", achievement.sourceKey);
                 xml.attribute(null, "text", achievement.text);
                 xml.attribute(null, "date", achievement.date);
+                xml.attribute(null, "completed_at_millis",
+                        Long.toString(achievement.completedAtMillis));
                 xml.attribute(null, "posted_to_linkedin",
                         Boolean.toString(achievement.postedToLinkedIn));
                 xml.endTag(null, "achievement");

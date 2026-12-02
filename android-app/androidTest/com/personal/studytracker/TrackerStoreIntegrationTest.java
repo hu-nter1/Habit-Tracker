@@ -55,6 +55,7 @@ public final class TrackerStoreIntegrationTest {
     @Test public void curriculumDefinitionsHaveUniqueNamesAndSteps() {
         Set<String> names = new HashSet<>();
         int stepCount = 0;
+        int powerShellStepCount = 0;
         for (Curriculum.Definition definition : Curriculum.all()) {
             assertTrue("Duplicate curriculum topic: " + definition.name,
                     names.add(definition.name));
@@ -66,38 +67,84 @@ public final class TrackerStoreIntegrationTest {
                 assertFalse(item.trim().isEmpty());
                 assertTrue("Duplicate step in " + definition.name, steps.add(item));
                 stepCount++;
+                if (item.startsWith("PowerShell:")) powerShellStepCount++;
             }
         }
+        assertEquals(Curriculum.all().size(), names.size());
         assertEquals(13, names.size());
-        assertEquals(143, stepCount);
+        assertEquals(166, stepCount);
+        assertEquals(30, powerShellStepCount);
+        assertTrue(hasCurriculumItem("OS (Windows-focused)",
+                "PowerShell: objects, properties, methods, and the pipeline"));
+        assertTrue(hasCurriculumItem("OS (Windows-focused)",
+                "PowerShell: write and test a read-only system inventory script"));
     }
 
     @Test public void curriculumTopicsUnlockFromCurrentChecklistProgress() throws IOException {
         TrackerStore store = new TrackerStore(directory);
         TrackerStore.Topic linux = store.getTopics().get(0);
-        TrackerStore.Topic networking = store.getTopics().get(1);
         TrackerStore.Topic scripting = store.getTopics().get(2);
+        TrackerStore.Topic finalTopic = store.getTopics().get(
+                store.getTopics().size() - 1);
 
         assertTrue(TrackerMetrics.isTopicUnlocked(store, linux));
-        assertFalse(TrackerMetrics.isTopicUnlocked(store, networking));
-        assertFalse(TrackerMetrics.isTopicUnlocked(store, scripting));
+        assertTrue(TrackerMetrics.isTopicUnlocked(store, scripting));
+        assertTrue(TrackerMetrics.isTopicUnlocked(store, finalTopic));
         assertEquals(linux, TrackerMetrics.currentActiveTopic(store));
 
         for (TrackerStore.TopicItem item : linux.items) {
             store.setTopicItemDone(linux.id, item.id, true);
         }
-        assertTrue(TrackerMetrics.isTopicUnlocked(store, networking));
-        assertFalse(TrackerMetrics.isTopicUnlocked(store, scripting));
-        assertEquals(networking, TrackerMetrics.currentActiveTopic(store));
-
-        for (TrackerStore.TopicItem item : networking.items) {
-            store.setTopicItemDone(networking.id, item.id, true);
-        }
-        assertTrue(TrackerMetrics.isTopicUnlocked(store, scripting));
-        assertEquals(scripting, TrackerMetrics.currentActiveTopic(store));
-
         store.setTopicItemDone(linux.id, linux.items.get(0).id, false);
-        assertFalse(TrackerMetrics.isTopicUnlocked(store, networking));
+        assertTrue(TrackerMetrics.isTopicUnlocked(store, finalTopic));
+        assertEquals(linux, TrackerMetrics.currentActiveTopic(store));
+    }
+
+    @Test public void topicCompletionAchievementTracksCheckStateAndFinishTime()
+            throws IOException, InterruptedException {
+        TrackerStore store = new TrackerStore(directory);
+        store.addTopic("Achievement test", "");
+        TrackerStore.Topic topic = store.getTopics().get(store.getTopics().size() - 1);
+        store.addTopicItem(topic.id, "Complete this step", true);
+        TrackerStore.TopicItem item = topic.items.get(0);
+
+        store.setTopicItemDone(topic.id, item.id, true);
+        TrackerStore.Achievement completed = findAchievement(
+                store, "topic:" + topic.id);
+        assertTrue(completed.completedAtMillis > 0L);
+        long firstCompletion = completed.completedAtMillis;
+        assertTrue(findAchievement(store, "milestone:" + topic.id + ":" + item.id)
+                .completedAtMillis > 0L);
+
+        store.setTopicItemDone(topic.id, item.id, false);
+        assertFalse(hasAchievement(store, "topic:" + topic.id));
+        assertFalse(hasAchievement(store, "milestone:" + topic.id + ":" + item.id));
+
+        Thread.sleep(5L);
+        store.setTopicItemDone(topic.id, item.id, true);
+        TrackerStore.Achievement recompleted = findAchievement(store, "topic:" + topic.id);
+        assertTrue(recompleted.completedAtMillis > firstCompletion);
+        assertTrue(recompleted.date.equals(LocalDate.now().toString()));
+
+        TrackerStore persisted = new TrackerStore(directory);
+        assertEquals(recompleted.completedAtMillis,
+                findAchievement(persisted, "topic:" + topic.id).completedAtMillis);
+        persisted.addTopicItem(topic.id, "A new step");
+
+        TrackerStore reloaded = new TrackerStore(directory);
+        assertFalse(hasAchievement(reloaded, "topic:" + topic.id));
+        assertFalse(hasAchievement(reloaded, "milestone:" + topic.id + ":" + item.id));
+    }
+
+    @Test public void topicStudyTimeIncludesSessionsAndReadingLogs() throws IOException {
+        TrackerStore store = new TrackerStore(directory);
+        TrackerStore.Topic topic = store.getTopics().get(0);
+        String today = LocalDate.now().toString();
+        store.addSession(today, "09:00", "09:30", 1800,
+                topic.id, topic.name, false);
+        store.addReadingLog(today, topic.id, 30, 0, "Study notes");
+        assertEquals(3600L, TrackerMetrics.topicStudySeconds(store, topic.id));
+        assertEquals(0L, TrackerMetrics.topicStudySeconds(store, "unrelated-topic"));
     }
 
     @Test public void cycleDurationsValidateAndFitTotalFocusTime() {
@@ -286,7 +333,7 @@ public final class TrackerStoreIntegrationTest {
         assertEquals(130 * 60, week.sessionSeconds);
         TrackerMetrics.CurriculumProgress progress = TrackerMetrics.curriculum(reloaded);
         assertEquals(1, progress.completedItems);
-        assertEquals(143, progress.totalItems);
+        assertEquals(curriculumItemCount(), progress.totalItems);
 
         reloaded.updateReadingLogForTarget(reloaded.getReadingLogs().get(1).id,
                 today.minusDays(1).toString(), "Computer Science", 60, 0, "");
@@ -351,12 +398,59 @@ public final class TrackerStoreIntegrationTest {
 
         TrackerStore reloaded = new TrackerStore(directory);
         assertFalse(reloaded.isCurriculumMigrationPending());
-        assertEquals(14, reloaded.getTopics().size());
+        assertEquals(Curriculum.all().size() + 1, reloaded.getTopics().size());
         assertTrue(hasTopic(reloaded, "legacy-networking", "Networking"));
-        assertTrue(hasTopic(reloaded, "legacy-os", "Operating Systems"));
+        assertTrue(hasTopic(reloaded, "legacy-os", "OS (Windows-focused)"));
         assertTrue(hasTopic(reloaded, "custom-topic", "My topic"));
-        assertTrue(reloaded.getTopics().get(0).items.get(0).done);
-        assertTrue(reloaded.getTopics().get(2).items.get(0).done);
+        assertTrue(hasTopicItem(reloaded, "legacy-networking",
+                "Completed previously: Networking — checked step", true));
+        assertTrue(hasTopicItem(reloaded, "legacy-os",
+                "Completed previously: Operating Systems — old step", true));
+        assertTrue(hasTopicItem(reloaded, "legacy-networking",
+                "Subnetting & CIDR", false));
+        assertTrue(hasTopic(reloaded, null, "Choose a Domain"));
+    }
+
+    @Test public void currentCurriculumUpgradeBuildsPathAndKeepsCompletedSteps()
+            throws IOException {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<tracker version=\"1\"><topics curriculum_version=\"4\">"
+                + "<topic id=\"old-it\" name=\"Computer &amp; IT Fundamentals\" guidance=\"\">"
+                + "<item id=\"done-it\" "
+                + "text=\"Computer hardware: CPU, memory, storage, and peripherals\" "
+                + "done=\"true\"/>"
+                + "</topic>"
+                + "<topic id=\"old-os\" name=\"Operating Systems &amp; Command Line\" "
+                + "guidance=\"\">"
+                + "<item id=\"done-powershell\" text=\"PowerShell objects, properties, "
+                + "and the pipeline\" done=\"true\"/>"
+                + "</topic>"
+                + "<topic id=\"custom-topic\" name=\"My custom security topic\" "
+                + "guidance=\"Keep this custom guidance.\"/>"
+                + "</topics><sessions>"
+                + "<session id=\"old-session\" date=\"2026-01-01\" start=\"09:00\" "
+                + "end=\"09:30\" duration_seconds=\"1800\" topic_id=\"old-os\" "
+                + "topic=\"Operating Systems &amp; Command Line\" interrupted=\"false\"/>"
+                + "</sessions></tracker>";
+        Files.write(new File(directory, "tracker.xml").toPath(),
+                xml.getBytes(StandardCharsets.UTF_8));
+
+        TrackerStore upgraded = new TrackerStore(directory);
+        assertFalse(upgraded.isCurriculumMigrationPending());
+        assertEquals(Curriculum.all().size() + 1, upgraded.getTopics().size());
+        assertTrue(hasTopic(upgraded, "old-it", "Linux"));
+        assertTrue(hasTopicItem(upgraded, "old-it",
+                "Completed previously: Computer & IT Fundamentals — Computer hardware: CPU, "
+                        + "memory, storage, and peripherals", true));
+        assertTrue(hasTopic(upgraded, "old-os", "OS (Windows-focused)"));
+        assertTrue(hasTopicItem(upgraded, "old-os",
+                "Completed previously: Operating Systems & Command Line — PowerShell objects, "
+                        + "properties, and the pipeline",
+                true));
+        assertTrue(hasTopic(upgraded, null, "My custom security topic"));
+        assertEquals("old-os", upgraded.getSessions().get(0).topicId);
+        assertEquals("Operating Systems & Command Line",
+                upgraded.getSessions().get(0).topic);
     }
 
     @Test public void focusPhaseTransitionPlaysTwoBeepTonesOnDevice() throws Exception {
@@ -375,8 +469,50 @@ public final class TrackerStoreIntegrationTest {
 
     private static boolean hasTopic(TrackerStore store, String id, String name) {
         for (TrackerStore.Topic topic : store.getTopics()) {
-            if (id.equals(topic.id) && name.equals(topic.name)) return true;
+            if ((id == null || id.equals(topic.id)) && name.equals(topic.name)) return true;
         }
         return false;
+    }
+
+    private static TrackerStore.Achievement findAchievement(
+            TrackerStore store, String sourceKey) {
+        for (TrackerStore.Achievement achievement : store.getAchievements()) {
+            if (sourceKey.equals(achievement.sourceKey)) return achievement;
+        }
+        throw new AssertionError("Missing achievement " + sourceKey);
+    }
+
+    private static boolean hasAchievement(TrackerStore store, String sourceKey) {
+        for (TrackerStore.Achievement achievement : store.getAchievements()) {
+            if (sourceKey.equals(achievement.sourceKey)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasTopicItem(
+            TrackerStore store, String topicId, String text, boolean done) {
+        for (TrackerStore.Topic topic : store.getTopics()) {
+            if (!topicId.equals(topic.id)) continue;
+            for (TrackerStore.TopicItem item : topic.items) {
+                if (text.equals(item.text)) return item.done == done;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasCurriculumItem(String topicName, String itemText) {
+        for (Curriculum.Definition definition : Curriculum.all()) {
+            if (!topicName.equals(definition.name)) continue;
+            return definition.items.contains(itemText);
+        }
+        return false;
+    }
+
+    private static int curriculumItemCount() {
+        int count = 0;
+        for (Curriculum.Definition definition : Curriculum.all()) {
+            count += definition.items.size();
+        }
+        return count;
     }
 }

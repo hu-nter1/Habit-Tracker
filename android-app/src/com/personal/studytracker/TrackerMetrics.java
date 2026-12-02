@@ -155,40 +155,26 @@ final class TrackerMetrics {
     }
 
     static boolean isTopicUnlocked(TrackerStore store, TrackerStore.Topic topic) {
-        List<Curriculum.Definition> curriculum = Curriculum.all();
-        int topicIndex = -1;
-        for (int i = 0; i < curriculum.size(); i++) {
-            if (curriculum.get(i).name.equals(topic.name)) {
-                topicIndex = i;
-                break;
-            }
-        }
-        if (topicIndex <= 0) return true;
-
-        String prerequisiteName = curriculum.get(topicIndex - 1).name;
-        TrackerStore.Topic prerequisite = null;
-        for (TrackerStore.Topic candidate : store.getTopics()) {
-            if (prerequisiteName.equals(candidate.name)) {
-                prerequisite = candidate;
-                break;
-            }
-        }
-        if (prerequisite == null) return true;
-        if (prerequisite.items.isEmpty()) return false;
-        for (TrackerStore.TopicItem item : prerequisite.items) {
-            if (!item.done) return false;
-        }
         return true;
     }
 
     static String prerequisiteTopicName(TrackerStore.Topic topic) {
-        List<Curriculum.Definition> curriculum = Curriculum.all();
-        for (int i = 1; i < curriculum.size(); i++) {
-            if (curriculum.get(i).name.equals(topic.name)) {
-                return curriculum.get(i - 1).name;
+        return "";
+    }
+
+    static long topicStudySeconds(TrackerStore store, String topicId) {
+        long seconds = 0L;
+        for (TrackerStore.Session session : store.getSessions()) {
+            if (topicId.equals(session.topicId)) {
+                seconds += Math.max(0, session.durationSeconds);
             }
         }
-        return "";
+        for (TrackerStore.ReadingLog reading : store.getReadingLogs()) {
+            if (topicId.equals(reading.topicId)) {
+                seconds += Math.max(0, reading.durationMinutes) * 60L;
+            }
+        }
+        return seconds;
     }
 
     static TrackerStore.Topic currentActiveTopic(TrackerStore store) {

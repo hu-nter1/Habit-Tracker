@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -80,6 +81,12 @@ public final class AlarmSoundService extends Service {
                 .setForegroundServiceBehavior(
                         NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", stop);
+        NotificationManager notificationManager = getSystemService(NotificationManager.class);
+        if (!reminder && (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                || (notificationManager != null
+                    && notificationManager.canUseFullScreenIntent()))) {
+            notification.setFullScreenIntent(open, true);
+        }
         if (!reminder) {
             Intent snoozeIntent = new Intent(this, AlarmActionReceiver.class)
                     .setAction(AlarmActionReceiver.ACTION_SNOOZE);
@@ -140,6 +147,10 @@ public final class AlarmSoundService extends Service {
             ringtone = createRingtone(defaultAlarm);
         }
         if (ringtone != null) {
+            ringtone.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) ringtone.setLooping(true);
             try {
                 ringtone.play();

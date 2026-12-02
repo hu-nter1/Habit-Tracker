@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 final class Curriculum {
-    static final int VERSION = 2;
+    static final int VERSION = 5;
 
     static final class Definition {
         final String name;
@@ -63,10 +63,32 @@ final class Curriculum {
                 "NTFS file system & permissions", "Windows processes & services",
                 "Windows Registry", "Active Directory basics (domains, OUs, GPOs)",
                 "Windows authentication (Kerberos, NTLM)", "SMB/RPC/NetBIOS",
-                "PowerShell basics", "Windows Event Logs",
-                "User account control & privilege levels", "Windows networking basics",
-                "Group Policy", "Built-in security features (Windows Defender)",
-                "Task Scheduler"));
+                "Windows Event Logs", "User account control & privilege levels",
+                "Windows networking basics", "Group Policy",
+                "Built-in security features (Windows Defender)", "Task Scheduler",
+                "PowerShell: editions, versions, and the command-line environment",
+                "PowerShell: cmdlets, verbs, parameters, and Get-Help",
+                "PowerShell: discover commands with Get-Command and Get-Member",
+                "PowerShell: objects, properties, methods, and the pipeline",
+                "PowerShell: variables, strings, arrays, and hashtables",
+                "PowerShell: comparison, logical operators, and conditions",
+                "PowerShell: loops, functions, and script scope",
+                "PowerShell: parameters, validation, and reusable scripts",
+                "PowerShell: modules, profiles, and importing commands",
+                "PowerShell: filtering, sorting, selecting, and formatting objects",
+                "PowerShell: work with files, paths, and permissions",
+                "PowerShell: read and write text files safely",
+                "PowerShell: import/export CSV, JSON, and XML",
+                "PowerShell: error handling, streams, and logging",
+                "PowerShell: command-line arguments and configuration",
+                "PowerShell: query services, processes, scheduled tasks, and accounts",
+                "PowerShell: inspect Windows Event Logs for defensive triage",
+                "PowerShell: review Defender and Windows Firewall status",
+                "PowerShell: execution policy, script signatures, and trust",
+                "PowerShell: remoting concepts and safe administrative boundaries",
+                "PowerShell: avoid storing passwords and tokens in scripts",
+                "PowerShell: write and test a read-only system inventory script",
+                "PowerShell: review changes and run scripts with least privilege"));
         topics.add(new Definition("Cloud",
                 "Light pass — enough to recognize terms in job postings.",
                 "What \"the cloud\" is (IaaS/PaaS/SaaS)", "Shared responsibility model",
@@ -74,7 +96,8 @@ final class Curriculum {
                 "GCP basics (Compute Engine, Cloud Storage, IAM)",
                 "Cloud networking basics (VPCs, subnets)",
                 "Cloud identity & access management (IAM)", "Common cloud misconfigurations",
-                "Cloud logging & monitoring basics", "Containers & virtualization basics (Docker intro)",
+                "Cloud logging & monitoring basics",
+                "Containers & virtualization basics (Docker intro)",
                 "Cloud security tools overview"));
         topics.add(new Definition("CTFs",
                 "picoCTF or TryHackMe CTF rooms — not HTB yet.",
@@ -89,7 +112,8 @@ final class Curriculum {
                 "Network segmentation in a lab (pfSense)", "Packet capture & analysis (Wireshark)",
                 "Using Kali Linux tools in a lab", "Active Directory lab setup",
                 "Practicing exploitation safely", "Documenting lab findings",
-                "Snapshot & revert practice"));
+                "Snapshot & revert practice",
+                "PowerShell read-only system inventory in a Windows lab"));
         topics.add(new Definition("Cybersecurity Frameworks",
                 "Recognize names and purposes, don't memorize.",
                 "NIST Cybersecurity Framework (Identify, Protect, Detect, Respond, Recover)",
@@ -100,7 +124,8 @@ final class Curriculum {
         topics.add(new Definition("Choose a Domain",
                 "Write down your reasoning — you'll want it for interviews.",
                 "Research SOC Analyst role", "Research Network Security/Defense role",
-                "Research Vulnerability Management role", "Research GRC (Governance, Risk, Compliance) role",
+                "Research Vulnerability Management role",
+                "Research GRC (Governance, Risk, Compliance) role",
                 "Research Incident Response role", "Research Penetration Testing role",
                 "Research Cloud Security role", "Compare salary & demand per domain",
                 "Talk to professionals in 1-2 domains", "Decide and document your reasoning"));
@@ -132,10 +157,60 @@ final class Curriculum {
                 "Set a consistency schedule (e.g. weekly)"));
         topics.add(new Definition("Apply for Jobs",
                 "By now, every claim on your CV has proof behind it.",
-                "Polish CV with projects & certs included", "Optimize LinkedIn headline & about section",
+                "Polish CV with projects & certs included",
+                "Optimize LinkedIn headline & about section",
                 "Apply weekly (set a target number)", "Tailor CV per application",
                 "Prepare for technical interviews", "Prepare for behavioral interviews",
                 "Follow up on applications", "Track applications in a spreadsheet"));
         return Collections.unmodifiableList(topics);
+    }
+
+    static String targetNameForPreviousTopic(String name) {
+        if ("Computer & IT Fundamentals".equals(name)) return "Linux";
+        if ("Operating Systems & Command Line".equals(name)
+                || "Identity & Access Basics".equals(name)) return "OS (Windows-focused)";
+        if ("Networking Fundamentals".equals(name)) return "Networking";
+        if ("Programming & Automation".equals(name)) return "Scripting";
+        if ("Cybersecurity Fundamentals".equals(name)) return "Cybersecurity Frameworks";
+        if ("Secure Systems & Applications".equals(name)
+                || "Monitoring & Incident Response".equals(name)) {
+            return "Tools for That Domain";
+        }
+        if ("Cloud & Modern IT Basics".equals(name)) return "Cloud";
+        if ("Guided Labs & Projects".equals(name)) return "Labs";
+        if ("Linux".equals(name) || "Networking".equals(name)
+                || "Scripting".equals(name) || "OS (Windows-focused)".equals(name)
+                || "Cloud".equals(name) || "CTFs".equals(name) || "Labs".equals(name)
+                || "Cybersecurity Frameworks".equals(name)
+                || "Choose a Domain".equals(name) || "Tools for That Domain".equals(name)
+                || "Free Certifications for That Domain".equals(name)
+                || "Post Achievements on LinkedIn".equals(name)
+                || "Apply for Jobs".equals(name)) return name;
+        if ("Operating Systems".equals(name)) return "OS (Windows-focused)";
+        if ("Cloud Basics".equals(name)) return "Cloud";
+        if ("Identity".equals(name) || "Applications".equals(name)) {
+            return "OS (Windows-focused)";
+        }
+        if ("Explore Roles".equals(name)) return "Choose a Domain";
+        if ("Build Evidence".equals(name)) return "Labs";
+        if ("PowerShell".equals(name)) return "OS (Windows-focused)";
+        if ("Active Directory & Identity Security".equals(name)) {
+            return "OS (Windows-focused)";
+        }
+        if ("Security Foundations".equals(name)
+                || "Cryptography & PKI".equals(name)
+                || "Threat Intelligence & Ethical OSINT".equals(name)
+                || "Governance, Risk, Privacy & Resilience".equals(name)) {
+            return "Cybersecurity Frameworks";
+        }
+        if ("Web & API Security".equals(name)
+                || "Vulnerability Management & Secure Testing".equals(name)
+                || "Secure Software & DevSecOps".equals(name)
+                || "Security Operations & SIEM".equals(name)
+                || "Incident Response & Digital Forensics".equals(name)) {
+            return "Tools for That Domain";
+        }
+        if ("Containers & Kubernetes Security".equals(name)) return "Cloud";
+        return null;
     }
 }

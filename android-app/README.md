@@ -75,13 +75,19 @@ Plans are separate from habit check-ins and session records.
 Each `<topic>` has an `id`, `name`, and `guidance`; its `<item>` children have
 an `id`, `text`, and `done` flag. The starter curriculum is inserted when the
 `<topics>` section is first created and can be edited in the Topics tab. The
-current curriculum contains 13 cybersecurity topics and 143 checkable steps.
+current curriculum restores the original 13 topics and 166 checkable steps.
+The Windows-focused operating-system topic includes 30 detailed PowerShell
+steps. The path includes Linux, networking, scripting, Windows, cloud, CTFs,
+labs, frameworks, and the original career-preparation topics.
 Its version is stored as the `curriculum_version` attribute on `<topics>`.
-When upgrading an older starter curriculum with no checked steps, the app
-replaces the starter topics while retaining custom topics and matching topic
-IDs. If checked curriculum progress exists, the app asks whether to replace or
-append before changing it. Dates are `YYYY-MM-DD`; study durations are stored
-in seconds.
+On curriculum upgrades, the original topics are restored while completed steps,
+study history, and custom topics are preserved. Dates are `YYYY-MM-DD`; study
+durations are stored in seconds.
+All topics can be opened at any time. Expand a topic to add or edit checklist
+steps. Each topic shows its logged focus and reading time in hours and 24-hour
+days. Completing every step adds a topic achievement with the completion date
+and time; unchecking any step removes it, and completing the topic again records
+the new finish time.
 Study-session topic fields are dropdowns populated from the saved curriculum,
 including topics added in Learn; sessions also save the selected topic ID so
 renaming a topic does not break its history. Each `<reading>` in
@@ -140,7 +146,14 @@ The alarm notification can be stopped or snoozed for five minutes. Active timer
 state is stored separately in app-private preferences; the alarm is restored
 after an app/device restart, including an active five-minute snooze. Android may
 ask for notification and exact-alarm access so the timer can alert reliably
-while the app is closed.
+while the app is closed. When the screen is off, the timer alarm can open the
+app using a full-screen notification if Android allows it; otherwise, tapping
+the alarm notification still opens Sylvara. When the timer alarm opens the app,
+its dismiss and snooze controls are shown over the lock screen without
+unlocking the device. Alarm playback uses the device alarm audio stream. Some
+phones delay alarms under battery optimization; the app asks whether to allow
+unrestricted background use when starting a timer. Full-screen alarm access
+may also need to be enabled in Android settings.
 
 The Review tab lets you record whether each day involved more study, about the
 same, less, or no study than the previous day. These self-reported comparisons

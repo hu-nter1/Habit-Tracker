@@ -133,6 +133,9 @@ public final class MainActivity extends AppCompatActivity {
     private boolean timerCycleBreak;
     private boolean timerTopicOverridden;
     private boolean cycleModeSelected;
+    private boolean skipFullScreenAlarmPrompt;
+    private boolean skipBatteryOptimizationPrompt;
+    private boolean startTimerAfterBatterySettings;
     private int lastGardenCycleCompletions;
     private boolean resetScrollOnRender;
     private boolean focusTimerReceiverRegistered;
@@ -272,6 +275,18 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void openFullScreenAlarmSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Could not open full-screen alarm settings", exception);
+            Toast.makeText(this,
+                    "Allow full-screen notifications for Sylvara in app settings.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void dismissAlarm() {
         getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
@@ -383,6 +398,12 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
+                && getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE)
+                        .getBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        }
         try {
             store = new TrackerStore(getFilesDir());
         } catch (IOException exception) {
@@ -427,15 +448,15 @@ public final class MainActivity extends AppCompatActivity {
     private void showCurriculumMigrationPrompt() {
         if (isFinishing() || !store.isCurriculumMigrationPending()) return;
         new AlertDialog.Builder(this)
-                .setTitle("Keep your learning progress?")
-                .setMessage("Some curriculum steps are already checked off. Replace all current "
-                        + "topics with the new 13-topic plan, or append the new topics and keep "
-                        + "your existing checklists?")
-                .setPositiveButton("Replace topics", (dialog, which) -> runStoreAction(() -> {
+                .setTitle("Update your learning path?")
+                .setMessage("New topics and subtopics are available. Add them to your current "
+                        + "checklists and keep your progress, or reset completed steps in the "
+                        + "learning path?")
+                .setPositiveButton("Reset path progress", (dialog, which) -> runStoreAction(() -> {
                     store.migrateCurriculum(false);
                     render();
                 }))
-                .setNegativeButton("Append topics", (dialog, which) -> runStoreAction(() -> {
+                .setNegativeButton("Keep progress and add topics", (dialog, which) -> runStoreAction(() -> {
                     store.migrateCurriculum(true);
                     render();
                 }))
@@ -462,11 +483,12 @@ public final class MainActivity extends AppCompatActivity {
             if ("Study".equals(activeTab) || "Today".equals(activeTab)) {
                 reloadStore();
                 render();
-                if (timerRunning && !timerPaused && "Study".equals(activeTab)) {
-                    handler.removeCallbacks(timerTick);
-                    handler.post(timerTick);
-                }
             }
+        }
+        if (startTimerAfterBatterySettings) {
+            startTimerAfterBatterySettings = false;
+            skipBatteryOptimizationPrompt = true;
+            handler.post(this::startTimer);
         }
     }
 
@@ -609,8 +631,19 @@ public final class MainActivity extends AppCompatActivity {
         cycleModeSelected = timerCycleEnabled;
         timerStopwatch = prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false);
         stopwatchMode = prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH_MODE, false);
-        if (timerTopicIdValue.isEmpty()) {
+        boolean topicIdStillExists = false;
+        for (TrackerStore.Topic topic : store.getTopics()) {
+            if (topic.id.equals(timerTopicIdValue)) {
+                topicIdStillExists = true;
+                break;
+            }
+        }
+        if (!topicIdStillExists) {
             timerTopicIdValue = topicIdForName(timerTopicValue);
+            if (timerRunning && !timerTopicIdValue.isEmpty()) {
+                prefs.edit().putString(
+                        TimerAlarmScheduler.KEY_TOPIC_ID, timerTopicIdValue).apply();
+            }
         }
         if (!timerRunning) timerTopicOverridden = false;
         if (timerRunning && !timerPaused && !timerStopwatch && !timerToken.isEmpty()) {
@@ -670,6 +703,12 @@ public final class MainActivity extends AppCompatActivity {
             scroll.post(() -> scroll.scrollTo(0, 0));
         } else {
             restoreScrollAfterLayout(previousScroll);
+        }
+        if ("Study".equals(activeTab) && timerRunning && !timerPaused) {
+            handler.removeCallbacks(timerTick);
+            handler.post(timerTick);
+        } else {
+            handler.removeCallbacks(timerTick);
         }
     }
 
@@ -2567,7 +2606,8 @@ public final class MainActivity extends AppCompatActivity {
             boolean ringing = isTimerAlarmRinging();
             if (ringing) {
                 timerStatus.setText("Time's up · dismiss or snooze below");
-                timerCountdown.setText("Done");
+                timerCountdown.setText("00:00");
+                timerCountdown.setContentDescription("Timer complete");
             } else {
                 timerProgress.setProgress(0);
             }
@@ -4234,6 +4274,12 @@ public final class MainActivity extends AppCompatActivity {
         for (TrackerStore.Topic topic : store.getTopics()) {
             if (topic.name.equals(name)) return topic.id;
         }
+        String pathTopic = Curriculum.targetNameForPreviousTopic(name);
+        if (pathTopic != null) {
+            for (TrackerStore.Topic topic : store.getTopics()) {
+                if (topic.name.equals(pathTopic)) return topic.id;
+            }
+        }
         return "";
     }
 
@@ -4345,6 +4391,63 @@ public final class MainActivity extends AppCompatActivity {
             }
             return;
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                && !skipBatteryOptimizationPrompt) {
+            android.os.PowerManager powerManager =
+                    getSystemService(android.os.PowerManager.class);
+            if (powerManager != null
+                    && !powerManager.isIgnoringBatteryOptimizations(getPackageName())) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Keep timer alarms on time")
+                        .setMessage("This phone can delay alarms while Sylvara is sleeping. "
+                                + "Allow unrestricted battery use so timer alarms can start "
+                                + "without opening the app first.")
+                        .setNegativeButton("Start anyway", (dialog, which) -> {
+                            skipBatteryOptimizationPrompt = true;
+                            startTimer();
+                        })
+                        .setPositiveButton("Allow", (dialog, which) -> {
+                            startTimerAfterBatterySettings = true;
+                            try {
+                                startActivity(new Intent(
+                                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                        Uri.parse("package:" + getPackageName())));
+                            } catch (RuntimeException exception) {
+                                startTimerAfterBatterySettings = false;
+                                Log.e(TAG, "Could not open battery optimization settings",
+                                        exception);
+                                Toast.makeText(this,
+                                        "Allow unrestricted battery use for Sylvara in system settings.",
+                                        Toast.LENGTH_LONG).show();
+                            }
+                        })
+                        .show();
+                return;
+            }
+        }
+        skipBatteryOptimizationPrompt = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                && !skipFullScreenAlarmPrompt) {
+            android.app.NotificationManager notificationManager =
+                    getSystemService(android.app.NotificationManager.class);
+            if (notificationManager != null
+                    && !notificationManager.canUseFullScreenIntent()) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Allow alarms over the lock screen")
+                        .setMessage("The alarm sound can still play, but Android may not wake "
+                                + "the screen or show its controls while locked. Allow full-screen "
+                                + "notifications for Sylvara, or start the timer without them.")
+                        .setNegativeButton("Start anyway", (dialog, which) -> {
+                            skipFullScreenAlarmPrompt = true;
+                            startTimer();
+                        })
+                        .setPositiveButton("Allow", (dialog, which) ->
+                                openFullScreenAlarmSettings())
+                        .show();
+                return;
+            }
+        }
+        skipFullScreenAlarmPrompt = false;
         int focusMinutes = 0;
         int breakMinutes = 0;
         int minutes;
@@ -4694,9 +4797,9 @@ public final class MainActivity extends AppCompatActivity {
                     .contains(normalizedSearch)) continue;
             addTopicCard(topic);
             if ("Apply for Jobs".equals(topic.name)) renderJobApplications();
-            if ("Post Achievements on LinkedIn".equals(topic.name)) renderAchievements();
         }
         addPrimaryButton(content, "Add topic", () -> editTopic(null));
+        renderAchievements();
     }
 
     private void addTopicCard(TrackerStore.Topic topic) {
@@ -4743,6 +4846,10 @@ public final class MainActivity extends AppCompatActivity {
                 ? "No guidance note yet." : topic.guidance, 13, false);
         guidance.setTextColor(Color.parseColor(MUTED));
         card.addView(guidance);
+        long topicSeconds = TrackerMetrics.topicStudySeconds(store, topic.id);
+        card.addView(text("Logged study time: " + String.format(Locale.getDefault(),
+                "%.1f hours · %.2f days", topicSeconds / 3600.0,
+                topicSeconds / 86400.0), 12, false));
 
         int completed = 0;
         for (TrackerStore.TopicItem item : topic.items) if (item.done) completed++;
@@ -4805,6 +4912,7 @@ public final class MainActivity extends AppCompatActivity {
                 });
                 card.addView(itemRow);
             }
+            addSecondaryButton(card, "Add step", () -> editTopicItem(topic, null));
             if (false && nextStep != null) {
                 TrackerStore.TopicItem focusStep = nextStep;
                 MaterialButton focusNext = outlinedButton();
@@ -4968,7 +5076,8 @@ public final class MainActivity extends AppCompatActivity {
         sectionTitle("Achievements");
         List<TrackerStore.Achievement> achievements =
                 new ArrayList<>(store.getAchievements());
-        achievements.sort((left, right) -> right.date.compareTo(left.date));
+        achievements.sort((left, right) -> Long.compare(
+                achievementTimestamp(right), achievementTimestamp(left)));
         if (achievements.isEmpty()) {
             addHint("Completed topics and tagged milestones will be collected here.");
             addSecondaryButton(content, "Open learning path", () -> selectTab("Learn"));
@@ -4986,7 +5095,7 @@ public final class MainActivity extends AppCompatActivity {
             heading.addView(detail, new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             card.addView(heading);
-            card.addView(text(achievement.date, 12, false));
+            card.addView(text(formatAchievementTime(achievement), 12, false));
             CheckBox posted = new CheckBox(this);
             posted.setText("Posted to LinkedIn");
             styleCheckBox(posted);
@@ -4995,6 +5104,20 @@ public final class MainActivity extends AppCompatActivity {
                     runStoreAction(() -> store.setAchievementPosted(achievement.id, checked)));
             card.addView(posted);
         }
+    }
+
+    private long achievementTimestamp(TrackerStore.Achievement achievement) {
+        return achievement.completedAtMillis > 0L
+                ? achievement.completedAtMillis
+                : LocalDate.parse(achievement.date).atStartOfDay(ZoneId.systemDefault())
+                        .toInstant().toEpochMilli();
+    }
+
+    private String formatAchievementTime(TrackerStore.Achievement achievement) {
+        if (achievement.completedAtMillis <= 0L) return achievement.date;
+        return DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a", Locale.getDefault())
+                .format(Instant.ofEpochMilli(achievement.completedAtMillis)
+                        .atZone(ZoneId.systemDefault()));
     }
 
     private void updateCurriculumProgressSummary() {
