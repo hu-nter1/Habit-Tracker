@@ -19,6 +19,7 @@ public final class TimerBootReceiver extends BroadcastReceiver {
         DailyReminderScheduler.scheduleAll(context);
         PlanReminderScheduler.scheduleAll(context);
         WeeklyReviewScheduler.scheduleIfEnabled(context);
+        MultiTimerStore.restoreAlarms(context);
         SharedPreferences prefs = context.getSharedPreferences(
                 TimerAlarmScheduler.PREFS, Context.MODE_PRIVATE);
         long snoozeEnd = prefs.getLong(TimerAlarmScheduler.KEY_SNOOZE_END_MILLIS, 0L);

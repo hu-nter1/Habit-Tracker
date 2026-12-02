@@ -25,10 +25,10 @@ com.personal.studytracker-annotation-experimental-1.4.0-23 /data/gradle/caches/8
 com.personal.studytracker-startup-runtime-1.1.1-24 /data/gradle/caches/8.9/transforms/da8101d8853ec29b4c19847fed9087e6/transformed/startup-runtime-1.1.1/res
 com.personal.studytracker-core-ktx-1.13.0-25 /data/gradle/caches/8.9/transforms/e2ef3456bf85ec021cea150464454b16/transformed/core-ktx-1.13.0/res
 com.personal.studytracker-lifecycle-viewmodel-2.6.2-26 /data/gradle/caches/8.9/transforms/ef3ea4abcd78114fecaecb5fc4455bb4/transformed/lifecycle-viewmodel-2.6.2/res
-com.personal.studytracker-pngs-27 /home/king/Desktop/Tracker/android-app/build/generated/res/pngs/debug
-com.personal.studytracker-resValues-28 /home/king/Desktop/Tracker/android-app/build/generated/res/resValues/debug
-com.personal.studytracker-packageDebugResources-29 /home/king/Desktop/Tracker/android-app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
-com.personal.studytracker-packageDebugResources-30 /home/king/Desktop/Tracker/android-app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
-com.personal.studytracker-debug-31 /home/king/Desktop/Tracker/android-app/build/intermediates/merged_res/debug/mergeDebugResources
-com.personal.studytracker-android-app-32 /home/king/Desktop/Tracker/android-app/res
-com.personal.studytracker-debug-33 /home/king/Desktop/Tracker/android-app/src/debug/res
+com.personal.studytracker-pngs-27 /home/king/Habit-Tracker/android-app/build/generated/res/pngs/debug
+com.personal.studytracker-resValues-28 /home/king/Habit-Tracker/android-app/build/generated/res/resValues/debug
+com.personal.studytracker-packageDebugResources-29 /home/king/Habit-Tracker/android-app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.personal.studytracker-packageDebugResources-30 /home/king/Habit-Tracker/android-app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.personal.studytracker-debug-31 /home/king/Habit-Tracker/android-app/build/intermediates/merged_res/debug/mergeDebugResources
+com.personal.studytracker-android-app-32 /home/king/Habit-Tracker/android-app/res
+com.personal.studytracker-debug-33 /home/king/Habit-Tracker/android-app/src/debug/res

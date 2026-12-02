@@ -83,11 +83,12 @@ Its version is stored as the `curriculum_version` attribute on `<topics>`.
 On curriculum upgrades, the original topics are restored while completed steps,
 study history, and custom topics are preserved. Dates are `YYYY-MM-DD`; study
 durations are stored in seconds.
-All topics can be opened at any time. Expand a topic to add or edit checklist
-steps. Each topic shows its logged focus and reading time in hours and 24-hour
-days. Completing every step adds a topic achievement with the completion date
-and time; unchecking any step removes it, and completing the topic again records
-the new finish time.
+All topics can be opened at any time. Use **Edit topics and steps** in Learn to
+manage topic names, guidance, and checklist steps in one dedicated mode; topic
+cards are read-only outside that mode. Each topic shows its logged focus and
+reading time in hours and 24-hour days. Completing every step adds a topic
+achievement with the completion date and time; unchecking any step removes it,
+and completing the topic again records the new finish time.
 Study-session topic fields are dropdowns populated from the saved curriculum,
 including topics added in Learn; sessions also save the selected topic ID so
 renaming a topic does not break its history. Each `<reading>` in
@@ -110,8 +111,9 @@ Habits tab puts the date-based checklist first and keeps the optional
 Monday–Sunday overview. The Review tab shows completed activity only through
 today, with a weekly chart and month summaries that exclude future dates. Learn
 contains an editable curriculum with a checklist and progress indicator for
-each topic. Expanded topic cards can open Study with the next unchecked step
-selected.
+each topic. Editing topic details and steps is available from the dedicated
+Edit topics and steps mode in Learn. Expanded topic cards can open Study with
+the next unchecked step selected.
 
 ## Focus timer and device context
 
@@ -125,6 +127,11 @@ stopping from either the notification or Study screen saves the session in
 Time by Topic. Tapping the notification opens Sylvara. The notification is
 quiet and remains visible while the app is in the background. Choose the focus
 alarm sound from the Study timer.
+The Study tab also provides independent countdown timers and stopwatch
+sessions. Multiple clocks can run concurrently with one another and with the
+focus timer. Each stopwatch supports laps and can be saved as a study session;
+independent timer and stopwatch state persists across app restarts, and
+countdown alarms are restored after device restarts.
 The Study screen keeps the focus timer and a collapsed Time by Topic summary.
 Expand it to filter saved timer-session counts and totals by topic for the last
 7 days, 30 days, or all time; topics are ranked by focused time. A personal

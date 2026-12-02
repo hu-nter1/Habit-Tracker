@@ -38,6 +38,7 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -70,6 +71,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -93,6 +95,18 @@ public final class MainActivity extends AppCompatActivity {
     private static final int ACTION_BUTTON_HEIGHT_DP = 48;
     private static final String[] TABS = {
             "Today", "Habits", "Study", "Review", "Learn"
+    };
+
+    private final Runnable topicStudyTimeTick = new Runnable() {
+        @Override public void run() {
+            if (!"Learn".equals(activeTab) || topicStudyTimeViews.isEmpty()) return;
+            boolean running = false;
+            for (Map.Entry<String, TextView> entry : topicStudyTimeViews.entrySet()) {
+                entry.getValue().setText(formatTopicStudyTime(topicStudySeconds(entry.getKey())));
+            }
+            if (hasRunningMultiClock() || timerRunning) running = true;
+            if (running) handler.postDelayed(this, 1000L);
+        }
     };
     private static final int[] TAB_ICONS = {
             R.drawable.ic_tab_today, R.drawable.ic_tab_daily,
@@ -132,10 +146,16 @@ public final class MainActivity extends AppCompatActivity {
     private boolean timerCycleEnabled;
     private boolean timerCycleBreak;
     private boolean timerTopicOverridden;
+    private boolean topicManagementMode;
     private boolean cycleModeSelected;
     private boolean skipFullScreenAlarmPrompt;
     private boolean skipBatteryOptimizationPrompt;
     private boolean startTimerAfterBatterySettings;
+    private boolean skipMultiClockBatteryPrompt;
+    private boolean startMultiClockAfterBatterySettings;
+    private String pendingMultiClockTitle = "";
+    private boolean pendingMultiClockStopwatch;
+    private int pendingMultiClockMinutes;
     private int lastGardenCycleCompletions;
     private boolean resetScrollOnRender;
     private boolean focusTimerReceiverRegistered;
@@ -153,11 +173,16 @@ public final class MainActivity extends AppCompatActivity {
     private String timerDistractionsValue = "";
     private String timerCurriculumStep = "";
     private final Set<String> expandedTopics = new HashSet<>();
+    private final Map<String, TextView> multiClockTimeViews = new HashMap<>();
+    private final Map<String, TextView> topicStudyTimeViews = new HashMap<>();
     private String topicSearch = "";
     private String habitSearch = "";
     private String planSearch = "";
     private MaterialAutoCompleteTextView timerTopic;
     private EditText timerMinutes;
+    private NumberPicker timerHoursPicker;
+    private NumberPicker timerMinutePicker;
+    private NumberPicker timerSecondPicker;
     private TextView cyclePlanSummary;
     private final ArrayList<CycleBlock> cyclePlan = new ArrayList<>();
     private final ArrayList<TextView> cycleFocusViews = new ArrayList<>();
@@ -209,6 +234,7 @@ public final class MainActivity extends AppCompatActivity {
 
     };
     private static final int REQUEST_NOTIFICATIONS = 4102;
+    private static final int REQUEST_MULTI_CLOCK_NOTIFICATIONS = 4112;
     private static final int REQUEST_REMINDER_NOTIFICATIONS = 4103;
     private static final int REQUEST_MORNING_RINGTONE = 4104;
     private static final int REQUEST_EVENING_RINGTONE = 4105;
@@ -396,6 +422,27 @@ public final class MainActivity extends AppCompatActivity {
         }
     };
 
+    private final Runnable multiClockTick = new Runnable() {
+        @Override public void run() {
+            if (!"Study".equals(activeTab) || multiClockTimeViews.isEmpty()) return;
+            long now = System.currentTimeMillis();
+            boolean running = false;
+            for (MultiTimerStore.Clock clock : MultiTimerStore.getClocks(MainActivity.this)) {
+                TextView time = multiClockTimeViews.get(clock.id);
+                if (time == null || !clock.isRunning()) continue;
+                running = true;
+                long seconds = clock.stopwatch
+                        ? clock.elapsedMillis(now) / 1000L
+                        : (clock.remainingMillis(now) + 999L) / 1000L;
+                String label = formatStopwatchTime(seconds);
+                time.setText(label);
+                time.setContentDescription(clock.stopwatch
+                        ? "Elapsed time " + label : "Time remaining " + label);
+            }
+            if (running) handler.postDelayed(this, 1000L);
+        }
+    };
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
@@ -490,11 +537,19 @@ public final class MainActivity extends AppCompatActivity {
             skipBatteryOptimizationPrompt = true;
             handler.post(this::startTimer);
         }
+        if (startMultiClockAfterBatterySettings) {
+            startMultiClockAfterBatterySettings = false;
+            skipMultiClockBatteryPrompt = true;
+            handler.post(() -> createMultiClockNow(pendingMultiClockTitle,
+                    pendingMultiClockStopwatch, pendingMultiClockMinutes));
+        }
     }
 
     @Override protected void onPause() {
         handler.removeCallbacks(clockTick);
         handler.removeCallbacks(timerTick);
+        handler.removeCallbacks(multiClockTick);
+        handler.removeCallbacks(topicStudyTimeTick);
         if (focusTimerReceiverRegistered) {
             unregisterReceiver(focusTimerStateReceiver);
             focusTimerReceiverRegistered = false;
@@ -531,6 +586,12 @@ public final class MainActivity extends AppCompatActivity {
             startTimer();
         } else if (requestCode == REQUEST_NOTIFICATIONS) {
             Toast.makeText(this, "Allow notifications to see and control your focus timer.",
+                    Toast.LENGTH_LONG).show();
+        } else if (requestCode == REQUEST_MULTI_CLOCK_NOTIFICATIONS) {
+            Toast.makeText(this, grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED
+                    ? "Notifications enabled. Create the timer again to start it."
+                    : "Allow notifications before starting an alarm timer.",
                     Toast.LENGTH_LONG).show();
         } else if (requestCode == REQUEST_REMINDER_NOTIFICATIONS) {
             if (grantResults.length > 0
@@ -709,6 +770,14 @@ public final class MainActivity extends AppCompatActivity {
             handler.post(timerTick);
         } else {
             handler.removeCallbacks(timerTick);
+        }
+        handler.removeCallbacks(multiClockTick);
+        if ("Study".equals(activeTab) && hasRunningMultiClock()) {
+            handler.post(multiClockTick);
+        }
+        handler.removeCallbacks(topicStudyTimeTick);
+        if ("Learn".equals(activeTab) && (hasRunningMultiClock() || timerRunning)) {
+            handler.post(topicStudyTimeTick);
         }
     }
 
@@ -2690,12 +2759,273 @@ public final class MainActivity extends AppCompatActivity {
             handler.post(timerTick);
         }
 
+        renderMultiClocks();
         renderTopicStudySummary();
         sectionTitle("Log reading time");
         renderReadingLogForm();
         sectionTitle("Reading history");
         renderReadingHistory();
         handlePendingSessionRecap();
+    }
+
+    private boolean hasRunningMultiClock() {
+        for (MultiTimerStore.Clock clock : MultiTimerStore.getClocks(this)) {
+            if (clock.isRunning()) return true;
+        }
+        return false;
+    }
+
+    private void renderMultiClocks() {
+        multiClockTimeViews.clear();
+        sectionTitle("Independent timers and stopwatches");
+        LinearLayout card = addCardBody(content, getColor(R.color.timer_accent));
+        addHintTo(card, "These run independently of your focus timer and each other.");
+        addSecondaryButton(card, "New countdown timer",
+                () -> showMultiClockDialog(false));
+        addSecondaryButton(card, "New stopwatch session",
+                () -> showMultiClockDialog(true));
+
+        List<MultiTimerStore.Clock> clocks = MultiTimerStore.getClocks(this);
+        if (clocks.isEmpty()) {
+            addCardHintTo(card, "No independent timers or stopwatches yet.");
+            return;
+        }
+        long now = System.currentTimeMillis();
+        for (MultiTimerStore.Clock clock : clocks) {
+            LinearLayout clockCard = vertical();
+            clockCard.setPadding(dp(10), dp(10), dp(10), dp(8));
+            android.graphics.drawable.GradientDrawable background =
+                    new android.graphics.drawable.GradientDrawable();
+            background.setColor(getColor(R.color.surface));
+            background.setCornerRadius(dp(10));
+            background.setStroke(dp(1), getColor(R.color.outline));
+            clockCard.setBackground(background);
+
+            TextView title = text(clock.title, 14, true);
+            clockCard.addView(title);
+            String state = clock.complete ? "Complete"
+                    : clock.paused ? "Paused"
+                    : clock.stopwatch ? "Stopwatch running" : "Timer running";
+            clockCard.addView(text(state, 11, false));
+            long seconds = clock.stopwatch
+                    ? clock.elapsedMillis(now) / 1000L
+                    : (clock.remainingMillis(now) + 999L) / 1000L;
+            TextView time = text(formatStopwatchTime(seconds), 28, true);
+            time.setTextColor(getColor(R.color.timer_accent));
+            clockCard.addView(time);
+            multiClockTimeViews.put(clock.id, time);
+
+            if (clock.stopwatch && !clock.laps.isEmpty()) {
+                long previous = 0L;
+                for (int i = 0; i < clock.laps.size(); i++) {
+                    long total = clock.laps.get(i);
+                    long split = Math.max(0L, total - previous);
+                    clockCard.addView(text("Lap " + (i + 1) + " · "
+                            + formatStopwatchTime(split / 1000L) + "  ("
+                            + formatStopwatchTime(total / 1000L) + " total)", 11, false));
+                    previous = total;
+                }
+            }
+
+            LinearLayout actions = row();
+            if (clock.complete) {
+                addClockAction(actions, "Remove", () -> {
+                    MultiTimerStore.remove(this, clock.id);
+                    render();
+                });
+            } else {
+                if (clock.paused) {
+                    addClockAction(actions, "Resume", () -> {
+                        MultiTimerStore.resume(this, clock.id, System.currentTimeMillis());
+                        render();
+                    });
+                } else {
+                    addClockAction(actions, "Pause", () -> {
+                        MultiTimerStore.pause(this, clock.id, System.currentTimeMillis());
+                        render();
+                    });
+                }
+                if (clock.stopwatch) {
+                    addClockAction(actions, "Lap", () -> {
+                        MultiTimerStore.addLap(this, clock.id, System.currentTimeMillis());
+                        render();
+                    }, !clock.isRunning());
+                    addClockAction(actions, "Save & stop", () -> saveMultiStopwatch(clock));
+                } else {
+                    addClockAction(actions, "Cancel", () -> {
+                        MultiTimerStore.remove(this, clock.id);
+                        render();
+                    });
+                }
+            }
+            LinearLayout.LayoutParams clockParams = cardParams();
+            clockParams.topMargin = dp(8);
+            card.addView(clockCard, clockParams);
+            clockCard.addView(actions);
+        }
+        if (hasRunningMultiClock()) handler.post(multiClockTick);
+    }
+
+    private void addClockAction(LinearLayout actions, String label, Runnable action) {
+        addClockAction(actions, label, action, false);
+    }
+
+    private void addClockAction(
+            LinearLayout actions, String label, Runnable action, boolean disabled) {
+        MaterialButton button = miniButton(label);
+        stylePageOutlinedButton(button);
+        button.setEnabled(!disabled);
+        button.setOnClickListener(view -> action.run());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, dp(ACTION_BUTTON_HEIGHT_DP), 1);
+        params.setMarginEnd(dp(4));
+        actions.addView(button, params);
+    }
+
+    private void showMultiClockDialog(boolean stopwatch) {
+        LinearLayout form = vertical();
+        EditText title = input("Name (optional)", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        form.addView(title);
+        EditText minutes = null;
+        if (!stopwatch) {
+            minutes = input("Minutes (1–720)", InputType.TYPE_CLASS_NUMBER);
+            minutes.setText("25");
+            form.addView(minutes);
+        }
+        EditText durationField = minutes;
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(stopwatch ? "New stopwatch session" : "New countdown timer")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(stopwatch ? "Start stopwatch" : "Start timer", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    int duration = 0;
+                    if (!stopwatch) {
+                        try {
+                            duration = Integer.parseInt(
+                                    durationField.getText().toString().trim());
+                            if (duration < 1 || duration > 720) {
+                                throw new NumberFormatException();
+                            }
+                        } catch (NumberFormatException exception) {
+                            durationField.setError("Choose 1 to 720 minutes");
+                            return;
+                        }
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                                    != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                                REQUEST_MULTI_CLOCK_NOTIFICATIONS);
+                        Toast.makeText(this, "Allow notifications, then create the timer again.",
+                                Toast.LENGTH_LONG).show();
+                        dialog.dismiss();
+                        return;
+                    }
+                    if (!AlarmSoundService.notificationsAvailable(this)) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("Turn on alarm notifications")
+                                .setMessage("Allow Sylvara to show and sound when a timer ends.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Open settings", (d, which) ->
+                                        openAlarmNotificationSettings())
+                                .show();
+                        return;
+                    }
+                    if (!stopwatch && !TimerAlarmScheduler.canScheduleExact(this)) {
+                        requestExactAlarmAccessIfNeeded();
+                        Toast.makeText(this, "Allow exact alarms, then create the timer again.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    String enteredTitle = title.getText().toString().trim();
+                    final String clockTitle = enteredTitle.isEmpty()
+                            ? stopwatch ? "Stopwatch session" : "Timer" : enteredTitle;
+                    final int clockMinutes = duration;
+                    if (!stopwatch && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                            && !skipMultiClockBatteryPrompt) {
+                        android.os.PowerManager powerManager =
+                                getSystemService(android.os.PowerManager.class);
+                        if (powerManager != null
+                                && !powerManager.isIgnoringBatteryOptimizations(getPackageName())) {
+                            pendingMultiClockTitle = clockTitle;
+                            pendingMultiClockStopwatch = false;
+                            pendingMultiClockMinutes = clockMinutes;
+                            new AlertDialog.Builder(this)
+                                    .setTitle("Keep timer alarms on time")
+                                    .setMessage("Allow unrestricted battery use so these timers "
+                                            + "can alert while Sylvara is sleeping.")
+                                    .setNegativeButton("Start anyway", (d, which) -> {
+                                        skipMultiClockBatteryPrompt = true;
+                                        dialog.dismiss();
+                                        createMultiClockNow(clockTitle, false, clockMinutes);
+                                    })
+                                    .setPositiveButton("Allow", (d, which) -> {
+                                        startMultiClockAfterBatterySettings = true;
+                                        dialog.dismiss();
+                                        try {
+                                            startActivity(new Intent(
+                                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                                    Uri.parse("package:" + getPackageName())));
+                                        } catch (RuntimeException exception) {
+                                            startMultiClockAfterBatterySettings = false;
+                                            Log.e(TAG, "Could not open battery optimization settings",
+                                                    exception);
+                                            Toast.makeText(this,
+                                                    "Allow unrestricted battery use for Sylvara "
+                                                            + "in system settings.",
+                                                    Toast.LENGTH_LONG).show();
+                                        }
+                                    })
+                                    .show();
+                            return;
+                        }
+                    }
+                    createMultiClockNow(clockTitle, stopwatch, clockMinutes);
+                    dialog.dismiss();
+                }));
+        dialog.show();
+    }
+
+    private void createMultiClockNow(String title, boolean stopwatch, int minutes) {
+        TrackerStore.Topic topic = TrackerMetrics.currentActiveTopic(store);
+        String topicId = topic == null ? "free-study" : topic.id;
+        String topicName = topic == null ? "Free study / Review" : topic.name;
+        MultiTimerStore.create(this, title, stopwatch, minutes, topicId, topicName,
+                System.currentTimeMillis());
+        render();
+    }
+
+    private void saveMultiStopwatch(MultiTimerStore.Clock clock) {
+        long now = System.currentTimeMillis();
+        long elapsedMillis = clock.elapsedMillis(now);
+        if (elapsedMillis < 1000L) {
+            Toast.makeText(this, "Run the stopwatch for at least one second before saving.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int seconds = (int) Math.max(1L,
+                Math.min(Integer.MAX_VALUE, elapsedMillis / 1000L));
+        LocalDateTime start = LocalDateTime.ofInstant(
+                Instant.ofEpochMilli(now - elapsedMillis), ZoneId.systemDefault());
+        LocalDateTime end = LocalDateTime.ofInstant(Instant.ofEpochMilli(now),
+                ZoneId.systemDefault());
+        try {
+            store.addSession(start.toLocalDate().toString(),
+                    start.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    end.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    seconds, clock.topicId, clock.topicName, false,
+                    clock.title, "", "");
+            MultiTimerStore.complete(this, clock.id);
+            Toast.makeText(this, "Stopwatch session saved: "
+                    + formatStopwatchTime(seconds), Toast.LENGTH_SHORT).show();
+            render();
+        } catch (IOException exception) {
+            showError(exception);
+        }
     }
 
     private void ensureCyclePlan(SharedPreferences prefs) {
@@ -4760,7 +5090,18 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderTopics() {
+        topicStudyTimeViews.clear();
         pageHeader("Learning path", "Small steps add up. Pick a topic and work at your own pace.");
+        addSecondaryButton(content, topicManagementMode ? "Done editing topics"
+                : "Edit topics and steps", () -> {
+            topicManagementMode = !topicManagementMode;
+            expandedTopics.clear();
+            render();
+        });
+        if (topicManagementMode) {
+            addHint("Manage topic names, guidance, and all checklist steps here.");
+            addPrimaryButton(content, "Add topic", () -> editTopic(null));
+        }
         TrackerMetrics.CurriculumProgress progress = TrackerMetrics.curriculum(store);
         LinearLayout summary = addCardBody(content, Color.parseColor(AMBER));
         summary.setTag("curriculum-progress-summary");
@@ -4798,7 +5139,8 @@ public final class MainActivity extends AppCompatActivity {
             addTopicCard(topic);
             if ("Apply for Jobs".equals(topic.name)) renderJobApplications();
         }
-        addPrimaryButton(content, "Add topic", () -> editTopic(null));
+        handler.removeCallbacks(topicStudyTimeTick);
+        if (hasRunningMultiClock() || timerRunning) handler.post(topicStudyTimeTick);
         renderAchievements();
     }
 
@@ -4814,13 +5156,13 @@ public final class MainActivity extends AppCompatActivity {
         name.setTextColor(Color.parseColor(unlocked ? GREEN : MUTED));
         heading.addView(name, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        if (unlocked) {
+        if (topicManagementMode) {
             MaterialButton edit = miniButton("Edit");
             edit.setTextColor(Color.parseColor(AMBER));
             edit.setContentDescription("Edit " + topic.name);
             edit.setOnClickListener(view -> editTopic(topic));
             heading.addView(edit, new LinearLayout.LayoutParams(dp(58), dp(44)));
-        } else {
+        } else if (!unlocked) {
             ImageView lock = new ImageView(this);
             lock.setImageResource(R.drawable.ic_action_lock);
             lock.setColorFilter(Color.parseColor(MUTED));
@@ -4828,7 +5170,7 @@ public final class MainActivity extends AppCompatActivity {
             heading.addView(lock, new LinearLayout.LayoutParams(dp(22), dp(22)));
         }
         card.addView(heading);
-        if (unlocked) {
+        if (unlocked || topicManagementMode) {
             name.setOnClickListener(view -> toggleTopic(topic));
             setPressableText(name, "Show or hide " + topic.name + " checklist");
         } else {
@@ -4846,10 +5188,10 @@ public final class MainActivity extends AppCompatActivity {
                 ? "No guidance note yet." : topic.guidance, 13, false);
         guidance.setTextColor(Color.parseColor(MUTED));
         card.addView(guidance);
-        long topicSeconds = TrackerMetrics.topicStudySeconds(store, topic.id);
-        card.addView(text("Logged study time: " + String.format(Locale.getDefault(),
-                "%.1f hours · %.2f days", topicSeconds / 3600.0,
-                topicSeconds / 86400.0), 12, false));
+        TextView topicTime = text("Study time: " + formatTopicStudyTime(
+                topicStudySeconds(topic.id)), 12, false);
+        topicStudyTimeViews.put(topic.id, topicTime);
+        card.addView(topicTime);
 
         int completed = 0;
         for (TrackerStore.TopicItem item : topic.items) if (item.done) completed++;
@@ -4863,13 +5205,13 @@ public final class MainActivity extends AppCompatActivity {
         progressBar.setIndicatorColor(progressTint(percentage));
         progressBar.setTrackColor(getColor(R.color.outline));
         progressBar.setTrackCornerRadius(dp(4));
-        if (unlocked) {
+        if (unlocked || topicManagementMode) {
             card.addView(progressText);
             card.addView(progressBar, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(10)));
         }
 
-        if (unlocked && expandedTopics.contains(topic.id)) {
+        if ((unlocked || topicManagementMode) && expandedTopics.contains(topic.id)) {
             TrackerStore.TopicItem nextStep = null;
             for (TrackerStore.TopicItem item : topic.items) {
                 if (nextStep == null && !item.done) nextStep = item;
@@ -4904,15 +5246,19 @@ public final class MainActivity extends AppCompatActivity {
                     itemText.append("  ★");
                     itemText.setContentDescription(item.text + ", milestone");
                 }
-                itemText.setOnClickListener(view -> editTopicItem(topic, item));
-                setPressableText(itemText, "Edit step: " + item.text);
-                itemText.setOnLongClickListener(view -> {
-                    editTopicItem(topic, item);
-                    return true;
-                });
+                if (topicManagementMode) {
+                    itemText.setOnClickListener(view -> editTopicItem(topic, item));
+                    setPressableText(itemText, "Edit step: " + item.text);
+                    itemText.setOnLongClickListener(view -> {
+                        editTopicItem(topic, item);
+                        return true;
+                    });
+                }
                 card.addView(itemRow);
             }
-            addSecondaryButton(card, "Add step", () -> editTopicItem(topic, null));
+            if (topicManagementMode) {
+                addSecondaryButton(card, "Add step", () -> editTopicItem(topic, null));
+            }
             if (false && nextStep != null) {
                 TrackerStore.TopicItem focusStep = nextStep;
                 MaterialButton focusNext = outlinedButton();

@@ -453,6 +453,45 @@ public final class TrackerStoreIntegrationTest {
                 upgraded.getSessions().get(0).topic);
     }
 
+    @Test public void independentStopwatchesPersistPauseResumeAndLaps() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "multi_clocks", Context.MODE_PRIVATE);
+        boolean hadSavedClocks = prefs.contains("clocks");
+        String savedClocks = prefs.getString("clocks", "[]");
+        MultiTimerStore.Clock first = null;
+        MultiTimerStore.Clock second = null;
+        try {
+            long now = System.currentTimeMillis();
+            first = MultiTimerStore.create(context, "First", true, 0,
+                    "topic-a", "Topic A", now);
+            second = MultiTimerStore.create(context, "Second", true, 0,
+                    "topic-b", "Topic B", now);
+            assertTrue(first.isRunning());
+            assertTrue(second.isRunning());
+
+            MultiTimerStore.addLap(context, first.id, now + 15_000L);
+            MultiTimerStore.Clock paused = MultiTimerStore.pause(
+                    context, first.id, now + 20_000L);
+            assertTrue(paused.paused);
+            assertEquals(20_000L, paused.elapsedMillis(now + 50_000L));
+
+            MultiTimerStore.resume(context, first.id, now + 25_000L);
+            MultiTimerStore.Clock restored = MultiTimerStore.find(context, first.id);
+            assertEquals(1, restored.laps.size());
+            assertEquals(15_000L, restored.laps.get(0).longValue());
+            assertEquals(25_000L, restored.elapsedMillis(now + 30_000L));
+            assertTrue(MultiTimerStore.find(context, second.id).isRunning());
+        } finally {
+            if (first != null) MultiTimerStore.remove(context, first.id);
+            if (second != null) MultiTimerStore.remove(context, second.id);
+            android.content.SharedPreferences.Editor restore = prefs.edit();
+            if (hadSavedClocks) restore.putString("clocks", savedClocks);
+            else restore.remove("clocks");
+            restore.apply();
+        }
+    }
+
     @Test public void focusPhaseTransitionPlaysTwoBeepTonesOnDevice() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         CountDownLatch completed = new CountDownLatch(1);

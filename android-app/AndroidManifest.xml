@@ -39,6 +39,9 @@
             android:name=".TimerAlarmReceiver"
             android:exported="false" />
         <receiver
+            android:name=".MultiTimerReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".FocusTimerActionReceiver"
             android:exported="false" />
         <receiver

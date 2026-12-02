@@ -9,252 +9,264 @@
 9        android:targetSdkVersion="35" />
 10
 11    <uses-permission android:name="android.permission.INTERNET" />
-11-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:2:5-67
-11-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:2:22-64
+11-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:2:5-67
+11-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:2:22-64
 12    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-12-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:3:5-77
-12-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:3:22-74
-13    <uses-permission android:name="android.permission.VIBRATE" />
-13-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:4:5-66
-13-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:4:22-63
-14    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-14-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:5:5-79
-14-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:5:22-76
-15    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-15-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:6:5-77
-15-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:6:22-74
-16    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-16-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:7:5-92
-16-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:7:22-89
-17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-17-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:8:5-89
-17-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:8:22-86
-18    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-18-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:9:5-81
-18-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:9:22-78
-19
-20    <permission
-20-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:22:5-24:47
-21        android:name="com.personal.studytracker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-21-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:23:9-81
-22        android:protectionLevel="signature" />
-22-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:24:9-44
-23
-24    <uses-permission android:name="com.personal.studytracker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
-24-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:26:5-97
-24-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:26:22-94
+12-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:3:5-77
+12-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:3:22-74
+13    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+13-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:4:5-81
+13-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:4:22-78
+14    <uses-permission android:name="android.permission.VIBRATE" />
+14-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:5:5-66
+14-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:5:22-63
+15    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+15-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:6:5-79
+15-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:6:22-76
+16    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+16-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:7:5-95
+16-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:7:22-92
+17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+17-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:8:5-77
+17-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:8:22-74
+18    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+18-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:9:5-92
+18-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:9:22-89
+19    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+19-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:10:5-89
+19-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:10:22-86
+20    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+20-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:11:5-81
+20-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:11:22-78
+21
+22    <permission
+22-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:22:5-24:47
+23        android:name="com.personal.studytracker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+23-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:23:9-81
+24        android:protectionLevel="signature" />
+24-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:24:9-44
 25
-26    <application
-26-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:11:5-80:19
-27        android:allowBackup="false"
-27-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:12:9-36
-28        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
-28-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:28:18-86
-29        android:debuggable="true"
-30        android:extractNativeLibs="false"
-31        android:icon="@mipmap/ic_launcher"
-31-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:14:9-43
-32        android:label="@string/app_name"
-32-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:13:9-41
-33        android:roundIcon="@mipmap/ic_launcher"
-33-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:15:9-48
-34        android:theme="@style/AppTheme" >
-34-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:16:9-40
-35        <activity
-35-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:17:9-26:20
-36            android:name="com.personal.studytracker.MainActivity"
-36-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:18:13-41
-37            android:configChanges="orientation|screenSize"
-37-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:19:13-59
-38            android:exported="true"
-38-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:20:13-36
-39            android:screenOrientation="portrait" >
-39-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:21:13-49
-40            <intent-filter>
-40-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:22:13-25:29
-41                <action android:name="android.intent.action.MAIN" />
-41-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:23:17-69
-41-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:23:25-66
-42
-43                <category android:name="android.intent.category.LAUNCHER" />
-43-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:24:17-77
-43-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:24:27-74
-44            </intent-filter>
-45        </activity>
-46
-47        <provider
-48            android:name="androidx.core.content.FileProvider"
-48-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:28:13-62
-49            android:authorities="com.personal.studytracker.fileprovider"
-49-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:29:13-64
-50            android:exported="false"
-50-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:30:13-37
-51            android:grantUriPermissions="true" >
-51-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:31:13-47
-52            <meta-data
-52-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:32:13-34:55
-53                android:name="android.support.FILE_PROVIDER_PATHS"
-53-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:33:17-67
-54                android:resource="@xml/share_paths" />
-54-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:34:17-52
-55        </provider>
-56
-57        <receiver
-57-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:36:9-38:40
-58            android:name="com.personal.studytracker.TimerAlarmReceiver"
-58-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:37:13-47
-59            android:exported="false" />
-59-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:38:13-37
-60        <receiver
-60-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:39:9-41:40
-61            android:name="com.personal.studytracker.FocusTimerActionReceiver"
-61-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:40:13-53
-62            android:exported="false" />
-62-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:41:13-37
-63        <receiver
-63-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:42:9-44:40
-64            android:name="com.personal.studytracker.AlarmActionReceiver"
-64-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:43:13-48
-65            android:exported="false" />
-65-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:44:13-37
-66        <receiver
-66-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:45:9-55:20
-67            android:name="com.personal.studytracker.TimerBootReceiver"
-67-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:46:13-46
-68            android:enabled="true"
-68-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:47:13-35
-69            android:exported="false" >
-69-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:48:13-37
-70            <intent-filter>
-70-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:49:13-54:29
-71                <action android:name="android.intent.action.BOOT_COMPLETED" />
-71-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:50:17-79
-71-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:50:25-76
-72                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-72-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:51:17-84
-72-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:51:25-81
-73                <action android:name="android.intent.action.TIME_SET" />
-73-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:52:17-73
-73-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:52:25-70
-74                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-74-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:53:17-81
-74-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:53:25-78
-75            </intent-filter>
-76        </receiver>
-77        <receiver
-77-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:56:9-58:40
-78            android:name="com.personal.studytracker.DailyReminderReceiver"
-78-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:57:13-50
-79            android:exported="false" />
-79-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:58:13-37
-80        <receiver
-80-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:59:9-61:40
-81            android:name="com.personal.studytracker.PlanReminderReceiver"
-81-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:60:13-49
-82            android:exported="false" />
-82-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:61:13-37
-83        <receiver
-83-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:62:9-64:40
-84            android:name="com.personal.studytracker.PlanReminderActionReceiver"
-84-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:63:13-55
-85            android:exported="false" />
-85-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:64:13-37
-86        <receiver
-86-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:65:9-67:40
-87            android:name="com.personal.studytracker.WeeklyReviewReceiver"
-87-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:66:13-49
-88            android:exported="false" />
-88-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:67:13-37
-89
-90        <service
-90-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:68:9-71:61
-91            android:name="com.personal.studytracker.AlarmSoundService"
-91-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:69:13-46
-92            android:exported="false"
-92-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:70:13-37
-93            android:foregroundServiceType="mediaPlayback" />
-93-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:71:13-58
-94        <service
-94-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:72:9-79:19
-95            android:name="com.personal.studytracker.FocusTimerNotificationService"
-95-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:73:13-58
-96            android:exported="false"
-96-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:74:13-37
-97            android:foregroundServiceType="specialUse" >
-97-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:75:13-55
-98            <property
-98-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:76:13-78:130
-99                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-99-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:77:17-76
-100                android:value="User-started focus countdown and stopwatch displayed with an interactive ongoing notification." />
-100-->/home/king/Desktop/Tracker/android-app/AndroidManifest.xml:78:17-127
-101        </service>
-102
-103        <provider
-103-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:24:9-32:20
-104            android:name="androidx.startup.InitializationProvider"
-104-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:25:13-67
-105            android:authorities="com.personal.studytracker.androidx-startup"
-105-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:26:13-68
-106            android:exported="false" >
-106-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:27:13-37
-107            <meta-data
-107-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:29:13-31:52
-108                android:name="androidx.emoji2.text.EmojiCompatInitializer"
-108-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:30:17-75
-109                android:value="androidx.startup" />
-109-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:31:17-49
-110            <meta-data
-110-->[androidx.lifecycle:lifecycle-process:2.6.2] /data/gradle/caches/8.9/transforms/5847ab66ef65732d3542afd6d2149bd8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:29:13-31:52
-111                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
-111-->[androidx.lifecycle:lifecycle-process:2.6.2] /data/gradle/caches/8.9/transforms/5847ab66ef65732d3542afd6d2149bd8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:30:17-78
-112                android:value="androidx.startup" />
-112-->[androidx.lifecycle:lifecycle-process:2.6.2] /data/gradle/caches/8.9/transforms/5847ab66ef65732d3542afd6d2149bd8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:31:17-49
-113            <meta-data
-113-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
-114                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
-114-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
-115                android:value="androidx.startup" />
-115-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
-116        </provider>
-117
-118        <receiver
-118-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
-119            android:name="androidx.profileinstaller.ProfileInstallReceiver"
-119-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
-120            android:directBootAware="false"
-120-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
-121            android:enabled="true"
-121-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
-122            android:exported="true"
-122-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
-123            android:permission="android.permission.DUMP" >
-123-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
-124            <intent-filter>
-124-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
-125                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
-125-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
-125-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
-126            </intent-filter>
-127            <intent-filter>
-127-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
-128                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
-128-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
-128-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
-129            </intent-filter>
-130            <intent-filter>
-130-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
-131                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
-131-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
-131-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
-132            </intent-filter>
-133            <intent-filter>
-133-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
-134                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
-134-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
-134-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
-135            </intent-filter>
-136        </receiver>
-137    </application>
-138
-139</manifest>
+26    <uses-permission android:name="com.personal.studytracker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+26-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:26:5-97
+26-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:26:22-94
+27
+28    <application
+28-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:13:5-85:19
+29        android:allowBackup="false"
+29-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:14:9-36
+30        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+30-->[androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:28:18-86
+31        android:debuggable="true"
+32        android:extractNativeLibs="false"
+33        android:icon="@mipmap/ic_launcher"
+33-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:16:9-43
+34        android:label="@string/app_name"
+34-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:15:9-41
+35        android:roundIcon="@mipmap/ic_launcher"
+35-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:17:9-48
+36        android:theme="@style/AppTheme" >
+36-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:18:9-40
+37        <activity
+37-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:19:9-28:20
+38            android:name="com.personal.studytracker.MainActivity"
+38-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:20:13-41
+39            android:configChanges="orientation|screenSize"
+39-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:21:13-59
+40            android:exported="true"
+40-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:22:13-36
+41            android:screenOrientation="portrait" >
+41-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:23:13-49
+42            <intent-filter>
+42-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:24:13-27:29
+43                <action android:name="android.intent.action.MAIN" />
+43-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:25:17-69
+43-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:25:25-66
+44
+45                <category android:name="android.intent.category.LAUNCHER" />
+45-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:26:17-77
+45-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:26:27-74
+46            </intent-filter>
+47        </activity>
+48
+49        <provider
+50            android:name="androidx.core.content.FileProvider"
+50-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:30:13-62
+51            android:authorities="com.personal.studytracker.fileprovider"
+51-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:31:13-64
+52            android:exported="false"
+52-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:32:13-37
+53            android:grantUriPermissions="true" >
+53-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:33:13-47
+54            <meta-data
+54-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:34:13-36:55
+55                android:name="android.support.FILE_PROVIDER_PATHS"
+55-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:35:17-67
+56                android:resource="@xml/share_paths" />
+56-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:36:17-52
+57        </provider>
+58
+59        <receiver
+59-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:38:9-40:40
+60            android:name="com.personal.studytracker.TimerAlarmReceiver"
+60-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:39:13-47
+61            android:exported="false" />
+61-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:40:13-37
+62        <receiver
+62-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:41:9-43:40
+63            android:name="com.personal.studytracker.MultiTimerReceiver"
+63-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:42:13-47
+64            android:exported="false" />
+64-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:43:13-37
+65        <receiver
+65-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:44:9-46:40
+66            android:name="com.personal.studytracker.FocusTimerActionReceiver"
+66-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:45:13-53
+67            android:exported="false" />
+67-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:46:13-37
+68        <receiver
+68-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:47:9-49:40
+69            android:name="com.personal.studytracker.AlarmActionReceiver"
+69-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:48:13-48
+70            android:exported="false" />
+70-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:49:13-37
+71        <receiver
+71-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:50:9-60:20
+72            android:name="com.personal.studytracker.TimerBootReceiver"
+72-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:51:13-46
+73            android:enabled="true"
+73-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:52:13-35
+74            android:exported="false" >
+74-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:53:13-37
+75            <intent-filter>
+75-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:54:13-59:29
+76                <action android:name="android.intent.action.BOOT_COMPLETED" />
+76-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:55:17-79
+76-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:55:25-76
+77                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+77-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:56:17-84
+77-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:56:25-81
+78                <action android:name="android.intent.action.TIME_SET" />
+78-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:57:17-73
+78-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:57:25-70
+79                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+79-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:58:17-81
+79-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:58:25-78
+80            </intent-filter>
+81        </receiver>
+82        <receiver
+82-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:61:9-63:40
+83            android:name="com.personal.studytracker.DailyReminderReceiver"
+83-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:62:13-50
+84            android:exported="false" />
+84-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:63:13-37
+85        <receiver
+85-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:64:9-66:40
+86            android:name="com.personal.studytracker.PlanReminderReceiver"
+86-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:65:13-49
+87            android:exported="false" />
+87-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:66:13-37
+88        <receiver
+88-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:67:9-69:40
+89            android:name="com.personal.studytracker.PlanReminderActionReceiver"
+89-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:68:13-55
+90            android:exported="false" />
+90-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:69:13-37
+91        <receiver
+91-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:70:9-72:40
+92            android:name="com.personal.studytracker.WeeklyReviewReceiver"
+92-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:71:13-49
+93            android:exported="false" />
+93-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:72:13-37
+94
+95        <service
+95-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:73:9-76:61
+96            android:name="com.personal.studytracker.AlarmSoundService"
+96-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:74:13-46
+97            android:exported="false"
+97-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:75:13-37
+98            android:foregroundServiceType="mediaPlayback" />
+98-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:76:13-58
+99        <service
+99-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:77:9-84:19
+100            android:name="com.personal.studytracker.FocusTimerNotificationService"
+100-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:78:13-58
+101            android:exported="false"
+101-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:79:13-37
+102            android:foregroundServiceType="specialUse" >
+102-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:80:13-55
+103            <property
+103-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:81:13-83:130
+104                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+104-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:82:17-76
+105                android:value="User-started focus countdown and stopwatch displayed with an interactive ongoing notification." />
+105-->/home/king/Habit-Tracker/android-app/AndroidManifest.xml:83:17-127
+106        </service>
+107
+108        <provider
+108-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:24:9-32:20
+109            android:name="androidx.startup.InitializationProvider"
+109-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:25:13-67
+110            android:authorities="com.personal.studytracker.androidx-startup"
+110-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:26:13-68
+111            android:exported="false" >
+111-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:27:13-37
+112            <meta-data
+112-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:29:13-31:52
+113                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+113-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:30:17-75
+114                android:value="androidx.startup" />
+114-->[androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:31:17-49
+115            <meta-data
+115-->[androidx.lifecycle:lifecycle-process:2.6.2] /data/gradle/caches/8.9/transforms/5847ab66ef65732d3542afd6d2149bd8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:29:13-31:52
+116                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+116-->[androidx.lifecycle:lifecycle-process:2.6.2] /data/gradle/caches/8.9/transforms/5847ab66ef65732d3542afd6d2149bd8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:30:17-78
+117                android:value="androidx.startup" />
+117-->[androidx.lifecycle:lifecycle-process:2.6.2] /data/gradle/caches/8.9/transforms/5847ab66ef65732d3542afd6d2149bd8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:31:17-49
+118            <meta-data
+118-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
+119                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+119-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
+120                android:value="androidx.startup" />
+120-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
+121        </provider>
+122
+123        <receiver
+123-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
+124            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+124-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
+125            android:directBootAware="false"
+125-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
+126            android:enabled="true"
+126-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
+127            android:exported="true"
+127-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
+128            android:permission="android.permission.DUMP" >
+128-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
+129            <intent-filter>
+129-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
+130                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+130-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
+130-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
+131            </intent-filter>
+132            <intent-filter>
+132-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
+133                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+133-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
+133-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
+134            </intent-filter>
+135            <intent-filter>
+135-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
+136                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+136-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
+136-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
+137            </intent-filter>
+138            <intent-filter>
+138-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
+139                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+139-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
+139-->[androidx.profileinstaller:profileinstaller:1.3.0] /data/gradle/caches/8.9/transforms/4cbbd2923b1f35f91199acdcd8277004/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
+140            </intent-filter>
+141        </receiver>
+142    </application>
+143
+144</manifest>

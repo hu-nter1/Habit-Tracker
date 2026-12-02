@@ -1,20 +1,20 @@
 -- Merging decision tree log ---
 provider#androidx.core.content.FileProvider
-INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:27:9-35:20
+INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:29:9-37:20
 	android:grantUriPermissions
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:31:13-47
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:33:13-47
 	android:authorities
-		INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:29:13-64
+		INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:31:13-64
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:30:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:32:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:28:13-62
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:30:13-62
 manifest
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:1:1-81:12
-INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:1:1-81:12
-INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:1:1-81:12
-INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:1:1-81:12
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:1:1-86:12
+INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:1:1-86:12
+INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:1:1-86:12
+INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:1:1-86:12
 MERGED from [com.google.android.material:material:1.12.0] /data/gradle/caches/8.9/transforms/0c904728dc3a8d192cc0c0faeb598900/transformed/material-1.12.0/AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /data/gradle/caches/8.9/transforms/878e6606f0fa93cf854b981722e3b33e/transformed/constraintlayout-2.0.1/AndroidManifest.xml:2:1-11:12
 MERGED from [androidx.appcompat:appcompat-resources:1.6.1] /data/gradle/caches/8.9/transforms/0d38d18784cbd338fdfb8cd75d195486/transformed/appcompat-resources-1.6.1/AndroidManifest.xml:17:1-22:12
@@ -57,48 +57,56 @@ MERGED from [androidx.interpolator:interpolator:1.0.0] /data/gradle/caches/8.9/t
 MERGED from [androidx.arch.core:core-runtime:2.2.0] /data/gradle/caches/8.9/transforms/288b87d66ec79f4e06d77d5b14fb6aab/transformed/core-runtime-2.2.0/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.annotation:annotation-experimental:1.4.0] /data/gradle/caches/8.9/transforms/ce835f14f8c8ded28000f3aa1eb5ee21/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:2:1-7:12
 	package
-		INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
+		INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
 	android:versionName
-		INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
+		INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
 	android:versionCode
-		INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
+		INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
 	xmlns:android
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:1:11-69
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:1:11-69
 uses-permission#android.permission.INTERNET
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:2:5-67
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:2:5-67
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:2:22-64
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:2:22-64
 uses-permission#android.permission.POST_NOTIFICATIONS
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:3:5-77
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:3:5-77
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:3:22-74
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:3:22-74
+uses-permission#android.permission.USE_FULL_SCREEN_INTENT
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:4:5-81
+	android:name
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:4:22-78
 uses-permission#android.permission.VIBRATE
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:4:5-66
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:5:5-66
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:4:22-63
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:5:22-63
 uses-permission#android.permission.SCHEDULE_EXACT_ALARM
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:5:5-79
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:6:5-79
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:5:22-76
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:6:22-76
+uses-permission#android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:7:5-95
+	android:name
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:7:22-92
 uses-permission#android.permission.FOREGROUND_SERVICE
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:6:5-77
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:8:5-77
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:6:22-74
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:8:22-74
 uses-permission#android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:7:5-92
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:9:5-92
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:7:22-89
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:9:22-89
 uses-permission#android.permission.FOREGROUND_SERVICE_SPECIAL_USE
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:8:5-89
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:10:5-89
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:8:22-86
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:10:22-86
 uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:9:5-81
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:11:5-81
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:9:22-78
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:11:22-78
 application
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:11:5-80:19
-INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:11:5-80:19
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:13:5-85:19
+INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:13:5-85:19
 MERGED from [com.google.android.material:material:1.12.0] /data/gradle/caches/8.9/transforms/0c904728dc3a8d192cc0c0faeb598900/transformed/material-1.12.0/AndroidManifest.xml:22:5-20
 MERGED from [com.google.android.material:material:1.12.0] /data/gradle/caches/8.9/transforms/0c904728dc3a8d192cc0c0faeb598900/transformed/material-1.12.0/AndroidManifest.xml:22:5-20
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /data/gradle/caches/8.9/transforms/878e6606f0fa93cf854b981722e3b33e/transformed/constraintlayout-2.0.1/AndroidManifest.xml:9:5-20
@@ -116,139 +124,145 @@ MERGED from [androidx.startup:startup-runtime:1.1.1] /data/gradle/caches/8.9/tra
 MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /data/gradle/caches/8.9/transforms/65e6615ddb8c309e28d477697077111c/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
 MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /data/gradle/caches/8.9/transforms/65e6615ddb8c309e28d477697077111c/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
 	android:extractNativeLibs
-		INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
+		INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
 	android:appComponentFactory
 		ADDED from [androidx.core:core:1.13.0] /data/gradle/caches/8.9/transforms/b203f511e6f88234a93304f4ae9934a6/transformed/core-1.13.0/AndroidManifest.xml:28:18-86
 	android:label
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:13:9-41
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:15:9-41
 	android:roundIcon
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:15:9-48
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:17:9-48
 	android:icon
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:14:9-43
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:16:9-43
 	android:allowBackup
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:12:9-36
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:14:9-36
 	android:theme
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:16:9-40
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:18:9-40
 activity#com.personal.studytracker.MainActivity
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:17:9-26:20
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:19:9-28:20
 	android:screenOrientation
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:21:13-49
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:23:13-49
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:20:13-36
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:22:13-36
 	android:configChanges
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:19:13-59
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:21:13-59
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:18:13-41
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:20:13-41
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:22:13-25:29
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:24:13-27:29
 action#android.intent.action.MAIN
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:23:17-69
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:25:17-69
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:23:25-66
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:25:25-66
 category#android.intent.category.LAUNCHER
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:24:17-77
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:26:17-77
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:24:27-74
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:26:27-74
 receiver#com.personal.studytracker.TimerAlarmReceiver
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:36:9-38:40
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:38:9-40:40
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:38:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:40:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:37:13-47
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:39:13-47
+receiver#com.personal.studytracker.MultiTimerReceiver
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:41:9-43:40
+	android:exported
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:43:13-37
+	android:name
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:42:13-47
 receiver#com.personal.studytracker.FocusTimerActionReceiver
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:39:9-41:40
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:44:9-46:40
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:41:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:46:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:40:13-53
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:45:13-53
 receiver#com.personal.studytracker.AlarmActionReceiver
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:42:9-44:40
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:47:9-49:40
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:44:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:49:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:43:13-48
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:48:13-48
 receiver#com.personal.studytracker.TimerBootReceiver
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:45:9-55:20
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:50:9-60:20
 	android:enabled
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:47:13-35
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:52:13-35
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:48:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:53:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:46:13-46
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:51:13-46
 intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.MY_PACKAGE_REPLACED+action:name:android.intent.action.TIMEZONE_CHANGED+action:name:android.intent.action.TIME_SET
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:49:13-54:29
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:54:13-59:29
 action#android.intent.action.BOOT_COMPLETED
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:50:17-79
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:55:17-79
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:50:25-76
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:55:25-76
 action#android.intent.action.MY_PACKAGE_REPLACED
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:51:17-84
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:56:17-84
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:51:25-81
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:56:25-81
 action#android.intent.action.TIME_SET
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:52:17-73
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:57:17-73
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:52:25-70
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:57:25-70
 action#android.intent.action.TIMEZONE_CHANGED
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:53:17-81
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:58:17-81
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:53:25-78
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:58:25-78
 receiver#com.personal.studytracker.DailyReminderReceiver
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:56:9-58:40
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:61:9-63:40
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:58:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:63:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:57:13-50
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:62:13-50
 receiver#com.personal.studytracker.PlanReminderReceiver
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:59:9-61:40
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:64:9-66:40
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:61:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:66:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:60:13-49
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:65:13-49
 receiver#com.personal.studytracker.PlanReminderActionReceiver
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:62:9-64:40
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:67:9-69:40
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:64:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:69:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:63:13-55
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:68:13-55
 receiver#com.personal.studytracker.WeeklyReviewReceiver
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:65:9-67:40
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:70:9-72:40
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:67:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:72:13-37
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:66:13-49
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:71:13-49
 service#com.personal.studytracker.AlarmSoundService
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:68:9-71:61
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:73:9-76:61
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:70:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:75:13-37
 	android:foregroundServiceType
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:71:13-58
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:76:13-58
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:69:13-46
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:74:13-46
 service#com.personal.studytracker.FocusTimerNotificationService
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:72:9-79:19
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:77:9-84:19
 	android:exported
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:74:13-37
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:79:13-37
 	android:foregroundServiceType
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:75:13-55
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:80:13-55
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:73:13-58
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:78:13-58
 property#android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:76:13-78:130
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:81:13-83:130
 	android:value
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:78:17-127
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:83:17-127
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:77:17-76
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:82:17-76
 meta-data#android.support.FILE_PROVIDER_PATHS
-ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:32:13-34:55
+ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:34:13-36:55
 	android:resource
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:34:17-52
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:36:17-52
 	android:name
-		ADDED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml:33:17-67
+		ADDED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml:35:17-67
 uses-sdk
-INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml reason: use-sdk injection requested
-INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
-INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
+INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
+INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
 MERGED from [com.google.android.material:material:1.12.0] /data/gradle/caches/8.9/transforms/0c904728dc3a8d192cc0c0faeb598900/transformed/material-1.12.0/AndroidManifest.xml:20:5-44
 MERGED from [com.google.android.material:material:1.12.0] /data/gradle/caches/8.9/transforms/0c904728dc3a8d192cc0c0faeb598900/transformed/material-1.12.0/AndroidManifest.xml:20:5-44
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] /data/gradle/caches/8.9/transforms/878e6606f0fa93cf854b981722e3b33e/transformed/constraintlayout-2.0.1/AndroidManifest.xml:5:5-7:41
@@ -332,9 +346,9 @@ MERGED from [androidx.arch.core:core-runtime:2.2.0] /data/gradle/caches/8.9/tran
 MERGED from [androidx.annotation:annotation-experimental:1.4.0] /data/gradle/caches/8.9/transforms/ce835f14f8c8ded28000f3aa1eb5ee21/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:5:5-44
 MERGED from [androidx.annotation:annotation-experimental:1.4.0] /data/gradle/caches/8.9/transforms/ce835f14f8c8ded28000f3aa1eb5ee21/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:5:5-44
 	android:targetSdkVersion
-		INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
+		INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
 	android:minSdkVersion
-		INJECTED from /home/king/Desktop/Tracker/android-app/AndroidManifest.xml
+		INJECTED from /home/king/Habit-Tracker/android-app/AndroidManifest.xml
 provider#androidx.startup.InitializationProvider
 ADDED from [androidx.emoji2:emoji2:1.2.0] /data/gradle/caches/8.9/transforms/b7a52a504a3a30fee628be60a7a40331/transformed/emoji2-1.2.0/AndroidManifest.xml:24:9-32:20
 MERGED from [androidx.lifecycle:lifecycle-process:2.6.2] /data/gradle/caches/8.9/transforms/5847ab66ef65732d3542afd6d2149bd8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:24:9-32:20
