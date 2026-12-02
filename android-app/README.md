@@ -89,6 +89,10 @@ cards are read-only outside that mode. Each topic shows its logged focus and
 reading time in hours and 24-hour days. Completing every step adds a topic
 achievement with the completion date and time; unchecking any step removes it,
 and completing the topic again records the new finish time.
+Per-topic study time includes saved sessions and reading logs, plus active or
+completed independent timers that have not been saved as sessions. The active
+focus timer is reflected live while it runs; removing an independent clock
+keeps its elapsed time in the topic total.
 Study-session topic fields are dropdowns populated from the saved curriculum,
 including topics added in Learn; sessions also save the selected topic ID so
 renaming a topic does not break its history. Each `<reading>` in
@@ -117,8 +121,9 @@ the next unchecked step selected.
 
 ## Focus timer and device context
 
-The Study tab includes a countdown timer (1–720 minutes) with 25- and
-50-minute presets and a count-up stopwatch. Both can be paused and resumed,
+The Study tab includes a simple countdown timer set with hour, minute, and
+second wheels (up to 12 hours) and a count-up stopwatch. Stopwatch time shows
+hundredths of a second and supports optional laps. Both can be paused and resumed,
 require selecting a curriculum topic, and the stopwatch can be discarded
 before saving. While either mode is running, an ongoing phone notification
 shows a live countdown or elapsed stopwatch, the selected topic, and a
@@ -134,14 +139,11 @@ independent timer and stopwatch state persists across app restarts, and
 countdown alarms are restored after device restarts.
 The Study screen keeps the focus timer and a collapsed Time by Topic summary.
 Expand it to filter saved timer-session counts and totals by topic for the last
-7 days, 30 days, or all time; topics are ranked by focused time. A personal
-focus garden grows as saved study time accumulates. You can optionally add a
-session intention, jot distractions without pausing, and save a short reflection
+7 days, 30 days, or all time; topics are ranked by focused time. You can
+optionally add a session intention, jot distractions without pausing, and save a short reflection
 when a session ends. These notes are stored with the session in XML. Automatic
-focus cycles save each work round, start a five-minute break, then begin another
-focus round; every fourth round uses a 15-minute break. Stopping during a break
-ends the cycle without logging break time as study. The timer dial keeps its
-time and short status label centered inside the circle.
+focus/break cycles are not part of the timer controls; each countdown runs as a
+single timer.
 When the countdown ends, the app logs the session to the existing `<sessions>`
 XML section, then plays the device alarm sound and vibration. Dismiss and
 five-minute snooze controls are available both in the notification and inside

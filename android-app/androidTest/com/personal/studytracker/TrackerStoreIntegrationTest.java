@@ -16,8 +16,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -457,16 +460,18 @@ public final class TrackerStoreIntegrationTest {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs = context.getSharedPreferences(
                 "multi_clocks", Context.MODE_PRIVATE);
-        boolean hadSavedClocks = prefs.contains("clocks");
-        String savedClocks = prefs.getString("clocks", "[]");
+        Map<String, ?> original = new HashMap<>(prefs.getAll());
         MultiTimerStore.Clock first = null;
         MultiTimerStore.Clock second = null;
+        String firstTopic = "test-topic-" + UUID.randomUUID();
+        String secondTopic = "test-topic-" + UUID.randomUUID();
+        String countdownTopic = "test-topic-" + UUID.randomUUID();
         try {
-            long now = System.currentTimeMillis();
+            long now = System.currentTimeMillis() - 60_000L;
             first = MultiTimerStore.create(context, "First", true, 0,
-                    "topic-a", "Topic A", now);
+                    firstTopic, "Topic A", now);
             second = MultiTimerStore.create(context, "Second", true, 0,
-                    "topic-b", "Topic B", now);
+                    secondTopic, "Topic B", now);
             assertTrue(first.isRunning());
             assertTrue(second.isRunning());
 
@@ -475,6 +480,7 @@ public final class TrackerStoreIntegrationTest {
                     context, first.id, now + 20_000L);
             assertTrue(paused.paused);
             assertEquals(20_000L, paused.elapsedMillis(now + 50_000L));
+            assertEquals(20L, MultiTimerStore.topicStudySeconds(context, firstTopic));
 
             MultiTimerStore.resume(context, first.id, now + 25_000L);
             MultiTimerStore.Clock restored = MultiTimerStore.find(context, first.id);
@@ -482,12 +488,34 @@ public final class TrackerStoreIntegrationTest {
             assertEquals(15_000L, restored.laps.get(0).longValue());
             assertEquals(25_000L, restored.elapsedMillis(now + 30_000L));
             assertTrue(MultiTimerStore.find(context, second.id).isRunning());
+            assertTrue(MultiTimerStore.topicStudySeconds(context, firstTopic) >= 25L);
+
+            MultiTimerStore.remove(context, first.id);
+            assertTrue(MultiTimerStore.topicStudySeconds(context, firstTopic) >= 25L);
+
+            MultiTimerStore.Clock countdown = MultiTimerStore.create(context, "Finished",
+                    false, 1, countdownTopic, "Topic C", System.currentTimeMillis());
+            MultiTimerStore.complete(context, countdown.id);
+            assertEquals(60L, MultiTimerStore.topicStudySeconds(context, countdownTopic));
+            MultiTimerStore.remove(context, countdown.id);
+            assertEquals(60L, MultiTimerStore.topicStudySeconds(context, countdownTopic));
         } finally {
             if (first != null) MultiTimerStore.remove(context, first.id);
             if (second != null) MultiTimerStore.remove(context, second.id);
             android.content.SharedPreferences.Editor restore = prefs.edit();
-            if (hadSavedClocks) restore.putString("clocks", savedClocks);
-            else restore.remove("clocks");
+            for (String key : prefs.getAll().keySet()) {
+                if (key.startsWith("topic_credit_")) restore.remove(key);
+            }
+            for (Map.Entry<String, ?> entry : original.entrySet()) {
+                if (entry.getKey().startsWith("topic_credit_")) {
+                    restore.putLong(entry.getKey(), (Long) entry.getValue());
+                }
+            }
+            if (original.containsKey("clocks")) {
+                restore.putString("clocks", (String) original.get("clocks"));
+            } else {
+                restore.remove("clocks");
+            }
             restore.apply();
         }
     }

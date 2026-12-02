@@ -50,7 +50,6 @@ import com.google.android.material.snackbar.Snackbar;
 import androidx.core.content.ContextCompat;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
-import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -155,7 +154,9 @@ public final class MainActivity extends AppCompatActivity {
     private boolean startMultiClockAfterBatterySettings;
     private String pendingMultiClockTitle = "";
     private boolean pendingMultiClockStopwatch;
-    private int pendingMultiClockMinutes;
+    private int pendingMultiClockSeconds;
+    private String pendingMultiClockTopicId = "";
+    private String pendingMultiClockTopicName = "";
     private int lastGardenCycleCompletions;
     private boolean resetScrollOnRender;
     private boolean focusTimerReceiverRegistered;
@@ -165,6 +166,7 @@ public final class MainActivity extends AppCompatActivity {
     private long timerPausedRemainingMillis;
     private int timerDurationSeconds;
     private int timerElapsedSeconds;
+    private long timerElapsedMillis;
     private String timerToken = "";
     private String timerTopicValue = "";
     private String timerTopicIdValue = "";
@@ -179,7 +181,6 @@ public final class MainActivity extends AppCompatActivity {
     private String habitSearch = "";
     private String planSearch = "";
     private MaterialAutoCompleteTextView timerTopic;
-    private EditText timerMinutes;
     private NumberPicker timerHoursPicker;
     private NumberPicker timerMinutePicker;
     private NumberPicker timerSecondPicker;
@@ -187,18 +188,16 @@ public final class MainActivity extends AppCompatActivity {
     private final ArrayList<CycleBlock> cyclePlan = new ArrayList<>();
     private final ArrayList<TextView> cycleFocusViews = new ArrayList<>();
     private final ArrayList<TextView> cycleBreakViews = new ArrayList<>();
+    private final ArrayList<Long> timerLaps = new ArrayList<>();
     private int selectedCycleIndex;
     private boolean selectedCycleFocus = true;
     private String cyclePreset = "Custom";
     private TextView timerStatus;
     private TextView timerCountdown;
-    private CircularProgressIndicator timerProgress;
     private MaterialButton timerActionButton;
     private FocusSproutView focusSprout;
     private TextView headerDateTime;
     private TextView durationIntro;
-    private TextView durationLabel;
-    private LinearLayout timerPresets;
     private final Handler handler = new Handler();
 
     private static final class CycleBlock {
@@ -365,21 +364,14 @@ public final class MainActivity extends AppCompatActivity {
             if (!timerRunning || timerStatus == null) return;
             if (timerPaused) return;
             if (timerStopwatch) {
-                long elapsed = activeStopwatchSeconds(System.currentTimeMillis());
+                long elapsedMillis = activeStopwatchMillis(System.currentTimeMillis());
                 if (timerStatus != null) timerStatus.setText("Stopwatch");
                 if (timerCountdown != null) {
-                    String elapsedLabel = formatStopwatchTime(elapsed);
+                    String elapsedLabel = formatStopwatchPrecise(elapsedMillis);
                     timerCountdown.setText(elapsedLabel);
                     timerCountdown.setContentDescription("Elapsed time " + elapsedLabel);
                 }
-                if (timerProgress != null) {
-                    timerProgress.setMax(3600);
-                    timerProgress.setProgressCompat((int) (elapsed % 3600), true);
-                }
-                if (focusSprout != null) {
-                    focusSprout.setProgress(Math.min(1f, elapsed / 1500f));
-                }
-                handler.postDelayed(this, 1000);
+                handler.postDelayed(this, 50);
                 return;
             }
             long remaining = remainingTimerSeconds(System.currentTimeMillis());
@@ -410,14 +402,6 @@ public final class MainActivity extends AppCompatActivity {
                 timerCountdown.setText(countdown);
                 timerCountdown.setContentDescription("Time remaining " + countdown);
             }
-            if (timerProgress != null) {
-                timerProgress.setProgressCompat(Math.max(0,
-                        timerDurationSeconds - (int) remaining), true);
-            }
-            if (focusSprout != null) {
-                focusSprout.setProgress(1f - (float) remaining
-                        / Math.max(1, timerDurationSeconds));
-            }
             handler.postDelayed(this, 500);
         }
     };
@@ -431,15 +415,15 @@ public final class MainActivity extends AppCompatActivity {
                 TextView time = multiClockTimeViews.get(clock.id);
                 if (time == null || !clock.isRunning()) continue;
                 running = true;
-                long seconds = clock.stopwatch
-                        ? clock.elapsedMillis(now) / 1000L
-                        : (clock.remainingMillis(now) + 999L) / 1000L;
-                String label = formatStopwatchTime(seconds);
+                long elapsed = clock.stopwatch ? clock.elapsedMillis(now)
+                        : ((clock.remainingMillis(now) + 999L) / 1000L) * 1000L;
+                String label = clock.stopwatch ? formatStopwatchPrecise(elapsed)
+                        : formatClock((int) (elapsed / 1000L));
                 time.setText(label);
                 time.setContentDescription(clock.stopwatch
                         ? "Elapsed time " + label : "Time remaining " + label);
             }
-            if (running) handler.postDelayed(this, 1000L);
+            if (running) handler.postDelayed(this, 50L);
         }
     };
 
@@ -541,7 +525,8 @@ public final class MainActivity extends AppCompatActivity {
             startMultiClockAfterBatterySettings = false;
             skipMultiClockBatteryPrompt = true;
             handler.post(() -> createMultiClockNow(pendingMultiClockTitle,
-                    pendingMultiClockStopwatch, pendingMultiClockMinutes));
+                    pendingMultiClockStopwatch, pendingMultiClockSeconds,
+                    pendingMultiClockTopicId, pendingMultiClockTopicName));
         }
     }
 
@@ -680,6 +665,19 @@ public final class MainActivity extends AppCompatActivity {
                 TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L);
         timerDurationSeconds = prefs.getInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, 0);
         timerElapsedSeconds = prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0);
+        timerElapsedMillis = prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                timerElapsedSeconds * 1000L);
+        timerLaps.clear();
+        String encodedLaps = prefs.getString(TimerAlarmScheduler.KEY_STOPWATCH_LAPS, "");
+        if (!encodedLaps.isEmpty()) {
+            for (String value : encodedLaps.split(",")) {
+                try {
+                    timerLaps.add(Long.parseLong(value));
+                } catch (NumberFormatException exception) {
+                    Log.w(TAG, "Ignoring an invalid saved stopwatch lap", exception);
+                }
+            }
+        }
         timerToken = prefs.getString(TimerAlarmScheduler.KEY_TOKEN, "");
         timerTopicValue = prefs.getString(TimerAlarmScheduler.KEY_TOPIC, "");
         timerTopicIdValue = prefs.getString(TimerAlarmScheduler.KEY_TOPIC_ID, "");
@@ -2505,7 +2503,7 @@ public final class MainActivity extends AppCompatActivity {
         timerHoursPicker = makeTimePicker(0, 12);
         timerMinutePicker = makeTimePicker(0, 59);
         timerSecondPicker = makeTimePicker(0, 59);
-        int initialDuration = timerDurationSeconds > 0 ? timerDurationSeconds : 25 * 60;
+        int initialDuration = timerDurationSeconds > 0 ? timerDurationSeconds : 5 * 60;
         timerHoursPicker.setValue(Math.min(12, initialDuration / 3600));
         timerMinutePicker.setValue((initialDuration / 60) % 60);
         timerSecondPicker.setValue(initialDuration % 60);
@@ -2519,14 +2517,6 @@ public final class MainActivity extends AppCompatActivity {
         timerHoursPicker.setOnValueChangedListener(durationListener);
         timerMinutePicker.setOnValueChangedListener(durationListener);
         timerSecondPicker.setOnValueChangedListener(durationListener);
-
-        if (timerRunning && timerCycleEnabled) {
-            addCardHintTo(timerCard, timerCycleBreak
-                    ? "Break time · the next focus round starts automatically."
-                    : "Focus round " + (timerPrefs.getInt(
-                    TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, 0) + 1)
-                    + " · a break starts when this timer ends.");
-        }
 
         if (!timerRunning && !timerTopicOverridden) {
             TrackerStore.Topic activeTopic = TrackerMetrics.currentActiveTopic(store);
@@ -2563,8 +2553,7 @@ public final class MainActivity extends AppCompatActivity {
         timerFace.setPadding(0, dp(24), 0, dp(20));
         timerCountdown = text(timerRunning
                 ? (timerStopwatch
-                    ? formatStopwatchPrecise(activeStopwatchSeconds(
-                            System.currentTimeMillis()) * 1000L)
+                    ? formatStopwatchPrecise(activeStopwatchMillis(System.currentTimeMillis()))
                     : formatClock((int) remainingTimerSeconds(System.currentTimeMillis())))
                 : stopwatchMode ? formatStopwatchPrecise(0L)
                     : formatClock(selectedTimerDurationSeconds()),
@@ -2600,7 +2589,7 @@ public final class MainActivity extends AppCompatActivity {
             boolean ringing = isTimerAlarmRinging();
             if (ringing) {
                 timerStatus.setText("Time's up · dismiss or snooze below");
-                timerCountdown.setText("00:00");
+                timerCountdown.setText("00:00:00");
                 timerCountdown.setContentDescription("Timer complete");
             }
         }
@@ -2608,10 +2597,10 @@ public final class MainActivity extends AppCompatActivity {
         timerActionButton = primaryButton();
         boolean alarmRinging = isTimerAlarmRinging();
         timerActionButton.setText(alarmRinging ? "Dismiss alarm" : stopwatchMode
-                ? "Start stopwatch" : "Start focus timer");
+                ? "Start stopwatch" : "Start timer");
         timerActionButton.setContentDescription(alarmRinging
                 ? "Dismiss focus timer alarm" : stopwatchMode
-                    ? "Start stopwatch" : "Start focus timer");
+                    ? "Start stopwatch"                     : "Start timer");
         timerActionButton.setIcon(getDrawable(R.drawable.ic_tab_sessions));
         timerActionButton.setIconTint(android.content.res.ColorStateList.valueOf(
                 Color.parseColor(BUTTON_DARK)));
@@ -2622,6 +2611,8 @@ public final class MainActivity extends AppCompatActivity {
             else startTimer();
         });
         if (alarmRinging) timerActionButton.setVisibility(View.GONE);
+        timerCard.addView(timerFace, faceParams);
+        if (timerStopwatch) renderMainStopwatchLaps(timerCard);
         if (timerRunning) {
             LinearLayout timerActions = row();
             timerActions.setGravity(Gravity.CENTER);
@@ -2635,7 +2626,7 @@ public final class MainActivity extends AppCompatActivity {
                 FrameLayout stopButton = iconLabelActionButton(
                         R.drawable.ic_action_stop,
                         "Stop",
-                        timerCycleBreak ? "Stop focus cycle"
+                        timerCycleBreak ? "Stop timer"
                                 : timerStopwatch ? "Stop stopwatch and save session"
                                 : "Stop focus session and save",
                         dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
@@ -2644,12 +2635,12 @@ public final class MainActivity extends AppCompatActivity {
                         dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
                 stopParams.setMarginStart(dp(10));
                 timerActions.addView(stopButton, stopParams);
-                if (timerStopwatch) addMainStopwatchLapButton(timerActions, timerCard);
+                if (timerStopwatch) addMainStopwatchLapButton(timerActions);
             } else {
                 FrameLayout stopButton = iconLabelActionButton(
                         R.drawable.ic_action_stop,
                         "Stop",
-                        timerCycleBreak ? "Stop focus cycle"
+                        timerCycleBreak ? "Stop timer"
                                 : timerStopwatch ? "Stop stopwatch and save session"
                                 : "Stop focus session and save",
                         dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
@@ -2664,11 +2655,12 @@ public final class MainActivity extends AppCompatActivity {
                         dp(88), dp(ACTION_BUTTON_HEIGHT_DP));
                 pauseParams.setMarginStart(dp(10));
                 timerActions.addView(pauseButton, pauseParams);
-                if (timerStopwatch) addMainStopwatchLapButton(timerActions, timerCard);
+                if (timerStopwatch) addMainStopwatchLapButton(timerActions);
             }
             timerCard.addView(timerActions);
         } else {
             timerCard.addView(timerActionButton);
+            if (!alarmRinging) addSecondaryButton(timerCard, "Reset", this::resetTimerInput);
         }
         if (timerRunning && timerStopwatch) {
             MaterialButton discard = outlinedButton();
@@ -2677,8 +2669,6 @@ public final class MainActivity extends AppCompatActivity {
             discard.setOnClickListener(view -> confirmDiscardStopwatch());
             timerCard.addView(discard);
         }
-        if (timerStopwatch) renderMainStopwatchLaps(timerCard);
-        timerCard.addView(timerFace, faceParams);
         if (timerRunning && !timerPaused) {
             handler.removeCallbacks(timerTick);
             handler.post(timerTick);
@@ -2732,10 +2722,12 @@ public final class MainActivity extends AppCompatActivity {
                     : clock.paused ? "Paused"
                     : clock.stopwatch ? "Stopwatch running" : "Timer running";
             clockCard.addView(text(state, 11, false));
-            long seconds = clock.stopwatch
-                    ? clock.elapsedMillis(now) / 1000L
-                    : (clock.remainingMillis(now) + 999L) / 1000L;
-            TextView time = text(formatStopwatchTime(seconds), 28, true);
+            long displayedMillis = clock.stopwatch
+                    ? clock.elapsedMillis(now)
+                    : ((clock.remainingMillis(now) + 999L) / 1000L) * 1000L;
+            TextView time = text(clock.stopwatch
+                    ? formatStopwatchPrecise(displayedMillis)
+                    : formatClock((int) (displayedMillis / 1000L)), 28, true);
             time.setTextColor(getColor(R.color.timer_accent));
             clockCard.addView(time);
             multiClockTimeViews.put(clock.id, time);
@@ -2746,8 +2738,8 @@ public final class MainActivity extends AppCompatActivity {
                     long total = clock.laps.get(i);
                     long split = Math.max(0L, total - previous);
                     clockCard.addView(text("Lap " + (i + 1) + " · "
-                            + formatStopwatchTime(split / 1000L) + "  ("
-                            + formatStopwatchTime(total / 1000L) + " total)", 11, false));
+                            + formatStopwatchPrecise(split) + "  ("
+                            + formatStopwatchPrecise(total) + " total)", 11, false));
                     previous = total;
                 }
             }
@@ -2812,13 +2804,30 @@ public final class MainActivity extends AppCompatActivity {
         EditText title = input("Name (optional)", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         form.addView(title);
-        EditText minutes = null;
+        NumberPicker hours = null;
+        NumberPicker minute = null;
+        NumberPicker second = null;
         if (!stopwatch) {
-            minutes = input("Minutes (1–720)", InputType.TYPE_CLASS_NUMBER);
-            minutes.setText("25");
-            form.addView(minutes);
+            LinearLayout wheels = row();
+            hours = makeTimePicker(0, 12);
+            minute = makeTimePicker(0, 59);
+            second = makeTimePicker(0, 59);
+            minute.setValue(5);
+            addTimePickerColumn(wheels, hours, "h");
+            addTimePickerColumn(wheels, minute, "m");
+            addTimePickerColumn(wheels, second, "s");
+            form.addView(wheels);
         }
-        EditText durationField = minutes;
+        TrackerStore.Topic activeTopic = TrackerMetrics.currentActiveTopic(store);
+        String initialTopicId = activeTopic == null ? "free-study" : activeTopic.id;
+        String initialTopicName = activeTopic == null
+                ? "Free study / Review" : activeTopic.name;
+        MaterialAutoCompleteTextView topic = topicDropdown("Choose a study topic",
+                initialTopicId, initialTopicName, true);
+        form.addView(topic);
+        NumberPicker hourPicker = hours;
+        NumberPicker minutePicker = minute;
+        NumberPicker secondPicker = second;
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(stopwatch ? "New stopwatch session" : "New countdown timer")
                 .setView(form)
@@ -2827,18 +2836,22 @@ public final class MainActivity extends AppCompatActivity {
                 .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(view -> {
-                    int duration = 0;
+                    int durationSeconds = 0;
                     if (!stopwatch) {
-                        try {
-                            duration = Integer.parseInt(
-                                    durationField.getText().toString().trim());
-                            if (duration < 1 || duration > 720) {
-                                throw new NumberFormatException();
-                            }
-                        } catch (NumberFormatException exception) {
-                            durationField.setError("Choose 1 to 720 minutes");
+                        durationSeconds = hourPicker.getValue() * 3600
+                                + minutePicker.getValue() * 60 + secondPicker.getValue();
+                        if (durationSeconds < 1 || durationSeconds > 12 * 60 * 60) {
+                            Toast.makeText(this, "Set a timer from 1 second to 12 hours.",
+                                    Toast.LENGTH_SHORT).show();
                             return;
                         }
+                    }
+                    String topicId = selectedTopicId(topic);
+                    String topicName = topic.getText().toString().trim();
+                    if (topicName.isEmpty() || "Choose a topic".equals(topicName)) {
+                        topic.setError("Choose a study topic");
+                        topic.showDropDown();
+                        return;
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                             && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -2869,7 +2882,7 @@ public final class MainActivity extends AppCompatActivity {
                     String enteredTitle = title.getText().toString().trim();
                     final String clockTitle = enteredTitle.isEmpty()
                             ? stopwatch ? "Stopwatch session" : "Timer" : enteredTitle;
-                    final int clockMinutes = duration;
+                    final int clockSeconds = durationSeconds;
                     if (!stopwatch && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                             && !skipMultiClockBatteryPrompt) {
                         android.os.PowerManager powerManager =
@@ -2878,7 +2891,9 @@ public final class MainActivity extends AppCompatActivity {
                                 && !powerManager.isIgnoringBatteryOptimizations(getPackageName())) {
                             pendingMultiClockTitle = clockTitle;
                             pendingMultiClockStopwatch = false;
-                            pendingMultiClockMinutes = clockMinutes;
+                            pendingMultiClockSeconds = clockSeconds;
+                            pendingMultiClockTopicId = topicId;
+                            pendingMultiClockTopicName = topicName;
                             new AlertDialog.Builder(this)
                                     .setTitle("Keep timer alarms on time")
                                     .setMessage("Allow unrestricted battery use so these timers "
@@ -2886,7 +2901,8 @@ public final class MainActivity extends AppCompatActivity {
                                     .setNegativeButton("Start anyway", (d, which) -> {
                                         skipMultiClockBatteryPrompt = true;
                                         dialog.dismiss();
-                                        createMultiClockNow(clockTitle, false, clockMinutes);
+                                        createMultiClockNow(clockTitle, false, clockSeconds,
+                                                topicId, topicName);
                                     })
                                     .setPositiveButton("Allow", (d, which) -> {
                                         startMultiClockAfterBatterySettings = true;
@@ -2909,17 +2925,17 @@ public final class MainActivity extends AppCompatActivity {
                             return;
                         }
                     }
-                    createMultiClockNow(clockTitle, stopwatch, clockMinutes);
+                    createMultiClockNow(clockTitle, stopwatch, clockSeconds,
+                            topicId, topicName);
                     dialog.dismiss();
                 }));
         dialog.show();
     }
 
-    private void createMultiClockNow(String title, boolean stopwatch, int minutes) {
-        TrackerStore.Topic topic = TrackerMetrics.currentActiveTopic(store);
-        String topicId = topic == null ? "free-study" : topic.id;
-        String topicName = topic == null ? "Free study / Review" : topic.name;
-        MultiTimerStore.create(this, title, stopwatch, minutes, topicId, topicName,
+    private void createMultiClockNow(String title, boolean stopwatch, int durationSeconds,
+            String topicId, String topicName) {
+        MultiTimerStore.createWithDurationSeconds(this, title, stopwatch, durationSeconds,
+                topicId, topicName,
                 System.currentTimeMillis());
         render();
     }
@@ -3660,29 +3676,100 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
+    private NumberPicker makeTimePicker(int minimum, int maximum) {
+        NumberPicker picker = new NumberPicker(this);
+        picker.setMinValue(minimum);
+        picker.setMaxValue(maximum);
+        picker.setWrapSelectorWheel(true);
+        picker.setFormatter(value -> String.format(Locale.getDefault(), "%02d", value));
+        picker.setDescendantFocusability(NumberPicker.FOCUS_AFTER_DESCENDANTS);
+        return picker;
+    }
+
+    private void addTimePickerColumn(
+            LinearLayout parent, NumberPicker picker, String unit) {
+        LinearLayout column = vertical();
+        column.setGravity(Gravity.CENTER);
+        column.addView(picker, new LinearLayout.LayoutParams(dp(82), dp(138)));
+        TextView label = text(unit, 12, true);
+        label.setGravity(Gravity.CENTER);
+        column.addView(label);
+        parent.addView(column, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+    }
+
+    private int selectedTimerDurationSeconds() {
+        if (timerHoursPicker == null || timerMinutePicker == null
+                || timerSecondPicker == null) {
+            return timerDurationSeconds > 0 ? timerDurationSeconds : 5 * 60;
+        }
+        return timerHoursPicker.getValue() * 3600
+                + timerMinutePicker.getValue() * 60 + timerSecondPicker.getValue();
+    }
+
     private void updateTimerPreview() {
-        if (timerRunning || timerMinutes == null || timerCountdown == null
-                || timerProgress == null) return;
+        if (timerRunning || timerCountdown == null || timerStatus == null) return;
         if (stopwatchMode) {
-            timerCountdown.setText(formatStopwatchTime(0));
+            timerCountdown.setText(formatStopwatchPrecise(0L));
             timerCountdown.setContentDescription("Stopwatch ready");
-            timerCountdown.setTextSize(28);
-            timerProgress.setMax(3600);
-            timerProgress.setProgress(0);
-            timerStatus.setText("Ready when you are");
+            timerStatus.setText("Ready");
             return;
         }
-        try {
-            int minutes = Integer.parseInt(timerMinutes.getText().toString().trim());
-            if (minutes < 1 || minutes > 720) return;
-            int seconds = minutes * 60;
-            timerCountdown.setText(formatClock(seconds));
-            timerCountdown.setContentDescription("Timer set for " + minutes + " minutes");
-            timerProgress.setMax(seconds);
-            timerProgress.setProgress(0);
-            timerStatus.setText("Ready when you are");
-        } catch (NumberFormatException ignored) {
-            // Partial numeric input is validated when the timer starts.
+        int seconds = selectedTimerDurationSeconds();
+        timerCountdown.setText(formatClock(seconds));
+        timerCountdown.setContentDescription("Timer set for " + formatClock(seconds));
+        timerStatus.setText("Ready");
+    }
+
+    private void resetTimerInput() {
+        timerLaps.clear();
+        getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                .putString(TimerAlarmScheduler.KEY_STOPWATCH_LAPS, "")
+                .apply();
+        if (timerHoursPicker != null) timerHoursPicker.setValue(0);
+        if (timerMinutePicker != null) timerMinutePicker.setValue(5);
+        if (timerSecondPicker != null) timerSecondPicker.setValue(0);
+        timerDurationSeconds = 5 * 60;
+        render();
+    }
+
+    private void addMainStopwatchLapButton(LinearLayout actions) {
+        MaterialButton lap = miniButton("Lap");
+        stylePageOutlinedButton(lap);
+        lap.setContentDescription("Record stopwatch lap");
+        lap.setOnClickListener(view -> recordMainStopwatchLap());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                dp(72), dp(ACTION_BUTTON_HEIGHT_DP));
+        params.setMarginStart(dp(8));
+        actions.addView(lap, params);
+    }
+
+    private void recordMainStopwatchLap() {
+        long elapsed = activeStopwatchMillis(System.currentTimeMillis());
+        timerLaps.add(elapsed);
+        StringBuilder encoded = new StringBuilder();
+        for (long lap : timerLaps) {
+            if (encoded.length() > 0) encoded.append(',');
+            encoded.append(lap);
+        }
+        getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                .putString(TimerAlarmScheduler.KEY_STOPWATCH_LAPS, encoded.toString())
+                .apply();
+        render();
+    }
+
+    private void renderMainStopwatchLaps(LinearLayout parent) {
+        ArrayList<String> rows = new ArrayList<>();
+        for (int i = 0; i < timerLaps.size(); i++) {
+            long total = timerLaps.get(i);
+            long previous = i == 0 ? 0L : timerLaps.get(i - 1);
+            long split = Math.max(0L, total - previous);
+            rows.add(String.format(Locale.getDefault(), "Lap %02d   +%s   %s",
+                    i + 1, formatStopwatchPrecise(split),
+                    formatStopwatchPrecise(total)));
+        }
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            addCardHintTo(parent, rows.get(i));
         }
     }
 
@@ -3693,16 +3780,6 @@ public final class MainActivity extends AppCompatActivity {
                 .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH_MODE, enabled)
                 .apply();
         render();
-    }
-
-    private void updateTimerModeVisibility() {
-        int visibility = stopwatchMode || timerRunning ? View.GONE : View.VISIBLE;
-        durationIntro.setVisibility(visibility);
-        durationLabel.setVisibility(visibility);
-        timerMinutes.setVisibility(visibility);
-        timerPresets.setVisibility(visibility);
-        timerMinutes.setEnabled(!timerRunning && !stopwatchMode);
-        timerPresets.setEnabled(!timerRunning && !stopwatchMode);
     }
 
     private void styleModeButton(MaterialButton button, boolean selected) {
@@ -3732,12 +3809,16 @@ public final class MainActivity extends AppCompatActivity {
                 .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
                 .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                .putLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS, 0L)
+                .putString(TimerAlarmScheduler.KEY_STOPWATCH_LAPS, "")
                 .remove(TimerAlarmScheduler.KEY_TOKEN)
                 .apply();
         timerRunning = false;
         timerPaused = false;
         timerStopwatch = false;
         timerElapsedSeconds = 0;
+        timerElapsedMillis = 0L;
+        timerLaps.clear();
         timerPausedRemainingMillis = 0L;
         timerStartMillis = 0L;
         timerEndMillis = 0L;
@@ -4703,48 +4784,22 @@ public final class MainActivity extends AppCompatActivity {
             }
         }
         skipFullScreenAlarmPrompt = false;
-        int focusMinutes = 0;
-        int breakMinutes = 0;
-        int minutes;
-        if (cycleModeSelected) {
-            minutes = cycleFocusTotalMinutes();
-            if (cyclePlan.isEmpty() || minutes < 5 || minutes > 720) {
-                if (cyclePlanSummary != null) {
-                    cyclePlanSummary.setError("Add a focus block between 5 and 720 minutes");
-                }
-                return;
-            }
-            for (int i = 0; i < cyclePlan.size(); i++) {
-                CycleBlock block = cyclePlan.get(i);
-                if (!TimerAlarmScheduler.isValidCycleFocusMinutes(block.focusMinutes)
-                        || !TimerAlarmScheduler.isValidCycleBreakMinutes(block.breakMinutes)) {
-                    if (cyclePlanSummary != null) {
-                        cyclePlanSummary.setError("Edit each block to set a valid duration");
-                    }
-                    return;
-                }
-            }
-            focusMinutes = cyclePlan.get(0).focusMinutes;
-            breakMinutes = cyclePlan.get(0).breakMinutes;
-        } else {
-            try {
-                minutes = Integer.parseInt(timerMinutes.getText().toString().trim());
-                if (minutes < 1 || minutes > 720) throw new NumberFormatException();
-            } catch (NumberFormatException exception) {
-                timerMinutes.setError("Choose 1 to 720 minutes");
-                return;
-            }
+        int selectedSeconds = selectedTimerDurationSeconds();
+        if (selectedSeconds < 1 || selectedSeconds > 12 * 60 * 60) {
+            Toast.makeText(this, "Set a timer from 1 second to 12 hours.",
+                    Toast.LENGTH_SHORT).show();
+            return;
         }
-
-        timerDurationSeconds = cycleModeSelected
-                ? TimerAlarmScheduler.cycleRoundSeconds(minutes * 60, focusMinutes)
-                : minutes * 60;
+        timerDurationSeconds = selectedSeconds;
         timerStopwatch = false;
-        timerCycleEnabled = cycleModeSelected;
+        timerCycleEnabled = false;
+        cycleModeSelected = false;
         timerCycleBreak = false;
         timerPaused = false;
         timerPausedRemainingMillis = 0L;
         timerElapsedSeconds = 0;
+        timerElapsedMillis = 0L;
+        timerLaps.clear();
         TimerAlarmScheduler.cancelSnooze(this);
         timerStartMillis = System.currentTimeMillis();
         timerSessionStartMillis = timerStartMillis;
@@ -4763,6 +4818,7 @@ public final class MainActivity extends AppCompatActivity {
                 .putLong(TimerAlarmScheduler.KEY_END_MILLIS, timerEndMillis)
                 .putInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, timerDurationSeconds)
                 .putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                .putLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS, 0L)
                 .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)
                 .putString(TimerAlarmScheduler.KEY_TOPIC, timerTopicValue)
                 .putString(TimerAlarmScheduler.KEY_TOPIC_ID, timerTopicIdValue)
@@ -4770,24 +4826,13 @@ public final class MainActivity extends AppCompatActivity {
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, timerCycleEnabled)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
                 .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_COUNT, 0)
-                .putInt(TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS,
-                        cycleModeSelected ? minutes * 60 : 0)
+                .putInt(TimerAlarmScheduler.KEY_CYCLE_REMAINING_SECONDS, 0)
+                .putString(TimerAlarmScheduler.KEY_STOPWATCH_LAPS, "")
                 .putString(TimerAlarmScheduler.KEY_INTENTION, timerIntentionValue)
                 .putString(TimerAlarmScheduler.KEY_RECAP, "")
                 .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, timerCurriculumStep)
                 .apply();
-        if (cycleModeSelected) {
-            getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
-                    .putInt(TimerAlarmScheduler.KEY_CYCLE_CONFIG_VERSION, 2)
-                    .putInt(TimerAlarmScheduler.KEY_CYCLE_FOCUS_MINUTES, focusMinutes)
-                    .putInt(TimerAlarmScheduler.KEY_CYCLE_BREAK_MINUTES, breakMinutes)
-                    .putString(TimerAlarmScheduler.KEY_CYCLE_FOCUS_PLAN,
-                            encodeCyclePlan(true))
-                    .putString(TimerAlarmScheduler.KEY_CYCLE_BREAK_PLAN,
-                            encodeCyclePlan(false))
-                    .apply();
-        }
         TimerAlarmScheduler.scheduleTimer(this, timerEndMillis, timerToken);
         FocusTimerNotificationService.showOrUpdate(this);
         render();
@@ -4803,6 +4848,8 @@ public final class MainActivity extends AppCompatActivity {
         timerPaused = false;
         timerPausedRemainingMillis = 0L;
         timerElapsedSeconds = 0;
+        timerElapsedMillis = 0L;
+        timerLaps.clear();
         timerDurationSeconds = 0;
         TimerAlarmScheduler.cancelTimer(this);
         TimerAlarmScheduler.cancelSnooze(this);
@@ -4825,6 +4872,7 @@ public final class MainActivity extends AppCompatActivity {
                 .putLong(TimerAlarmScheduler.KEY_END_MILLIS, 0L)
                 .putInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, 0)
                 .putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                .putLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS, 0L)
                 .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)
                 .putString(TimerAlarmScheduler.KEY_TOPIC, timerTopicValue)
                 .putString(TimerAlarmScheduler.KEY_TOPIC_ID, timerTopicIdValue)
@@ -4835,6 +4883,7 @@ public final class MainActivity extends AppCompatActivity {
                 .putString(TimerAlarmScheduler.KEY_RECAP, "")
                 .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, timerCurriculumStep)
+                .putString(TimerAlarmScheduler.KEY_STOPWATCH_LAPS, "")
                 .apply();
         FocusTimerNotificationService.showOrUpdate(this);
         render();
@@ -4846,8 +4895,8 @@ public final class MainActivity extends AppCompatActivity {
         if (!timerRunning || timerPaused) return;
         long now = System.currentTimeMillis();
         if (timerStopwatch) {
-            timerElapsedSeconds = (int) Math.min(Integer.MAX_VALUE,
-                    activeStopwatchSeconds(now));
+            timerElapsedMillis = activeStopwatchMillis(now);
+            timerElapsedSeconds = (int) Math.min(Integer.MAX_VALUE, timerElapsedMillis / 1000L);
         } else {
             timerPausedRemainingMillis = Math.max(0L, timerEndMillis - now);
         }
@@ -4857,6 +4906,7 @@ public final class MainActivity extends AppCompatActivity {
         getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
                 .putBoolean(TimerAlarmScheduler.KEY_PAUSED, true)
                 .putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, timerElapsedSeconds)
+                .putLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS, timerElapsedMillis)
                 .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS,
                         timerPausedRemainingMillis)
                 .apply();
@@ -4885,8 +4935,13 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private long activeStopwatchSeconds(long now) {
-        long currentSegment = timerPaused ? 0L : Math.max(0L, now - timerStartMillis) / 1000L;
-        return Math.min(Integer.MAX_VALUE, timerElapsedSeconds + currentSegment);
+        return Math.min(Integer.MAX_VALUE, activeStopwatchMillis(now) / 1000L);
+    }
+
+    private long activeStopwatchMillis(long now) {
+        long currentSegment = timerPaused ? 0L : Math.max(0L, now - timerStartMillis);
+        return Math.min((long) Integer.MAX_VALUE * 1000L,
+                timerElapsedMillis + currentSegment);
     }
 
     private long remainingTimerSeconds(long now) {
@@ -4928,7 +4983,7 @@ public final class MainActivity extends AppCompatActivity {
         }
         long now = System.currentTimeMillis();
         long elapsedMillis = timerStopwatch
-                ? activeStopwatchSeconds(now) * 1000L
+                ? activeStopwatchMillis(now)
                 : timerDurationSeconds * 1000L - (timerPaused
                     ? timerPausedRemainingMillis : Math.max(0L, timerEndMillis - now));
         int seconds = (int) Math.max(1L,
@@ -4966,6 +5021,7 @@ public final class MainActivity extends AppCompatActivity {
             timerCycleBreak = false;
             cycleModeSelected = false;
             timerElapsedSeconds = 0;
+            timerElapsedMillis = 0L;
             handler.removeCallbacks(timerTick);
             Toast.makeText(this, "Session saved: " + formatDuration(seconds),
                     Toast.LENGTH_SHORT).show();
@@ -5224,8 +5280,9 @@ public final class MainActivity extends AppCompatActivity {
         long now = System.currentTimeMillis();
         long elapsedMillis;
         if (prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)) {
-            elapsedMillis = Math.max(0L, prefs.getInt(
-                    TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L);
+            elapsedMillis = Math.max(0L, prefs.getLong(
+                    TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                    prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L));
             if (!prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false)) {
                 elapsedMillis += Math.max(0L, now - prefs.getLong(
                         TimerAlarmScheduler.KEY_START_MILLIS, now));
@@ -7002,14 +7059,27 @@ public final class MainActivity extends AppCompatActivity {
 
     private String formatClock(int seconds) {
         int safeSeconds = Math.max(seconds, 0);
-        return String.format(Locale.getDefault(), "%02d:%02d",
-                safeSeconds / 60, safeSeconds % 60);
+        return String.format(Locale.getDefault(), "%02d:%02d:%02d",
+                safeSeconds / 3600, (safeSeconds / 60) % 60, safeSeconds % 60);
     }
 
     private String formatStopwatchTime(long seconds) {
         long safeSeconds = Math.max(0L, seconds);
         return String.format(Locale.getDefault(), "%02d:%02d:%02d",
                 safeSeconds / 3600, (safeSeconds / 60) % 60, safeSeconds % 60);
+    }
+
+    private String formatStopwatchPrecise(long milliseconds) {
+        long safeMillis = Math.max(0L, milliseconds);
+        long totalSeconds = safeMillis / 1000L;
+        long hundredths = (safeMillis % 1000L) / 10L;
+        String elapsed = totalSeconds >= 3600L
+                ? String.format(Locale.getDefault(), "%02d:%02d:%02d",
+                        totalSeconds / 3600L, (totalSeconds / 60L) % 60L,
+                        totalSeconds % 60L)
+                : String.format(Locale.getDefault(), "%02d:%02d",
+                        totalSeconds / 60L, totalSeconds % 60L);
+        return elapsed + String.format(Locale.getDefault(), ".%02d", hundredths);
     }
 
     private void runStoreAction(IoAction action) {

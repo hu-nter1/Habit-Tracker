@@ -22,6 +22,8 @@ final class TimerAlarmScheduler {
     static final String KEY_END_MILLIS = "end_millis";
     static final String KEY_DURATION_SECONDS = "duration_seconds";
     static final String KEY_ELAPSED_SECONDS = "elapsed_seconds";
+    static final String KEY_ELAPSED_MILLIS = "elapsed_millis";
+    static final String KEY_STOPWATCH_LAPS = "stopwatch_laps";
     static final String KEY_PAUSED_REMAINING_MILLIS = "paused_remaining_millis";
     static final String KEY_TOPIC = "topic";
     static final String KEY_TOPIC_ID = "topic_id";

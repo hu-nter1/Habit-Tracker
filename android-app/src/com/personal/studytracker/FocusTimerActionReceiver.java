@@ -64,11 +64,14 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
                     .putBoolean(TimerAlarmScheduler.KEY_PAUSED, true);
             if (stopwatch) {
                 long segment = Math.max(0L, now - prefs.getLong(
-                        TimerAlarmScheduler.KEY_START_MILLIS, now)) / 1000L;
-                long elapsed = prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                        TimerAlarmScheduler.KEY_START_MILLIS, now));
+                long elapsedMillis = prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                        prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L)
                         + segment;
+                long elapsed = elapsedMillis / 1000L;
                 edit.putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS,
-                        (int) Math.min(Integer.MAX_VALUE, elapsed));
+                        (int) Math.min(Integer.MAX_VALUE, elapsed))
+                        .putLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS, elapsedMillis);
             } else {
                 long remaining = Math.max(0L, prefs.getLong(
                         TimerAlarmScheduler.KEY_END_MILLIS, now) - now);
@@ -105,7 +108,8 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
         long elapsedMillis;
         if (stopwatch) {
             elapsedMillis = Math.max(0L,
-                    prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L);
+                    prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                            prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L));
         } else {
             int durationSeconds = prefs.getInt(
                     TimerAlarmScheduler.KEY_DURATION_SECONDS, 0);

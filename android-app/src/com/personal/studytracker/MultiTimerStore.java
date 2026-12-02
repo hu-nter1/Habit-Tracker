@@ -83,12 +83,18 @@ final class MultiTimerStore {
 
     static Clock create(Context context, String title, boolean stopwatch, int minutes,
             String topicId, String topicName, long now) {
+        return createWithDurationSeconds(context, title, stopwatch, minutes * 60,
+                topicId, topicName, now);
+    }
+
+    static Clock createWithDurationSeconds(Context context, String title, boolean stopwatch,
+            int durationSeconds, String topicId, String topicName, long now) {
         synchronized (LOCK) {
             List<Clock> clocks = read(context);
             String id = UUID.randomUUID().toString();
             Clock clock = new Clock(id, title, stopwatch, topicId, topicName,
-                    stopwatch ? 0L : minutes * 60_000L,
-                    stopwatch ? 0L : minutes * 60_000L,
+                    stopwatch ? 0L : durationSeconds * 1000L,
+                    stopwatch ? 0L : durationSeconds * 1000L,
                     now, false, false, false, new ArrayList<>());
             clocks.add(clock);
             write(context, clocks);
