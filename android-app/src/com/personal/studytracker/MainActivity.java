@@ -2797,7 +2797,9 @@ public final class MainActivity extends AppCompatActivity {
             }
         }).addOnFailureListener(this, exception -> {
             finishCloudSync();
+            Log.e(TAG, "Cloud progress sync failed", exception);
             showError(exception);
+            if ("Settings".equals(activeTab)) render();
         });
     }
 
