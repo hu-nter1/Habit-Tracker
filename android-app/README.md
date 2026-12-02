@@ -126,6 +126,40 @@ the next unchecked step selected.
 
 ## Focus timer and device context
 
+## Free cloud sync
+
+Cloud sync uses Firebase Authentication (email/password) and Cloud Firestore.
+It is not enabled until a Firebase project is configured. To set it up:
+
+1. Create a Firebase project on the [Firebase Console](https://console.firebase.google.com/)
+   and register an Android app with package name `com.personal.studytracker`.
+2. Keep the project on the no-cost Spark plan; do not add a billing account.
+   The free plan has quotas, so sync may pause if a quota is reached.
+3. Download `google-services.json` and place it in `android-app/`.
+   This app-specific file is ignored by Git.
+4. In Firebase Authentication, enable Email/Password sign-in.
+5. Create a Cloud Firestore database and set these rules:
+
+   ```text
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{userId}/sync/{document} {
+         allow read, write: if request.auth != null
+                            && request.auth.uid == userId;
+       }
+     }
+   }
+   ```
+
+Create an account in Settings on the first phone, then choose **Sync now** and
+confirm the initial upload. Sign in with the same account on another phone and
+choose **Sync now**; if that phone has separate progress, choose which copy to
+keep. The app backs up local tracker data before replacing it from the cloud.
+Sync is user-triggered, not automatic. Tracker history, topics, achievements,
+and credited topic time are included. Firebase stores this data in the project;
+use only your own account and keep the project on Spark to avoid billing.
+
 The Study tab includes a simple countdown timer set with hour, minute, and
 second wheels (up to 12 hours) and a count-up stopwatch. Stopwatch time shows
 hundredths of a second and supports optional laps. Both can be paused and resumed,

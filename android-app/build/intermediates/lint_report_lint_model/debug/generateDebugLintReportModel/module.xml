@@ -1,6 +1,6 @@
 <lint-module
     format="1"
-    dir="/home/king/Desktop/Tracker/android-app"
+    dir="/home/king/Habit-Tracker/android-app"
     name=":"
     type="APP"
     maven=":StudyTracker:unspecified"

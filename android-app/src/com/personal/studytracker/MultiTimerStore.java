@@ -11,7 +11,9 @@ import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import android.util.Base64;
 
@@ -195,6 +197,38 @@ final class MultiTimerStore {
         synchronized (LOCK) {
             return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .getLong(topicCreditKey(topicId), 0L);
+        }
+    }
+
+    static Map<String, Long> exportTopicCredits(Context context) {
+        synchronized (LOCK) {
+            Map<String, ?> values = context.getSharedPreferences(
+                    PREFS, Context.MODE_PRIVATE).getAll();
+            Map<String, Long> credits = new HashMap<>();
+            for (Map.Entry<String, ?> entry : values.entrySet()) {
+                if (!entry.getKey().startsWith(KEY_TOPIC_CREDIT_PREFIX)) continue;
+                if (!(entry.getValue() instanceof Long)) {
+                    throw new IllegalStateException("Saved topic-time data is invalid.");
+                }
+                credits.put(entry.getKey().substring(KEY_TOPIC_CREDIT_PREFIX.length()),
+                        (Long) entry.getValue());
+            }
+            return credits;
+        }
+    }
+
+    static void restoreTopicCredits(Context context, Map<String, Long> credits) {
+        synchronized (LOCK) {
+            android.content.SharedPreferences prefs = context.getSharedPreferences(
+                    PREFS, Context.MODE_PRIVATE);
+            android.content.SharedPreferences.Editor editor = prefs.edit();
+            for (String key : prefs.getAll().keySet()) {
+                if (key.startsWith(KEY_TOPIC_CREDIT_PREFIX)) editor.remove(key);
+            }
+            for (Map.Entry<String, Long> entry : credits.entrySet()) {
+                editor.putLong(topicCreditKey(entry.getKey()), entry.getValue());
+            }
+            editor.apply();
         }
     }
 

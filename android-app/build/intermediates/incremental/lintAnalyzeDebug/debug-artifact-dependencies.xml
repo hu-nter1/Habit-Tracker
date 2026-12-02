@@ -1,9 +1,15 @@
 <dependencies>
   <compile
-      roots="com.google.android.material:material:1.12.0@aar,androidx.constraintlayout:constraintlayout:2.0.1@aar,androidx.appcompat:appcompat:1.6.1@aar,androidx.viewpager2:viewpager2:1.0.0@aar,androidx.fragment:fragment:1.3.6@aar,androidx.fragment:fragment:1.3.6@aar,androidx.activity:activity:1.8.0@aar,androidx.coordinatorlayout:coordinatorlayout:1.1.0@aar,androidx.drawerlayout:drawerlayout:1.1.1@aar,androidx.dynamicanimation:dynamicanimation:1.0.0@aar,androidx.recyclerview:recyclerview:1.1.0@aar,androidx.transition:transition:1.5.0@aar,androidx.appcompat:appcompat-resources:1.6.1@aar,androidx.vectordrawable:vectordrawable-animated:1.1.0@aar,androidx.vectordrawable:vectordrawable:1.1.0@aar,androidx.viewpager:viewpager:1.0.0@aar,androidx.customview:customview:1.1.0@aar,androidx.legacy:legacy-support-core-utils:1.0.0@aar,androidx.loader:loader:1.0.0@aar,androidx.lifecycle:lifecycle-livedata:2.6.2@aar,androidx.lifecycle:lifecycle-common:2.6.2@jar,androidx.lifecycle:lifecycle-livedata-core:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar,androidx.lifecycle:lifecycle-runtime:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2@aar,androidx.core:core-ktx:1.13.0@aar,androidx.core:core:1.13.0@aar,androidx.core:core:1.13.0@aar,androidx.annotation:annotation-experimental:1.4.0@aar,androidx.savedstate:savedstate:1.2.1@aar,androidx.cardview:cardview:1.0.0@aar,androidx.cursoradapter:cursoradapter:1.0.0@aar,androidx.versionedparcelable:versionedparcelable:1.1.1@aar,androidx.collection:collection:1.1.0@jar,androidx.arch.core:core-runtime:2.2.0@aar,androidx.arch.core:core-common:2.2.0@jar,androidx.documentfile:documentfile:1.0.0@aar,androidx.localbroadcastmanager:localbroadcastmanager:1.0.0@aar,androidx.print:print:1.0.0@aar,androidx.interpolator:interpolator:1.0.0@aar,androidx.annotation:annotation-jvm:1.6.0@jar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4@jar,org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4@jar,org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22@jar,org.jetbrains:annotations:13.0@jar,androidx.resourceinspection:resourceinspection-annotation:1.0.1@jar,androidx.constraintlayout:constraintlayout-solver:2.0.1@jar">
+      roots="com.google.android.material:material:1.12.0@aar,com.google.firebase:firebase-auth:23.1.0@aar,com.google.firebase:firebase-firestore:25.1.1@aar,androidx.constraintlayout:constraintlayout:2.0.1@aar,androidx.appcompat:appcompat:1.6.1@aar,androidx.viewpager2:viewpager2:1.0.0@aar,com.google.android.gms:play-services-auth-api-phone:18.0.2@aar,com.google.android.recaptcha:recaptcha:18.5.1@aar,com.google.android.play:integrity:1.3.0@aar,com.google.firebase:firebase-appcheck-interop:17.0.0@aar,com.google.firebase:firebase-auth-interop:20.0.0@aar,com.google.firebase:firebase-common-ktx:21.0.0@aar,com.google.firebase:firebase-common:21.0.0@aar,androidx.coordinatorlayout:coordinatorlayout:1.1.0@aar,androidx.drawerlayout:drawerlayout:1.1.1@aar,androidx.dynamicanimation:dynamicanimation:1.0.0@aar,androidx.recyclerview:recyclerview:1.1.0@aar,androidx.transition:transition:1.5.0@aar,androidx.appcompat:appcompat-resources:1.6.1@aar,androidx.vectordrawable:vectordrawable-animated:1.1.0@aar,androidx.vectordrawable:vectordrawable:1.1.0@aar,androidx.browser:browser:1.4.0@aar,androidx.viewpager:viewpager:1.0.0@aar,androidx.customview:customview:1.1.0@aar,androidx.legacy:legacy-support-core-utils:1.0.0@aar,androidx.loader:loader:1.0.0@aar,com.google.firebase:firebase-database-collection:18.0.1@aar,com.google.android.gms:play-services-base:18.0.1@aar,androidx.core:core-ktx:1.13.0@aar,androidx.core:core:1.13.0@aar,androidx.core:core:1.13.0@aar,androidx.lifecycle:lifecycle-livedata:2.6.2@aar,androidx.lifecycle:lifecycle-common:2.6.2@jar,androidx.lifecycle:lifecycle-livedata-core:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar,androidx.lifecycle:lifecycle-runtime:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2@aar,org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3@jar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3@jar,org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3@jar,com.google.android.gms:play-services-tasks:18.2.0@aar,com.google.android.gms:play-services-basement:18.4.0@aar,androidx.fragment:fragment:1.3.6@aar,androidx.fragment:fragment:1.3.6@aar,androidx.activity:activity:1.8.0@aar,androidx.annotation:annotation-experimental:1.4.0@aar,androidx.credentials:credentials-play-services-auth:1.2.0-rc01@aar,androidx.credentials:credentials:1.2.0-rc01@aar,androidx.credentials:credentials:1.2.0-rc01@aar,androidx.savedstate:savedstate:1.2.1@aar,androidx.cardview:cardview:1.0.0@aar,androidx.versionedparcelable:versionedparcelable:1.1.1@aar,androidx.collection:collection:1.1.0@jar,androidx.localbroadcastmanager:localbroadcastmanager:1.0.0@aar,androidx.cursoradapter:cursoradapter:1.0.0@aar,androidx.arch.core:core-runtime:2.2.0@aar,androidx.arch.core:core-common:2.2.0@jar,androidx.documentfile:documentfile:1.0.0@aar,androidx.print:print:1.0.0@aar,androidx.interpolator:interpolator:1.0.0@aar,androidx.annotation:annotation-jvm:1.6.0@jar,org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22@jar,org.jetbrains:annotations:23.0.0@jar,com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava@jar,androidx.resourceinspection:resourceinspection-annotation:1.0.1@jar,androidx.constraintlayout:constraintlayout-solver:2.0.1@jar,com.google.android.play:core-common:2.0.3@aar,com.google.firebase:firebase-components:18.0.0@aar,com.google.firebase:firebase-annotations:16.2.0@jar,javax.inject:javax.inject:1@jar,com.google.firebase:protolite-well-known-types:18.0.0@aar,com.google.protobuf:protobuf-javalite:3.25.1@jar">
     <dependency
         name="com.google.android.material:material:1.12.0@aar"
         simpleName="com.google.android.material:material"/>
+    <dependency
+        name="com.google.firebase:firebase-auth:23.1.0@aar"
+        simpleName="com.google.firebase:firebase-auth"/>
+    <dependency
+        name="com.google.firebase:firebase-firestore:25.1.1@aar"
+        simpleName="com.google.firebase:firebase-firestore"/>
     <dependency
         name="androidx.constraintlayout:constraintlayout:2.0.1@aar"
         simpleName="androidx.constraintlayout:constraintlayout"/>
@@ -14,11 +20,26 @@
         name="androidx.viewpager2:viewpager2:1.0.0@aar"
         simpleName="androidx.viewpager2:viewpager2"/>
     <dependency
-        name="androidx.fragment:fragment:1.3.6@aar"
-        simpleName="androidx.fragment:fragment"/>
+        name="com.google.android.gms:play-services-auth-api-phone:18.0.2@aar"
+        simpleName="com.google.android.gms:play-services-auth-api-phone"/>
     <dependency
-        name="androidx.activity:activity:1.8.0@aar"
-        simpleName="androidx.activity:activity"/>
+        name="com.google.android.recaptcha:recaptcha:18.5.1@aar"
+        simpleName="com.google.android.recaptcha:recaptcha"/>
+    <dependency
+        name="com.google.android.play:integrity:1.3.0@aar"
+        simpleName="com.google.android.play:integrity"/>
+    <dependency
+        name="com.google.firebase:firebase-appcheck-interop:17.0.0@aar"
+        simpleName="com.google.firebase:firebase-appcheck-interop"/>
+    <dependency
+        name="com.google.firebase:firebase-auth-interop:20.0.0@aar"
+        simpleName="com.google.firebase:firebase-auth-interop"/>
+    <dependency
+        name="com.google.firebase:firebase-common-ktx:21.0.0@aar"
+        simpleName="com.google.firebase:firebase-common-ktx"/>
+    <dependency
+        name="com.google.firebase:firebase-common:21.0.0@aar"
+        simpleName="com.google.firebase:firebase-common"/>
     <dependency
         name="androidx.coordinatorlayout:coordinatorlayout:1.1.0@aar"
         simpleName="androidx.coordinatorlayout:coordinatorlayout"/>
@@ -44,6 +65,9 @@
         name="androidx.vectordrawable:vectordrawable:1.1.0@aar"
         simpleName="androidx.vectordrawable:vectordrawable"/>
     <dependency
+        name="androidx.browser:browser:1.4.0@aar"
+        simpleName="androidx.browser:browser"/>
+    <dependency
         name="androidx.viewpager:viewpager:1.0.0@aar"
         simpleName="androidx.viewpager:viewpager"/>
     <dependency
@@ -55,6 +79,18 @@
     <dependency
         name="androidx.loader:loader:1.0.0@aar"
         simpleName="androidx.loader:loader"/>
+    <dependency
+        name="com.google.firebase:firebase-database-collection:18.0.1@aar"
+        simpleName="com.google.firebase:firebase-database-collection"/>
+    <dependency
+        name="com.google.android.gms:play-services-base:18.0.1@aar"
+        simpleName="com.google.android.gms:play-services-base"/>
+    <dependency
+        name="androidx.core:core-ktx:1.13.0@aar"
+        simpleName="androidx.core:core-ktx"/>
+    <dependency
+        name="androidx.core:core:1.13.0@aar"
+        simpleName="androidx.core:core"/>
     <dependency
         name="androidx.lifecycle:lifecycle-livedata:2.6.2@aar"
         simpleName="androidx.lifecycle:lifecycle-livedata"/>
@@ -74,14 +110,35 @@
         name="androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2@aar"
         simpleName="androidx.lifecycle:lifecycle-viewmodel-savedstate"/>
     <dependency
-        name="androidx.core:core-ktx:1.13.0@aar"
-        simpleName="androidx.core:core-ktx"/>
+        name="org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3@jar"
+        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-android"/>
     <dependency
-        name="androidx.core:core:1.13.0@aar"
-        simpleName="androidx.core:core"/>
+        name="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3@jar"
+        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm"/>
+    <dependency
+        name="org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3@jar"
+        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-play-services"/>
+    <dependency
+        name="com.google.android.gms:play-services-tasks:18.2.0@aar"
+        simpleName="com.google.android.gms:play-services-tasks"/>
+    <dependency
+        name="com.google.android.gms:play-services-basement:18.4.0@aar"
+        simpleName="com.google.android.gms:play-services-basement"/>
+    <dependency
+        name="androidx.fragment:fragment:1.3.6@aar"
+        simpleName="androidx.fragment:fragment"/>
+    <dependency
+        name="androidx.activity:activity:1.8.0@aar"
+        simpleName="androidx.activity:activity"/>
     <dependency
         name="androidx.annotation:annotation-experimental:1.4.0@aar"
         simpleName="androidx.annotation:annotation-experimental"/>
+    <dependency
+        name="androidx.credentials:credentials-play-services-auth:1.2.0-rc01@aar"
+        simpleName="androidx.credentials:credentials-play-services-auth"/>
+    <dependency
+        name="androidx.credentials:credentials:1.2.0-rc01@aar"
+        simpleName="androidx.credentials:credentials"/>
     <dependency
         name="androidx.savedstate:savedstate:1.2.1@aar"
         simpleName="androidx.savedstate:savedstate"/>
@@ -89,14 +146,17 @@
         name="androidx.cardview:cardview:1.0.0@aar"
         simpleName="androidx.cardview:cardview"/>
     <dependency
-        name="androidx.cursoradapter:cursoradapter:1.0.0@aar"
-        simpleName="androidx.cursoradapter:cursoradapter"/>
-    <dependency
         name="androidx.versionedparcelable:versionedparcelable:1.1.1@aar"
         simpleName="androidx.versionedparcelable:versionedparcelable"/>
     <dependency
         name="androidx.collection:collection:1.1.0@jar"
         simpleName="androidx.collection:collection"/>
+    <dependency
+        name="androidx.localbroadcastmanager:localbroadcastmanager:1.0.0@aar"
+        simpleName="androidx.localbroadcastmanager:localbroadcastmanager"/>
+    <dependency
+        name="androidx.cursoradapter:cursoradapter:1.0.0@aar"
+        simpleName="androidx.cursoradapter:cursoradapter"/>
     <dependency
         name="androidx.arch.core:core-runtime:2.2.0@aar"
         simpleName="androidx.arch.core:core-runtime"/>
@@ -107,9 +167,6 @@
         name="androidx.documentfile:documentfile:1.0.0@aar"
         simpleName="androidx.documentfile:documentfile"/>
     <dependency
-        name="androidx.localbroadcastmanager:localbroadcastmanager:1.0.0@aar"
-        simpleName="androidx.localbroadcastmanager:localbroadcastmanager"/>
-    <dependency
         name="androidx.print:print:1.0.0@aar"
         simpleName="androidx.print:print"/>
     <dependency
@@ -118,12 +175,6 @@
     <dependency
         name="androidx.annotation:annotation-jvm:1.6.0@jar"
         simpleName="androidx.annotation:annotation-jvm"/>
-    <dependency
-        name="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4@jar"
-        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm"/>
-    <dependency
-        name="org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4@jar"
-        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-android"/>
     <dependency
         name="org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22@jar"
         simpleName="org.jetbrains.kotlin:kotlin-stdlib-jdk8"/>
@@ -137,22 +188,88 @@
         name="org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22@jar"
         simpleName="org.jetbrains.kotlin:kotlin-stdlib-common"/>
     <dependency
-        name="org.jetbrains:annotations:13.0@jar"
+        name="org.jetbrains:annotations:23.0.0@jar"
         simpleName="org.jetbrains:annotations"/>
+    <dependency
+        name="com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava@jar"
+        simpleName="com.google.guava:listenablefuture"/>
     <dependency
         name="androidx.resourceinspection:resourceinspection-annotation:1.0.1@jar"
         simpleName="androidx.resourceinspection:resourceinspection-annotation"/>
     <dependency
         name="androidx.constraintlayout:constraintlayout-solver:2.0.1@jar"
         simpleName="androidx.constraintlayout:constraintlayout-solver"/>
+    <dependency
+        name="com.google.android.play:core-common:2.0.3@aar"
+        simpleName="com.google.android.play:core-common"/>
+    <dependency
+        name="com.google.firebase:firebase-components:18.0.0@aar"
+        simpleName="com.google.firebase:firebase-components"/>
+    <dependency
+        name="com.google.firebase:firebase-annotations:16.2.0@jar"
+        simpleName="com.google.firebase:firebase-annotations"/>
+    <dependency
+        name="javax.inject:javax.inject:1@jar"
+        simpleName="javax.inject:javax.inject"/>
+    <dependency
+        name="com.google.firebase:protolite-well-known-types:18.0.0@aar"
+        simpleName="com.google.firebase:protolite-well-known-types"/>
+    <dependency
+        name="com.google.protobuf:protobuf-javalite:3.25.1@jar"
+        simpleName="com.google.protobuf:protobuf-javalite"/>
   </compile>
   <package
-      roots="com.google.android.material:material:1.12.0@aar,com.google.errorprone:error_prone_annotations:2.15.0@jar,androidx.constraintlayout:constraintlayout:2.0.1@aar,androidx.appcompat:appcompat-resources:1.6.1@aar,androidx.appcompat:appcompat:1.6.1@aar,androidx.viewpager2:viewpager2:1.0.0@aar,androidx.fragment:fragment:1.3.6@aar,androidx.fragment:fragment:1.3.6@aar,androidx.activity:activity:1.8.0@aar,androidx.cardview:cardview:1.0.0@aar,androidx.coordinatorlayout:coordinatorlayout:1.1.0@aar,androidx.drawerlayout:drawerlayout:1.1.1@aar,androidx.resourceinspection:resourceinspection-annotation:1.0.1@jar,androidx.transition:transition:1.5.0@aar,androidx.vectordrawable:vectordrawable-animated:1.1.0@aar,androidx.vectordrawable:vectordrawable:1.1.0@aar,androidx.dynamicanimation:dynamicanimation:1.0.0@aar,androidx.emoji2:emoji2-views-helper:1.2.0@aar,androidx.emoji2:emoji2:1.2.0@aar,androidx.recyclerview:recyclerview:1.1.0@aar,androidx.viewpager:viewpager:1.0.0@aar,androidx.customview:customview:1.1.0@aar,androidx.legacy:legacy-support-core-utils:1.0.0@aar,androidx.loader:loader:1.0.0@aar,androidx.savedstate:savedstate:1.2.1@aar,androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar,androidx.lifecycle:lifecycle-process:2.6.2@aar,androidx.lifecycle:lifecycle-livedata-core:2.6.2@aar,androidx.lifecycle:lifecycle-livedata:2.6.2@aar,androidx.lifecycle:lifecycle-common:2.6.2@jar,androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2@aar,androidx.core:core-ktx:1.13.0@aar,androidx.core:core:1.13.0@aar,androidx.core:core:1.13.0@aar,androidx.lifecycle:lifecycle-runtime:2.6.2@aar,androidx.profileinstaller:profileinstaller:1.3.0@aar,androidx.startup:startup-runtime:1.1.1@aar,androidx.tracing:tracing:1.0.0@aar,androidx.cursoradapter:cursoradapter:1.0.0@aar,androidx.versionedparcelable:versionedparcelable:1.1.1@aar,androidx.collection:collection:1.1.0@jar,androidx.concurrent:concurrent-futures:1.1.0@jar,androidx.documentfile:documentfile:1.0.0@aar,androidx.localbroadcastmanager:localbroadcastmanager:1.0.0@aar,androidx.print:print:1.0.0@aar,androidx.interpolator:interpolator:1.0.0@aar,androidx.arch.core:core-runtime:2.2.0@aar,androidx.arch.core:core-common:2.2.0@jar,androidx.annotation:annotation-experimental:1.4.0@aar,androidx.annotation:annotation-jvm:1.6.0@jar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4@jar,org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4@jar,org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22@jar,androidx.constraintlayout:constraintlayout-solver:2.0.1@jar,com.google.guava:listenablefuture:1.0@jar,org.jetbrains:annotations:13.0@jar">
+      roots="com.google.android.material:material:1.12.0@aar,com.google.firebase:firebase-auth:23.1.0@aar,com.google.firebase:firebase-firestore:25.1.1@aar,com.google.firebase:firebase-common-ktx:21.0.0@aar,com.google.firebase:firebase-auth-interop:20.0.0@aar,com.google.firebase:firebase-common:21.0.0@aar,com.google.firebase:firebase-components:18.0.0@aar,io.grpc:grpc-stub:1.62.2@jar,io.grpc:grpc-android:1.62.2@aar,io.grpc:grpc-okhttp:1.62.2@jar,io.grpc:grpc-protobuf-lite:1.62.2@jar,io.grpc:grpc-util:1.62.2@jar,io.grpc:grpc-core:1.62.2@jar,io.grpc:grpc-context:1.62.2@jar,io.grpc:grpc-api:1.62.2@jar,com.google.guava:guava:32.1.3-android@jar,com.google.errorprone:error_prone_annotations:2.26.0@jar,androidx.constraintlayout:constraintlayout:2.0.1@aar,androidx.appcompat:appcompat-resources:1.6.1@aar,androidx.appcompat:appcompat:1.6.1@aar,androidx.viewpager2:viewpager2:1.0.0@aar,androidx.credentials:credentials:1.2.0-rc01@aar,androidx.credentials:credentials:1.2.0-rc01@aar,androidx.credentials:credentials-play-services-auth:1.2.0-rc01@aar,com.google.android.gms:play-services-auth:20.7.0@aar,com.google.android.gms:play-services-auth-api-phone:18.0.2@aar,com.google.android.recaptcha:recaptcha:18.5.1@aar,com.google.android.play:integrity:1.3.0@aar,com.google.firebase:firebase-appcheck-interop:17.0.0@aar,com.google.firebase:firebase-database-collection:18.0.1@aar,com.google.android.gms:play-services-fido:20.1.0@aar,com.google.android.gms:play-services-auth-base:18.0.4@aar,com.google.android.gms:play-services-base:18.0.1@aar,androidx.coordinatorlayout:coordinatorlayout:1.1.0@aar,androidx.drawerlayout:drawerlayout:1.1.1@aar,androidx.transition:transition:1.5.0@aar,androidx.dynamicanimation:dynamicanimation:1.0.0@aar,androidx.vectordrawable:vectordrawable-animated:1.1.0@aar,androidx.vectordrawable:vectordrawable:1.1.0@aar,androidx.browser:browser:1.4.0@aar,androidx.emoji2:emoji2-views-helper:1.2.0@aar,androidx.emoji2:emoji2:1.2.0@aar,androidx.recyclerview:recyclerview:1.1.0@aar,androidx.viewpager:viewpager:1.0.0@aar,androidx.customview:customview:1.1.0@aar,androidx.legacy:legacy-support-core-utils:1.0.0@aar,androidx.loader:loader:1.0.0@aar,androidx.core:core-ktx:1.13.0@aar,androidx.core:core:1.13.0@aar,androidx.core:core:1.13.0@aar,androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar,androidx.lifecycle:lifecycle-process:2.6.2@aar,androidx.lifecycle:lifecycle-livedata-core:2.6.2@aar,androidx.lifecycle:lifecycle-livedata:2.6.2@aar,androidx.lifecycle:lifecycle-runtime:2.6.2@aar,androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2@aar,androidx.savedstate:savedstate:1.2.1@aar,androidx.lifecycle:lifecycle-common:2.6.2@jar,org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3@jar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3@jar,org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3@jar,com.google.android.gms:play-services-tasks:18.2.0@aar,com.google.android.gms:play-services-basement:18.4.0@aar,androidx.fragment:fragment:1.3.6@aar,androidx.fragment:fragment:1.3.6@aar,androidx.activity:activity:1.8.0@aar,androidx.cardview:cardview:1.0.0@aar,androidx.resourceinspection:resourceinspection-annotation:1.0.1@jar,androidx.localbroadcastmanager:localbroadcastmanager:1.0.0@aar,androidx.profileinstaller:profileinstaller:1.3.0@aar,androidx.startup:startup-runtime:1.1.1@aar,androidx.tracing:tracing:1.0.0@aar,androidx.cursoradapter:cursoradapter:1.0.0@aar,androidx.versionedparcelable:versionedparcelable:1.1.1@aar,androidx.collection:collection:1.1.0@jar,androidx.interpolator:interpolator:1.0.0@aar,androidx.concurrent:concurrent-futures:1.1.0@jar,androidx.documentfile:documentfile:1.0.0@aar,androidx.print:print:1.0.0@aar,androidx.arch.core:core-runtime:2.2.0@aar,androidx.arch.core:core-common:2.2.0@jar,androidx.annotation:annotation-experimental:1.4.0@aar,com.google.firebase:firebase-annotations:16.2.0@jar,com.google.android.libraries.identity.googleid:googleid:1.1.0@aar,com.squareup.okio:okio-jvm:3.4.0@jar,org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22@jar,org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22@jar,androidx.annotation:annotation-jvm:1.6.0@jar,org.jetbrains.kotlin:kotlin-stdlib:1.8.22@jar,com.google.firebase:protolite-well-known-types:18.0.0@aar,org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22@jar,androidx.constraintlayout:constraintlayout-solver:2.0.1@jar,com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava@jar,com.google.android.play:core-common:2.0.3@aar,javax.inject:javax.inject:1@jar,org.jetbrains:annotations:23.0.0@jar,com.google.protobuf:protobuf-javalite:3.25.1@jar,io.perfmark:perfmark-api:0.26.0@jar,com.google.code.findbugs:jsr305:3.0.2@jar,com.google.code.gson:gson:2.10.1@jar,com.google.android:annotations:4.1.1.4@jar,org.codehaus.mojo:animal-sniffer-annotations:1.23@jar,com.google.guava:failureaccess:1.0.1@jar,org.checkerframework:checker-qual:3.37.0@jar">
     <dependency
         name="com.google.android.material:material:1.12.0@aar"
         simpleName="com.google.android.material:material"/>
     <dependency
-        name="com.google.errorprone:error_prone_annotations:2.15.0@jar"
+        name="com.google.firebase:firebase-auth:23.1.0@aar"
+        simpleName="com.google.firebase:firebase-auth"/>
+    <dependency
+        name="com.google.firebase:firebase-firestore:25.1.1@aar"
+        simpleName="com.google.firebase:firebase-firestore"/>
+    <dependency
+        name="com.google.firebase:firebase-common-ktx:21.0.0@aar"
+        simpleName="com.google.firebase:firebase-common-ktx"/>
+    <dependency
+        name="com.google.firebase:firebase-auth-interop:20.0.0@aar"
+        simpleName="com.google.firebase:firebase-auth-interop"/>
+    <dependency
+        name="com.google.firebase:firebase-common:21.0.0@aar"
+        simpleName="com.google.firebase:firebase-common"/>
+    <dependency
+        name="com.google.firebase:firebase-components:18.0.0@aar"
+        simpleName="com.google.firebase:firebase-components"/>
+    <dependency
+        name="io.grpc:grpc-stub:1.62.2@jar"
+        simpleName="io.grpc:grpc-stub"/>
+    <dependency
+        name="io.grpc:grpc-android:1.62.2@aar"
+        simpleName="io.grpc:grpc-android"/>
+    <dependency
+        name="io.grpc:grpc-okhttp:1.62.2@jar"
+        simpleName="io.grpc:grpc-okhttp"/>
+    <dependency
+        name="io.grpc:grpc-protobuf-lite:1.62.2@jar"
+        simpleName="io.grpc:grpc-protobuf-lite"/>
+    <dependency
+        name="io.grpc:grpc-util:1.62.2@jar"
+        simpleName="io.grpc:grpc-util"/>
+    <dependency
+        name="io.grpc:grpc-core:1.62.2@jar"
+        simpleName="io.grpc:grpc-core"/>
+    <dependency
+        name="io.grpc:grpc-context:1.62.2@jar"
+        simpleName="io.grpc:grpc-context"/>
+    <dependency
+        name="io.grpc:grpc-api:1.62.2@jar"
+        simpleName="io.grpc:grpc-api"/>
+    <dependency
+        name="com.google.guava:guava:32.1.3-android@jar"
+        simpleName="com.google.guava:guava"/>
+    <dependency
+        name="com.google.errorprone:error_prone_annotations:2.26.0@jar"
         simpleName="com.google.errorprone:error_prone_annotations"/>
     <dependency
         name="androidx.constraintlayout:constraintlayout:2.0.1@aar"
@@ -167,14 +284,38 @@
         name="androidx.viewpager2:viewpager2:1.0.0@aar"
         simpleName="androidx.viewpager2:viewpager2"/>
     <dependency
-        name="androidx.fragment:fragment:1.3.6@aar"
-        simpleName="androidx.fragment:fragment"/>
+        name="androidx.credentials:credentials:1.2.0-rc01@aar"
+        simpleName="androidx.credentials:credentials"/>
     <dependency
-        name="androidx.activity:activity:1.8.0@aar"
-        simpleName="androidx.activity:activity"/>
+        name="androidx.credentials:credentials-play-services-auth:1.2.0-rc01@aar"
+        simpleName="androidx.credentials:credentials-play-services-auth"/>
     <dependency
-        name="androidx.cardview:cardview:1.0.0@aar"
-        simpleName="androidx.cardview:cardview"/>
+        name="com.google.android.gms:play-services-auth:20.7.0@aar"
+        simpleName="com.google.android.gms:play-services-auth"/>
+    <dependency
+        name="com.google.android.gms:play-services-auth-api-phone:18.0.2@aar"
+        simpleName="com.google.android.gms:play-services-auth-api-phone"/>
+    <dependency
+        name="com.google.android.recaptcha:recaptcha:18.5.1@aar"
+        simpleName="com.google.android.recaptcha:recaptcha"/>
+    <dependency
+        name="com.google.android.play:integrity:1.3.0@aar"
+        simpleName="com.google.android.play:integrity"/>
+    <dependency
+        name="com.google.firebase:firebase-appcheck-interop:17.0.0@aar"
+        simpleName="com.google.firebase:firebase-appcheck-interop"/>
+    <dependency
+        name="com.google.firebase:firebase-database-collection:18.0.1@aar"
+        simpleName="com.google.firebase:firebase-database-collection"/>
+    <dependency
+        name="com.google.android.gms:play-services-fido:20.1.0@aar"
+        simpleName="com.google.android.gms:play-services-fido"/>
+    <dependency
+        name="com.google.android.gms:play-services-auth-base:18.0.4@aar"
+        simpleName="com.google.android.gms:play-services-auth-base"/>
+    <dependency
+        name="com.google.android.gms:play-services-base:18.0.1@aar"
+        simpleName="com.google.android.gms:play-services-base"/>
     <dependency
         name="androidx.coordinatorlayout:coordinatorlayout:1.1.0@aar"
         simpleName="androidx.coordinatorlayout:coordinatorlayout"/>
@@ -182,11 +323,11 @@
         name="androidx.drawerlayout:drawerlayout:1.1.1@aar"
         simpleName="androidx.drawerlayout:drawerlayout"/>
     <dependency
-        name="androidx.resourceinspection:resourceinspection-annotation:1.0.1@jar"
-        simpleName="androidx.resourceinspection:resourceinspection-annotation"/>
-    <dependency
         name="androidx.transition:transition:1.5.0@aar"
         simpleName="androidx.transition:transition"/>
+    <dependency
+        name="androidx.dynamicanimation:dynamicanimation:1.0.0@aar"
+        simpleName="androidx.dynamicanimation:dynamicanimation"/>
     <dependency
         name="androidx.vectordrawable:vectordrawable-animated:1.1.0@aar"
         simpleName="androidx.vectordrawable:vectordrawable-animated"/>
@@ -194,8 +335,8 @@
         name="androidx.vectordrawable:vectordrawable:1.1.0@aar"
         simpleName="androidx.vectordrawable:vectordrawable"/>
     <dependency
-        name="androidx.dynamicanimation:dynamicanimation:1.0.0@aar"
-        simpleName="androidx.dynamicanimation:dynamicanimation"/>
+        name="androidx.browser:browser:1.4.0@aar"
+        simpleName="androidx.browser:browser"/>
     <dependency
         name="androidx.emoji2:emoji2-views-helper:1.2.0@aar"
         simpleName="androidx.emoji2:emoji2-views-helper"/>
@@ -218,8 +359,11 @@
         name="androidx.loader:loader:1.0.0@aar"
         simpleName="androidx.loader:loader"/>
     <dependency
-        name="androidx.savedstate:savedstate:1.2.1@aar"
-        simpleName="androidx.savedstate:savedstate"/>
+        name="androidx.core:core-ktx:1.13.0@aar"
+        simpleName="androidx.core:core-ktx"/>
+    <dependency
+        name="androidx.core:core:1.13.0@aar"
+        simpleName="androidx.core:core"/>
     <dependency
         name="androidx.lifecycle:lifecycle-viewmodel:2.6.2@aar"
         simpleName="androidx.lifecycle:lifecycle-viewmodel"/>
@@ -233,20 +377,47 @@
         name="androidx.lifecycle:lifecycle-livedata:2.6.2@aar"
         simpleName="androidx.lifecycle:lifecycle-livedata"/>
     <dependency
-        name="androidx.lifecycle:lifecycle-common:2.6.2@jar"
-        simpleName="androidx.lifecycle:lifecycle-common"/>
+        name="androidx.lifecycle:lifecycle-runtime:2.6.2@aar"
+        simpleName="androidx.lifecycle:lifecycle-runtime"/>
     <dependency
         name="androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2@aar"
         simpleName="androidx.lifecycle:lifecycle-viewmodel-savedstate"/>
     <dependency
-        name="androidx.core:core-ktx:1.13.0@aar"
-        simpleName="androidx.core:core-ktx"/>
+        name="androidx.savedstate:savedstate:1.2.1@aar"
+        simpleName="androidx.savedstate:savedstate"/>
     <dependency
-        name="androidx.core:core:1.13.0@aar"
-        simpleName="androidx.core:core"/>
+        name="androidx.lifecycle:lifecycle-common:2.6.2@jar"
+        simpleName="androidx.lifecycle:lifecycle-common"/>
     <dependency
-        name="androidx.lifecycle:lifecycle-runtime:2.6.2@aar"
-        simpleName="androidx.lifecycle:lifecycle-runtime"/>
+        name="org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3@jar"
+        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-android"/>
+    <dependency
+        name="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3@jar"
+        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm"/>
+    <dependency
+        name="org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3@jar"
+        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-play-services"/>
+    <dependency
+        name="com.google.android.gms:play-services-tasks:18.2.0@aar"
+        simpleName="com.google.android.gms:play-services-tasks"/>
+    <dependency
+        name="com.google.android.gms:play-services-basement:18.4.0@aar"
+        simpleName="com.google.android.gms:play-services-basement"/>
+    <dependency
+        name="androidx.fragment:fragment:1.3.6@aar"
+        simpleName="androidx.fragment:fragment"/>
+    <dependency
+        name="androidx.activity:activity:1.8.0@aar"
+        simpleName="androidx.activity:activity"/>
+    <dependency
+        name="androidx.cardview:cardview:1.0.0@aar"
+        simpleName="androidx.cardview:cardview"/>
+    <dependency
+        name="androidx.resourceinspection:resourceinspection-annotation:1.0.1@jar"
+        simpleName="androidx.resourceinspection:resourceinspection-annotation"/>
+    <dependency
+        name="androidx.localbroadcastmanager:localbroadcastmanager:1.0.0@aar"
+        simpleName="androidx.localbroadcastmanager:localbroadcastmanager"/>
     <dependency
         name="androidx.profileinstaller:profileinstaller:1.3.0@aar"
         simpleName="androidx.profileinstaller:profileinstaller"/>
@@ -266,20 +437,17 @@
         name="androidx.collection:collection:1.1.0@jar"
         simpleName="androidx.collection:collection"/>
     <dependency
+        name="androidx.interpolator:interpolator:1.0.0@aar"
+        simpleName="androidx.interpolator:interpolator"/>
+    <dependency
         name="androidx.concurrent:concurrent-futures:1.1.0@jar"
         simpleName="androidx.concurrent:concurrent-futures"/>
     <dependency
         name="androidx.documentfile:documentfile:1.0.0@aar"
         simpleName="androidx.documentfile:documentfile"/>
     <dependency
-        name="androidx.localbroadcastmanager:localbroadcastmanager:1.0.0@aar"
-        simpleName="androidx.localbroadcastmanager:localbroadcastmanager"/>
-    <dependency
         name="androidx.print:print:1.0.0@aar"
         simpleName="androidx.print:print"/>
-    <dependency
-        name="androidx.interpolator:interpolator:1.0.0@aar"
-        simpleName="androidx.interpolator:interpolator"/>
     <dependency
         name="androidx.arch.core:core-runtime:2.2.0@aar"
         simpleName="androidx.arch.core:core-runtime"/>
@@ -290,14 +458,14 @@
         name="androidx.annotation:annotation-experimental:1.4.0@aar"
         simpleName="androidx.annotation:annotation-experimental"/>
     <dependency
-        name="androidx.annotation:annotation-jvm:1.6.0@jar"
-        simpleName="androidx.annotation:annotation-jvm"/>
+        name="com.google.firebase:firebase-annotations:16.2.0@jar"
+        simpleName="com.google.firebase:firebase-annotations"/>
     <dependency
-        name="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4@jar"
-        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm"/>
+        name="com.google.android.libraries.identity.googleid:googleid:1.1.0@aar"
+        simpleName="com.google.android.libraries.identity.googleid:googleid"/>
     <dependency
-        name="org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4@jar"
-        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-android"/>
+        name="com.squareup.okio:okio-jvm:3.4.0@jar"
+        simpleName="com.squareup.okio:okio-jvm"/>
     <dependency
         name="org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22@jar"
         simpleName="org.jetbrains.kotlin:kotlin-stdlib-jdk8"/>
@@ -305,8 +473,14 @@
         name="org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22@jar"
         simpleName="org.jetbrains.kotlin:kotlin-stdlib-jdk7"/>
     <dependency
+        name="androidx.annotation:annotation-jvm:1.6.0@jar"
+        simpleName="androidx.annotation:annotation-jvm"/>
+    <dependency
         name="org.jetbrains.kotlin:kotlin-stdlib:1.8.22@jar"
         simpleName="org.jetbrains.kotlin:kotlin-stdlib"/>
+    <dependency
+        name="com.google.firebase:protolite-well-known-types:18.0.0@aar"
+        simpleName="com.google.firebase:protolite-well-known-types"/>
     <dependency
         name="org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22@jar"
         simpleName="org.jetbrains.kotlin:kotlin-stdlib-common"/>
@@ -314,10 +488,40 @@
         name="androidx.constraintlayout:constraintlayout-solver:2.0.1@jar"
         simpleName="androidx.constraintlayout:constraintlayout-solver"/>
     <dependency
-        name="com.google.guava:listenablefuture:1.0@jar"
+        name="com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava@jar"
         simpleName="com.google.guava:listenablefuture"/>
     <dependency
-        name="org.jetbrains:annotations:13.0@jar"
+        name="com.google.android.play:core-common:2.0.3@aar"
+        simpleName="com.google.android.play:core-common"/>
+    <dependency
+        name="javax.inject:javax.inject:1@jar"
+        simpleName="javax.inject:javax.inject"/>
+    <dependency
+        name="org.jetbrains:annotations:23.0.0@jar"
         simpleName="org.jetbrains:annotations"/>
+    <dependency
+        name="com.google.protobuf:protobuf-javalite:3.25.1@jar"
+        simpleName="com.google.protobuf:protobuf-javalite"/>
+    <dependency
+        name="io.perfmark:perfmark-api:0.26.0@jar"
+        simpleName="io.perfmark:perfmark-api"/>
+    <dependency
+        name="com.google.code.findbugs:jsr305:3.0.2@jar"
+        simpleName="com.google.code.findbugs:jsr305"/>
+    <dependency
+        name="com.google.code.gson:gson:2.10.1@jar"
+        simpleName="com.google.code.gson:gson"/>
+    <dependency
+        name="com.google.android:annotations:4.1.1.4@jar"
+        simpleName="com.google.android:annotations"/>
+    <dependency
+        name="org.codehaus.mojo:animal-sniffer-annotations:1.23@jar"
+        simpleName="org.codehaus.mojo:animal-sniffer-annotations"/>
+    <dependency
+        name="com.google.guava:failureaccess:1.0.1@jar"
+        simpleName="com.google.guava:failureaccess"/>
+    <dependency
+        name="org.checkerframework:checker-qual:3.37.0@jar"
+        simpleName="org.checkerframework:checker-qual"/>
   </package>
 </dependencies>

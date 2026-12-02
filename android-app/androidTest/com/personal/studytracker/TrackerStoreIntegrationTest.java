@@ -83,6 +83,40 @@ public final class TrackerStoreIntegrationTest {
                 "PowerShell: write and test a read-only system inventory script"));
     }
 
+    @Test public void cloudSnapshotFingerprintCoversTrackerAndTopicCredits()
+            throws IOException {
+        Map<String, Long> credits = new HashMap<>();
+        credits.put("linux", 3600L);
+        credits.put("networking", 120L);
+        CloudProgressSync.Snapshot first =
+                new CloudProgressSync.Snapshot("<tracker/>", credits);
+        Map<String, Long> reorderedCredits = new HashMap<>();
+        reorderedCredits.put("networking", 120L);
+        reorderedCredits.put("linux", 3600L);
+        CloudProgressSync.Snapshot reordered =
+                new CloudProgressSync.Snapshot("<tracker/>", reorderedCredits);
+        assertEquals(first.sha256, reordered.sha256);
+
+        Map<String, Object> document = new HashMap<>();
+        document.put("formatVersion", 1L);
+        document.put("trackerXml", first.trackerXml);
+        document.put("topicCredits", credits);
+        document.put("sha256", first.sha256);
+        assertEquals(first.sha256,
+                CloudProgressSync.fromDocument(document).sha256);
+
+        document.put("sha256", "modified");
+        try {
+            CloudProgressSync.fromDocument(document);
+            fail("Modified cloud progress must fail its integrity check");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("integrity"));
+        }
+        credits.put("linux", 3601L);
+        assertFalse(first.sha256.equals(
+                new CloudProgressSync.Snapshot("<tracker/>", credits).sha256));
+    }
+
     @Test public void curriculumTopicsUnlockFromCurrentChecklistProgress() throws IOException {
         TrackerStore store = new TrackerStore(directory);
         TrackerStore.Topic linux = store.getTopics().get(0);

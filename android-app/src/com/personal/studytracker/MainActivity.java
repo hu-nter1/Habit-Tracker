@@ -56,8 +56,19 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -119,6 +130,8 @@ public final class MainActivity extends AppCompatActivity {
     };
 
     private TrackerStore store;
+    private FirebaseAuth cloudAuth;
+    private FirebaseFirestore cloudFirestore;
     private LinearLayout content;
     private TabLayout tabs;
     private ScrollView scroll;
@@ -460,6 +473,7 @@ public final class MainActivity extends AppCompatActivity {
             finish();
             return;
         }
+        initializeCloudSync();
         setContentView(R.layout.activity_main);
         AlarmSoundService.ensureNotificationChannel(this);
         FocusTimerNotificationService.ensureNotificationChannel(this);
@@ -2240,6 +2254,7 @@ public final class MainActivity extends AppCompatActivity {
         backupCard.addView(text("Restore is not offered because it replaces existing data.",
                 12, false));
         addPrimaryButton(backupCard, "Export and share backup", this::shareBackup);
+        renderCloudSyncSettings();
         sectionTitle("Notifications");
         LinearLayout notificationCard = addCardBody(content, Color.parseColor(GREEN));
         addSecondaryButton(notificationCard, "Alarm & notification settings",
@@ -2249,6 +2264,277 @@ public final class MainActivity extends AppCompatActivity {
         addSecondaryButton(notificationCard, "Exact alarm permission",
                 this::requestExactAlarmAccessIfNeeded);
         addSecondaryButton(content, "Back to " + settingsReturnTab, this::closeSettings);
+    }
+
+    private void initializeCloudSync() {
+        FirebaseApp app = FirebaseApp.initializeApp(this);
+        if (app == null) return;
+        cloudAuth = FirebaseAuth.getInstance(app);
+        cloudFirestore = FirebaseFirestore.getInstance(app);
+    }
+
+    private void renderCloudSyncSettings() {
+        sectionTitle("Cloud sync");
+        LinearLayout card = addCardBody(content, Color.parseColor(GREEN));
+        if (cloudAuth == null || cloudFirestore == null) {
+            card.addView(text("Firebase setup required.", 14, true));
+            addCardHintTo(card, "Free Spark plan · setup instructions in README");
+            return;
+        }
+        FirebaseUser user = cloudAuth.getCurrentUser();
+        if (user == null) {
+            card.addView(text("Sync progress across phones.", 14, true));
+            addSecondaryButton(card, "Sign in", () -> showCloudAuthDialog(false));
+            addPrimaryButton(card, "Create account", () -> showCloudAuthDialog(true));
+            return;
+        }
+        card.addView(text(user.getEmail() == null ? "Signed in" : user.getEmail(),
+                14, true));
+        addPrimaryButton(card, "Sync now", this::syncCloudProgress);
+        addSecondaryButton(card, "Sign out", () -> {
+            cloudAuth.signOut();
+            render();
+        });
+    }
+
+    private void showCloudAuthDialog(boolean createAccount) {
+        if (cloudAuth == null) return;
+        LinearLayout form = vertical();
+        form.setPadding(dp(24), dp(8), dp(24), dp(4));
+        EditText email = input("Email", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        email.setSingleLine(true);
+        EditText password = input("Password", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setSingleLine(true);
+        form.addView(email);
+        form.addView(password, cardParams());
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(createAccount ? "Create sync account" : "Sign in to sync")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(createAccount ? "Create" : "Sign in", null);
+        if (!createAccount) builder.setNeutralButton("Reset password", null);
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+                String address = email.getText().toString().trim();
+                String secret = password.getText().toString();
+                if (address.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS
+                        .matcher(address).matches()) {
+                    email.setError("Enter a valid email");
+                    return;
+                }
+                if (secret.length() < 6) {
+                    password.setError("Use at least 6 characters");
+                    return;
+                }
+                com.google.android.gms.tasks.Task<com.google.firebase.auth.AuthResult> task =
+                        createAccount
+                                ? cloudAuth.createUserWithEmailAndPassword(address, secret)
+                                : cloudAuth.signInWithEmailAndPassword(address, secret);
+                task.addOnCompleteListener(this, result -> {
+                    if (!result.isSuccessful()) {
+                        showError(result.getException() == null
+                                ? new IOException("Could not sign in to cloud sync.")
+                                : result.getException());
+                        return;
+                    }
+                    dialog.dismiss();
+                    render();
+                });
+            });
+            if (!createAccount) {
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
+                    String address = email.getText().toString().trim();
+                    if (!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()) {
+                        email.setError("Enter your account email");
+                        return;
+                    }
+                    cloudAuth.sendPasswordResetEmail(address).addOnCompleteListener(
+                            this, result -> {
+                                if (result.isSuccessful()) {
+                                    Toast.makeText(this, "Reset email sent",
+                                            Toast.LENGTH_SHORT).show();
+                                } else {
+                                    showError(result.getException() == null
+                                            ? new IOException("Could not send reset email.")
+                                            : result.getException());
+                                }
+                            });
+                });
+            }
+        });
+        dialog.show();
+    }
+
+    private void syncCloudProgress() {
+        if (cloudAuth == null || cloudFirestore == null) {
+            showError(new IOException("Cloud sync is not configured."));
+            return;
+        }
+        FirebaseUser user = cloudAuth.getCurrentUser();
+        if (user == null) {
+            showCloudAuthDialog(false);
+            return;
+        }
+        final CloudProgressSync.Snapshot local;
+        try {
+            local = CloudProgressSync.fromLocal(this, store);
+        } catch (IOException | IllegalStateException exception) {
+            showError(exception);
+            return;
+        }
+        DocumentReference document = CloudProgressSync.document(
+                cloudFirestore, user.getUid());
+        document.get().addOnSuccessListener(remote -> {
+            String lastSynced = cloudSyncPreferences().getString(
+                    lastSyncedHashKey(user.getUid()), "");
+            if (!remote.exists()) {
+                confirmInitialCloudUpload(document, user.getUid(), local);
+                return;
+            }
+            final CloudProgressSync.Snapshot cloud;
+            try {
+                Map<String, Object> remoteData = remote.getData();
+                if (remoteData == null) {
+                    showError(new IOException("Cloud progress is empty or invalid."));
+                    return;
+                }
+                cloud = CloudProgressSync.fromDocument(remoteData);
+            } catch (IOException exception) {
+                showError(exception);
+                return;
+            }
+            if (local.sha256.equals(cloud.sha256)) {
+                rememberCloudHash(user.getUid(), local.sha256);
+                Toast.makeText(this, "Already synced", Toast.LENGTH_SHORT).show();
+            } else if (cloud.sha256.equals(lastSynced)) {
+                uploadCloudProgress(document, user.getUid(), local, cloud.sha256);
+            } else if (local.sha256.equals(lastSynced)) {
+                downloadCloudProgress(user.getUid(), cloud, local.sha256);
+            } else {
+                showCloudConflict(document, user.getUid(), local, cloud);
+            }
+        }).addOnFailureListener(this, this::showError);
+    }
+
+    private void confirmInitialCloudUpload(
+            DocumentReference document, String userId, CloudProgressSync.Snapshot local) {
+        new AlertDialog.Builder(this)
+                .setTitle("Back up this phone?")
+                .setMessage("This uploads your tracker progress to your Firebase account.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Upload", (dialog, which) ->
+                        uploadCloudProgress(document, userId, local, null))
+                .show();
+    }
+
+    private void showCloudConflict(
+            DocumentReference document, String userId,
+            CloudProgressSync.Snapshot local, CloudProgressSync.Snapshot cloud) {
+        new AlertDialog.Builder(this)
+                .setTitle("Progress changed on both phones")
+                .setMessage("Choose which copy to keep. The current phone is backed up "
+                        + "before cloud progress replaces it.")
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Use cloud", (dialog, which) ->
+                        downloadCloudProgress(userId, cloud, local.sha256))
+                .setPositiveButton("Keep this phone", (dialog, which) ->
+                        uploadCloudProgress(document, userId, local, cloud.sha256))
+                .show();
+    }
+
+    private void uploadCloudProgress(
+            DocumentReference document, String userId,
+            CloudProgressSync.Snapshot snapshot, String expectedCloudHash) {
+        cloudFirestore.runTransaction(transaction -> {
+            DocumentSnapshot current = transaction.get(document);
+            String currentHash = current.exists() ? current.getString("sha256") : null;
+            if (!java.util.Objects.equals(currentHash, expectedCloudHash)) {
+                throw new FirebaseFirestoreException("Cloud data changed during sync. "
+                        + "Sync again to resolve the conflict.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            transaction.set(document, snapshot.toDocument());
+            return null;
+        }).addOnSuccessListener(ignored -> {
+            rememberCloudHash(userId, snapshot.sha256);
+            Toast.makeText(this, "Progress backed up", Toast.LENGTH_SHORT).show();
+        }).addOnFailureListener(this, this::showError);
+    }
+
+    private void downloadCloudProgress(
+            String userId, CloudProgressSync.Snapshot snapshot,
+            String expectedLocalHash) {
+        final CloudProgressSync.Snapshot current;
+        try {
+            current = CloudProgressSync.fromLocal(this, store);
+        } catch (IOException | IllegalStateException exception) {
+            showError(exception);
+            return;
+        }
+        if (!current.sha256.equals(expectedLocalHash)) {
+            showError(new IOException("This phone changed during sync. Sync again."));
+            return;
+        }
+        File safetyCopy = new File(getFilesDir(),
+                "tracker-before-cloud-" + System.currentTimeMillis() + ".xml");
+        File creditsCopy = new File(safetyCopy.getPath() + ".topic-credits.json");
+        try (FileOutputStream output = new FileOutputStream(safetyCopy);
+             FileOutputStream creditsOutput = new FileOutputStream(creditsCopy)) {
+            store.exportData(output);
+            output.getFD().sync();
+            org.json.JSONObject creditsJson = new org.json.JSONObject();
+            try {
+                for (Map.Entry<String, Long> entry : current.topicCredits.entrySet()) {
+                    creditsJson.put(entry.getKey(), entry.getValue());
+                }
+            } catch (org.json.JSONException exception) {
+                throw new IOException("Could not back up local topic time.", exception);
+            }
+            creditsOutput.write(creditsJson.toString().getBytes(StandardCharsets.UTF_8));
+            creditsOutput.getFD().sync();
+        } catch (IOException exception) {
+            showError(exception);
+            return;
+        }
+        try {
+            store.importData(new ByteArrayInputStream(
+                    snapshot.trackerXml.getBytes(StandardCharsets.UTF_8)));
+            TrackerStore updatedStore = new TrackerStore(getFilesDir());
+            MultiTimerStore.restoreTopicCredits(this, snapshot.topicCredits);
+            store = updatedStore;
+            rememberCloudHash(userId, snapshot.sha256);
+            render();
+            Toast.makeText(this, "Progress synced", Toast.LENGTH_SHORT).show();
+            if (store.isCurriculumMigrationPending()) {
+                content.post(this::showCurriculumMigrationPrompt);
+            }
+        } catch (IOException | IllegalArgumentException exception) {
+            try (java.io.FileInputStream input = new java.io.FileInputStream(safetyCopy)) {
+                store.importData(input);
+                store = new TrackerStore(getFilesDir());
+                MultiTimerStore.restoreTopicCredits(this, current.topicCredits);
+            } catch (IOException rollbackException) {
+                exception.addSuppressed(rollbackException);
+            }
+            showError(exception);
+            render();
+        }
+    }
+
+    private SharedPreferences cloudSyncPreferences() {
+        return getSharedPreferences("cloud_sync", MODE_PRIVATE);
+    }
+
+    private String lastSyncedHashKey(String userId) {
+        return "last_synced_hash_" + userId;
+    }
+
+    private void rememberCloudHash(String userId, String hash) {
+        cloudSyncPreferences().edit().putString(lastSyncedHashKey(userId), hash).apply();
     }
 
     private void shareBackup() {

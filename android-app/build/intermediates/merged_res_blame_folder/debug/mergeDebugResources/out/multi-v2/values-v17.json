@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.personal.studytracker-mergeDebugResources-29:/values-v17/values-v17.xml",
+            "outputFile": "com.personal.studytracker-mergeDebugResources-38:/values-v17/values-v17.xml",
             "map": [
                 {
-                    "source": "/data/gradle/caches/8.9/transforms/7a7cf4c825482e252b6bef70945fc727/transformed/appcompat-1.6.1/res/values-v17/values-v17.xml",
+                    "source": "/data/gradle/caches/8.9/transforms/5f6b7275577877d985bd97f5af7d9e3b/transformed/appcompat-1.6.1/res/values-v17/values-v17.xml",
                     "from": {
                         "startLines": "2,5,9,12,15,18,22,25,29,33,37,40,43,46,50,53,57",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
