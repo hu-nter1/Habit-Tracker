@@ -146,13 +146,25 @@ final class TimerAlarmScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (exact && canScheduleExact(context)) {
             try {
-                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
+                scheduleAlarmClock(context, manager, when, pending, requestCode);
                 return;
             } catch (SecurityException exception) {
-                Log.w(TAG, "Exact alarm access changed; scheduling an inexact fallback", exception);
+                Log.w(TAG, "Alarm-clock access changed; scheduling an inexact fallback",
+                        exception);
             }
         }
         manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
+    }
+
+    static void scheduleAlarmClock(
+            Context context, AlarmManager manager, long when,
+            PendingIntent operation, int requestCode) {
+        Intent showAlarm = new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .setData(android.net.Uri.parse("sylvara://timer-alarm/" + requestCode));
+        PendingIntent show = PendingIntent.getActivity(context, requestCode, showAlarm,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        manager.setAlarmClock(new AlarmManager.AlarmClockInfo(when, show), operation);
     }
 
     private TimerAlarmScheduler() {}

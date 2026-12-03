@@ -101,6 +101,7 @@ final class MultiTimerStore {
             clocks.add(clock);
             write(context, clocks);
             if (!stopwatch) schedule(context, clock);
+            FocusTimerNotificationService.sync(context);
             return clock;
         }
     }
@@ -112,6 +113,7 @@ final class MultiTimerStore {
                 value.startedAtMillis, true, value.complete, value.logged,
                 new ArrayList<>(value.laps)));
         if (!clock.stopwatch) cancel(context, clock.id);
+        FocusTimerNotificationService.sync(context);
         return clock;
     }
 
@@ -122,6 +124,7 @@ final class MultiTimerStore {
                 value.logged,
                 new ArrayList<>(value.laps)));
         if (!clock.stopwatch) schedule(context, clock);
+        FocusTimerNotificationService.sync(context);
         return clock;
     }
 
@@ -147,6 +150,7 @@ final class MultiTimerStore {
                 value.startedAtMillis, true, true, logged,
                 new ArrayList<>(value.laps)));
         cancel(context, clock.id);
+        FocusTimerNotificationService.sync(context);
         return clock;
     }
 
@@ -247,6 +251,7 @@ final class MultiTimerStore {
                 }
             }
         }
+        FocusTimerNotificationService.sync(context);
     }
 
     private interface ClockUpdate {
@@ -346,20 +351,21 @@ final class MultiTimerStore {
                 .setData(Uri.parse("sylvara://multi-timer/" + clock.id));
         android.app.AlarmManager manager =
                 (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        int requestCode = REQUEST_BASE + (clock.id.hashCode() & 0x3fff);
         android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(context,
-                REQUEST_BASE + (clock.id.hashCode() & 0x3fff), intent,
+                requestCode, intent,
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT
                         | android.app.PendingIntent.FLAG_IMMUTABLE);
         try {
             if (TimerAlarmScheduler.canScheduleExact(context)) {
-                manager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP,
-                        endAt, pending);
+                TimerAlarmScheduler.scheduleAlarmClock(
+                        context, manager, endAt, pending, requestCode);
             } else {
                 manager.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP,
                         endAt, pending);
             }
         } catch (SecurityException exception) {
-            Log.w(TAG, "Exact timer access changed; using an inexact alarm", exception);
+            Log.w(TAG, "Alarm-clock access changed; using an inexact alarm", exception);
             manager.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, endAt, pending);
         }
     }

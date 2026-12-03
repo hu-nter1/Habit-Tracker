@@ -122,6 +122,12 @@ public final class MainActivity extends AppCompatActivity {
     private static final String[] TABS = {
             "Today", "Habits", "Study", "Review", "Learn"
     };
+    private final Runnable globalTimerTick = new Runnable() {
+        @Override public void run() {
+            updateGlobalTimerStatus();
+            if (hasRunningGlobalClock()) handler.postDelayed(this, 1000L);
+        }
+    };
 
     private final Runnable topicStudyTimeTick = new Runnable() {
         @Override public void run() {
@@ -148,11 +154,13 @@ public final class MainActivity extends AppCompatActivity {
     private FirebaseAuth cloudAuth;
     private FirebaseFirestore cloudFirestore;
     private LinearLayout content;
+    private TextView headerTimerStatus;
     private TabLayout tabs;
     private ScrollView scroll;
     private TextView accountBadge;
     private AlertDialog cloudAuthDialog;
     private String activeTab = "Today";
+    private String globalTimerLabel = "";
     private LocalDate reviewWeekStart = LocalDate.now().with(DayOfWeek.MONDAY);
     private YearMonth reviewMonth = YearMonth.now();
     private LocalDate habitDate = LocalDate.now();
@@ -198,6 +206,7 @@ public final class MainActivity extends AppCompatActivity {
     private boolean focusTimerReceiverRegistered;
     private boolean autoSyncCheckedThisForeground;
     private boolean syncInProgress;
+    private static final long AUTO_SYNC_COOLDOWN_MILLIS = 5 * 60 * 1000L;
     private View syncProgressBanner;
     private LinearProgressIndicator syncProgressIndicator;
     private boolean cloudNetworkCallbackRegistered;
@@ -227,6 +236,7 @@ public final class MainActivity extends AppCompatActivity {
     private String timerCurriculumStep = "";
     private final Set<String> expandedTopics = new HashSet<>();
     private final Map<String, TextView> multiClockTimeViews = new HashMap<>();
+    private final Map<String, TextView> globalTimerTimeViews = new HashMap<>();
     private final Map<String, TextView> topicStudyTimeViews = new HashMap<>();
     private String topicSearch = "";
     private String habitSearch = "";
@@ -291,6 +301,7 @@ public final class MainActivity extends AppCompatActivity {
     private static final int REQUEST_PLAN_NOTIFICATIONS = 4106;
     private static final int REQUEST_TIMER_RINGTONE = 4107;
     private static final int REQUEST_WEEKLY_NOTIFICATIONS = 4110;
+    private static final int REQUEST_USER_ALARM_NOTIFICATIONS = 4114;
     static final String EXTRA_OPEN_REVIEW = "open_weekly_review";
     private final Runnable clockTick = new Runnable() {
         @Override public void run() {
@@ -512,6 +523,11 @@ public final class MainActivity extends AppCompatActivity {
         FocusTimerNotificationService.ensureNotificationChannel(this);
         PlanReminderReceiver.ensureNotificationChannel(this);
         content = findViewById(R.id.content);
+        headerTimerStatus = findViewById(R.id.header_timer_status);
+        headerTimerStatus.setOnClickListener(view -> {
+            selectTab("Study");
+            scroll.post(() -> scroll.scrollTo(0, 0));
+        });
         tabs = findViewById(R.id.tabs);
         syncProgressBanner = findViewById(R.id.sync_progress_banner);
         syncProgressIndicator = findViewById(R.id.sync_progress_indicator);
@@ -567,6 +583,13 @@ public final class MainActivity extends AppCompatActivity {
     @Override protected void onResume() {
         super.onResume();
         registerCloudNetworkCallback();
+        try {
+            UserAlarmScheduler.restoreAlarms(this);
+        } catch (IOException | RuntimeException exception) {
+            Log.e(TAG, "Could not restore user alarms", exception);
+            Toast.makeText(this, "Some alarms could not be restored. Check alarm settings.",
+                    Toast.LENGTH_LONG).show();
+        }
         if (!focusTimerReceiverRegistered) {
             IntentFilter filter = new IntentFilter(FocusTimerActionReceiver.ACTION_STATE_CHANGED);
             ContextCompat.registerReceiver(this, focusTimerStateReceiver, filter,
@@ -585,6 +608,8 @@ public final class MainActivity extends AppCompatActivity {
                 reloadStore();
                 render();
             }
+            renderGlobalTimerStatus();
+            scheduleGlobalTimerUpdates();
         }
         if (startTimerAfterBatterySettings) {
             startTimerAfterBatterySettings = false;
@@ -618,6 +643,7 @@ public final class MainActivity extends AppCompatActivity {
         handler.removeCallbacks(timerTick);
         handler.removeCallbacks(multiClockTick);
         handler.removeCallbacks(topicStudyTimeTick);
+        handler.removeCallbacks(globalTimerTick);
         if (focusTimerReceiverRegistered) {
             unregisterReceiver(focusTimerStateReceiver);
             focusTimerReceiverRegistered = false;
@@ -698,6 +724,13 @@ public final class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, "Allow notifications so your reminder can show its check-in.",
                         Toast.LENGTH_LONG).show();
             }
+        } else if (requestCode == REQUEST_USER_ALARM_NOTIFICATIONS) {
+            Toast.makeText(this, grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED
+                    ? "Notifications enabled. Save the alarm to schedule it."
+                    : "Allow notifications so alarms and missed-alarm notices can appear.",
+                    Toast.LENGTH_LONG).show();
+            render();
         } else if (requestCode == REQUEST_PLAN_NOTIFICATIONS) {
             if (grantResults.length > 0
                     && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
@@ -811,8 +844,7 @@ public final class MainActivity extends AppCompatActivity {
             long dueAt = Math.max(System.currentTimeMillis(), timerEndMillis);
             TimerAlarmScheduler.scheduleTimer(this, dueAt, timerToken);
         }
-        if (timerRunning) FocusTimerNotificationService.showOrUpdate(this);
-        else FocusTimerNotificationService.stop(this);
+        FocusTimerNotificationService.sync(this);
     }
 
     private void reloadStore() {
@@ -860,6 +892,7 @@ public final class MainActivity extends AppCompatActivity {
         boolean resetScroll = resetScrollOnRender;
         resetScrollOnRender = false;
         content.removeAllViews();
+        renderGlobalTimerStatus();
         switch (activeTab) {
             case "Today": renderToday(); break;
             case "Habits": renderDaily(); break;
@@ -888,6 +921,86 @@ public final class MainActivity extends AppCompatActivity {
         handler.removeCallbacks(topicStudyTimeTick);
         if ("Learn".equals(activeTab) && (hasRunningMultiClock() || timerRunning)) {
             handler.post(topicStudyTimeTick);
+        }
+        scheduleGlobalTimerUpdates();
+    }
+
+    private void renderGlobalTimerStatus() {
+        globalTimerTimeViews.clear();
+        globalTimerLabel = "";
+        String clockId = null;
+        if (timerRunning) {
+            clockId = "focus";
+            globalTimerLabel = timerTopicValue.trim().isEmpty()
+                    ? "Focus" : timerTopicValue.trim();
+        } else {
+            for (MultiTimerStore.Clock clock : MultiTimerStore.getClocks(this)) {
+                if (clock.complete) continue;
+                clockId = clock.id;
+                globalTimerLabel = clock.title;
+                break;
+            }
+        }
+        if (clockId == null) {
+            headerTimerStatus.setVisibility(View.GONE);
+            return;
+        }
+        headerTimerStatus.setVisibility(View.VISIBLE);
+        globalTimerTimeViews.put(clockId, headerTimerStatus);
+        updateGlobalTimerStatus();
+    }
+
+    private void updateGlobalTimerStatus() {
+        if (globalTimerTimeViews.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        boolean rebuild = false;
+        for (Map.Entry<String, TextView> entry : globalTimerTimeViews.entrySet()) {
+            String id = entry.getKey();
+            String value;
+            if ("focus".equals(id)) {
+                if (!timerRunning) {
+                    rebuild = true;
+                    break;
+                }
+                if (timerStopwatch) {
+                    value = formatClock((int) Math.min(Integer.MAX_VALUE,
+                            Math.max(0L, activeStopwatchMillis(now) / 1000L)));
+                } else {
+                    long remaining = timerPaused ? timerPausedRemainingMillis
+                            : Math.max(0L, timerEndMillis - now);
+                    int seconds = (int) Math.min(Integer.MAX_VALUE,
+                            Math.max(0L, (remaining + 999L) / 1000L));
+                    value = formatClock(seconds);
+                }
+            } else {
+                MultiTimerStore.Clock clock = MultiTimerStore.find(this, id);
+                if (clock == null || clock.complete) {
+                    rebuild = true;
+                    break;
+                }
+                long millis = clock.stopwatch
+                        ? clock.elapsedMillis(now) : clock.remainingMillis(now);
+                value = clock.stopwatch
+                        ? formatClock((int) Math.min(Integer.MAX_VALUE,
+                                Math.max(0L, millis / 1000L)))
+                        : formatClock((int) Math.min(Integer.MAX_VALUE,
+                                Math.max(0L, (millis + 999L) / 1000L)));
+            }
+            String status = globalTimerLabel + " " + value;
+            entry.getValue().setText(status);
+            entry.getValue().setContentDescription("Open Study: " + status);
+        }
+        if (rebuild) renderGlobalTimerStatus();
+    }
+
+    private boolean hasRunningGlobalClock() {
+        return (timerRunning && !timerPaused) || hasRunningMultiClock();
+    }
+
+    private void scheduleGlobalTimerUpdates() {
+        handler.removeCallbacks(globalTimerTick);
+        if (!globalTimerTimeViews.isEmpty() && hasRunningGlobalClock()) {
+            handler.post(globalTimerTick);
         }
     }
 
@@ -937,13 +1050,7 @@ public final class MainActivity extends AppCompatActivity {
         renderTimerAlarmControls();
 
         List<TrackerStore.Habit> habits = store.getHabits();
-        int todayScheduleIndex = today.getDayOfWeek().getValue() - 1;
-        List<TrackerStore.Habit> scheduledHabits = new ArrayList<>();
-        for (TrackerStore.Habit habit : habits) {
-            if ((habit.scheduleMask & (1 << todayScheduleIndex)) != 0) {
-                scheduledHabits.add(habit);
-            }
-        }
+        List<TrackerStore.Habit> scheduledHabits = store.getHabitsScheduledOn(today);
         Map<String, Boolean> checks = store.getChecks().get(today.toString());
         int completedHabits = 0;
         for (TrackerStore.Habit habit : scheduledHabits) {
@@ -1768,15 +1875,16 @@ public final class MainActivity extends AppCompatActivity {
         LinearLayout dateCard = addCardBody(content, Color.parseColor(GREEN), false);
         setDailyCardMargins(dateCard, 4, 8);
         dateCard.addView(dateControls);
+        MaterialButton daySchedule = outlinedButton();
+        stylePageOutlinedButton(daySchedule);
+        daySchedule.setText(store.hasHabitScheduleOverride(habitDate)
+                ? "Edit habits for this date · custom"
+                : "Set habits for this date");
+        daySchedule.setOnClickListener(view -> showHabitScheduleOverrideDialog(habitDate));
+        content.addView(daySchedule, cardParams());
 
         List<TrackerStore.Habit> habits = store.getHabits();
-        int scheduleIndex = habitDate.getDayOfWeek().getValue() - 1;
-        List<TrackerStore.Habit> scheduledHabits = new ArrayList<>();
-        for (TrackerStore.Habit habit : habits) {
-            if ((habit.scheduleMask & (1 << scheduleIndex)) != 0) {
-                scheduledHabits.add(habit);
-            }
-        }
+        List<TrackerStore.Habit> scheduledHabits = store.getHabitsScheduledOn(habitDate);
         Map<String, Boolean> values = store.getChecks().get(habitDate.toString());
         int completed = 0;
         if (values != null) {
@@ -1895,8 +2003,7 @@ public final class MainActivity extends AppCompatActivity {
                 check.setText(habit.name);
                 styleCheckBox(check);
                 check.setChecked(values != null && Boolean.TRUE.equals(values.get(habit.id)));
-                boolean scheduledToday =
-                        (habit.scheduleMask & (1 << scheduleIndex)) != 0;
+                boolean scheduledToday = store.isHabitScheduledOn(habit, habitDate);
                 check.setEnabled(!habitDate.isAfter(LocalDate.now()) && scheduledToday);
                 if (!scheduledToday) check.setText(habit.name + " · Rest day");
                 check.setOnCheckedChangeListener((button, checked) -> runStoreAction(() -> {
@@ -2310,6 +2417,13 @@ public final class MainActivity extends AppCompatActivity {
         reminderCard.addView(time);
 
         sectionTitle("Alarms & notifications");
+        LinearLayout alarmsCard = settingsPanel();
+        alarmsCard.addView(text("Your alarms", 15, true));
+        addHintTo(alarmsCard, "Add one-time alarms or repeat them on selected weekdays. "
+                + "Sylvara schedules them as Android alarm-clock alarms.");
+        addPrimaryButton(alarmsCard, "Add alarm", () -> showUserAlarmEditor(null));
+        renderUserAlarms(alarmsCard);
+
         LinearLayout notificationCard = settingsPanel();
         addSecondaryButton(notificationCard, "Alarm & notification settings",
                 this::openAlarmNotificationSettings);
@@ -2331,6 +2445,225 @@ public final class MainActivity extends AppCompatActivity {
                 () -> openExternalLink("https://al-nar.github.io/sylvara-docs/firebase-setup/"));
         addSecondaryButton(helpCard, "Contact Support",
                 () -> openExternalLink("mailto:all4.nar2@gmail.com"));
+    }
+
+    private void renderUserAlarms(LinearLayout parent) {
+        List<UserAlarmScheduler.Alarm> alarms;
+        try {
+            alarms = UserAlarmScheduler.getAlarms(this);
+        } catch (IOException exception) {
+            showError(exception);
+            return;
+        }
+        if (alarms.isEmpty()) {
+            addCardHintTo(parent, "No custom alarms yet.");
+            return;
+        }
+        for (UserAlarmScheduler.Alarm alarm : alarms) {
+            LinearLayout alarmCard = vertical();
+            alarmCard.setPadding(dp(10), dp(8), dp(10), dp(6));
+            alarmCard.setBackground(roundedBackground("#102F2A", "#527466", 10, 1));
+            LinearLayout titleRow = row();
+            TextView title = text(alarm.title, 14, true);
+            titleRow.addView(title, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            CheckBox enabled = new CheckBox(this);
+            styleCheckBox(enabled);
+            enabled.setChecked(alarm.enabled);
+            enabled.setContentDescription((alarm.enabled ? "Turn off " : "Turn on ")
+                    + alarm.title);
+            titleRow.addView(enabled);
+            enabled.setOnCheckedChangeListener((button, checked) -> {
+                if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    button.setOnCheckedChangeListener(null);
+                    button.setChecked(false);
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                            REQUEST_USER_ALARM_NOTIFICATIONS);
+                    return;
+                }
+                if (checked && !AlarmSoundService.notificationsAvailable(this)) {
+                    button.setOnCheckedChangeListener(null);
+                    button.setChecked(false);
+                    new AlertDialog.Builder(this)
+                            .setTitle("Turn on alarm notifications")
+                            .setMessage("Allow Sylvara's alarm notifications so you can hear "
+                                    + "the alarm and see missed-alarm notices.")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Open settings", (dialog, which) ->
+                                    openAlarmNotificationSettings())
+                            .show();
+                    return;
+                }
+                AlarmManager manager = getSystemService(AlarmManager.class);
+                if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                        && manager != null && !manager.canScheduleExactAlarms()) {
+                    button.setOnCheckedChangeListener(null);
+                    button.setChecked(false);
+                    requestExactAlarmAccessIfNeeded();
+                    return;
+                }
+                try {
+                    UserAlarmScheduler.save(this,
+                            UserAlarmScheduler.withEnabled(alarm, checked));
+                    render();
+                } catch (IOException | RuntimeException exception) {
+                    Log.e(TAG, "Could not update alarm " + alarm.id, exception);
+                    showError(exception);
+                }
+            });
+            alarmCard.addView(titleRow);
+            LocalTime time = LocalTime.parse(alarm.time);
+            String formattedTime = time.format(DateTimeFormatter.ofPattern(
+                    DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm a",
+                    Locale.getDefault()));
+            alarmCard.addView(text(formattedTime + " · " + alarm.repeatDescription()
+                    + (alarm.enabled ? "" : " · Off"), 12, false));
+            LinearLayout actions = row();
+            addSecondaryButton(actions, "Edit", () -> showUserAlarmEditor(alarm));
+            addSecondaryButton(actions, "Delete", () -> new AlertDialog.Builder(this)
+                    .setTitle("Delete alarm?")
+                    .setMessage("Remove “" + alarm.title + "” and cancel its schedule?")
+                    .setNegativeButton("Keep", null)
+                    .setPositiveButton("Delete", (dialog, which) -> {
+                        try {
+                            UserAlarmScheduler.delete(this, alarm.id);
+                            render();
+                        } catch (IOException | RuntimeException exception) {
+                            Log.e(TAG, "Could not delete alarm " + alarm.id, exception);
+                            showError(exception);
+                        }
+                    }).show());
+            alarmCard.addView(actions);
+            LinearLayout.LayoutParams params = cardParams();
+            params.setMargins(0, dp(8), 0, 0);
+            parent.addView(alarmCard, params);
+        }
+    }
+
+    private void showUserAlarmEditor(UserAlarmScheduler.Alarm existing) {
+        LocalTime initialTime = existing == null
+                ? LocalTime.now().plusMinutes(1).withSecond(0).withNano(0)
+                : LocalTime.parse(existing.time);
+        LocalDate initialDate = existing == null ? LocalDate.now()
+                : LocalDate.parse(existing.date);
+        if (existing == null && !initialTime.isAfter(LocalTime.now())) {
+            initialDate = initialDate.plusDays(1);
+        }
+        final LocalTime[] selectedTime = {initialTime};
+        final LocalDate[] selectedDate = {initialDate};
+        LinearLayout form = vertical();
+        EditText name = input("Alarm name (optional)", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        if (existing != null) name.setText(existing.title);
+        form.addView(name);
+
+        MaterialButton timeButton = outlinedButton();
+        stylePageOutlinedButton(timeButton);
+        Runnable updateTimeLabel = () -> timeButton.setText("Time · "
+                + selectedTime[0].format(DateTimeFormatter.ofPattern(
+                DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm a", Locale.getDefault())));
+        updateTimeLabel.run();
+        timeButton.setOnClickListener(view -> new TimePickerDialog(this,
+                (picker, hour, minute) -> {
+                    selectedTime[0] = LocalTime.of(hour, minute);
+                    updateTimeLabel.run();
+                }, selectedTime[0].getHour(), selectedTime[0].getMinute(),
+                DateFormat.is24HourFormat(this)).show());
+        form.addView(timeButton);
+
+        CheckBox[] weekdays = new CheckBox[7];
+        String[] dayNames = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+        int repeatMask = existing == null ? 0 : existing.repeatDaysMask;
+        for (int i = 0; i < weekdays.length; i++) {
+            CheckBox day = new CheckBox(this);
+            day.setText(dayNames[i]);
+            day.setChecked((repeatMask & (1 << i)) != 0);
+            styleCheckBox(day);
+            form.addView(day);
+            weekdays[i] = day;
+        }
+        TextView dateNote = text("Choose no weekdays for a one-time alarm.", 12, false);
+        dateNote.setTextColor(Color.parseColor(PAGE_MUTED));
+        form.addView(dateNote);
+        MaterialButton dateButton = outlinedButton();
+        stylePageOutlinedButton(dateButton);
+        Runnable updateDateLabel = () -> dateButton.setText("Date · "
+                + selectedDate[0].format(DateTimeFormatter.ofPattern(
+                "EEE, MMM d, yyyy", Locale.getDefault())));
+        updateDateLabel.run();
+        dateButton.setVisibility(repeatMask == 0 ? View.VISIBLE : View.GONE);
+        dateButton.setOnClickListener(view -> new DatePickerDialog(this,
+                (picker, year, month, day) -> {
+                    selectedDate[0] = LocalDate.of(year, month + 1, day);
+                    updateDateLabel.run();
+                }, selectedDate[0].getYear(), selectedDate[0].getMonthValue() - 1,
+                selectedDate[0].getDayOfMonth()).show());
+        form.addView(dateButton);
+        for (CheckBox weekday : weekdays) {
+            weekday.setOnCheckedChangeListener((button, checked) -> {
+                boolean repeats = false;
+                for (CheckBox day : weekdays) repeats |= day.isChecked();
+                dateButton.setVisibility(repeats ? View.GONE : View.VISIBLE);
+            });
+        }
+        addHintTo(form, "Uses your device's alarm sound. Rings for up to two minutes, "
+                + "then leaves a missed-alarm notification.");
+        styleDialogContent(form);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(existing == null ? "Add alarm" : "Edit alarm")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(existing == null ? "Set alarm" : "Save alarm", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                                REQUEST_USER_ALARM_NOTIFICATIONS);
+                        return;
+                    }
+                    if (!AlarmSoundService.notificationsAvailable(this)) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("Turn on alarm notifications")
+                                .setMessage("Allow Sylvara's alarm notifications to receive "
+                                        + "alarms and missed-alarm notices.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Open settings", (d, which) ->
+                                        openAlarmNotificationSettings())
+                                .show();
+                        return;
+                    }
+                    AlarmManager manager = getSystemService(AlarmManager.class);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                            && manager != null && !manager.canScheduleExactAlarms()) {
+                        requestExactAlarmAccessIfNeeded();
+                        return;
+                    }
+                    int selectedDays = 0;
+                    for (int i = 0; i < weekdays.length; i++) {
+                        if (weekdays[i].isChecked()) selectedDays |= 1 << i;
+                    }
+                    String title = name.getText().toString().trim();
+                    try {
+                        UserAlarmScheduler.Alarm alarm = existing == null
+                                ? UserAlarmScheduler.create(title, selectedTime[0],
+                                        selectedDate[0], selectedDays)
+                                : UserAlarmScheduler.update(existing, title, selectedTime[0],
+                                        selectedDate[0], selectedDays, true);
+                        UserAlarmScheduler.save(this, alarm);
+                        dialog.dismiss();
+                        render();
+                    } catch (IOException | RuntimeException exception) {
+                        Log.e(TAG, "Could not save the custom alarm", exception);
+                        showError(exception);
+                    }
+                }));
+        dialog.show();
     }
 
     private void openExternalLink(String url) {
@@ -2733,6 +3066,12 @@ public final class MainActivity extends AppCompatActivity {
                 || !hasInternetConnection()) {
             return;
         }
+        FirebaseUser user = cloudAuth.getCurrentUser();
+        String timestampKey = "last_auto_sync_at_" + user.getUid();
+        long now = System.currentTimeMillis();
+        long lastAutoSync = cloudSyncPreferences().getLong(timestampKey, 0L);
+        if (now - lastAutoSync < AUTO_SYNC_COOLDOWN_MILLIS) return;
+        cloudSyncPreferences().edit().putLong(timestampKey, now).apply();
         syncCloudProgress(false);
     }
 
@@ -2758,6 +3097,12 @@ public final class MainActivity extends AppCompatActivity {
         if (user == null) {
             showCloudAuthDialog(false);
             return;
+        }
+        if (showSuccessStatus) {
+            cloudSyncPreferences().edit()
+                    .putLong("last_auto_sync_at_" + user.getUid(),
+                            System.currentTimeMillis())
+                    .apply();
         }
         syncInProgress = true;
         updateSyncProgressBanner();
@@ -2948,6 +3293,58 @@ public final class MainActivity extends AppCompatActivity {
 
     private void rememberCloudHash(String userId, String hash) {
         cloudSyncPreferences().edit().putString(lastSyncedHashKey(userId), hash).apply();
+    }
+
+    private void showHabitScheduleOverrideDialog(LocalDate day) {
+        List<TrackerStore.Habit> habits = store.getHabits();
+        LinearLayout form = vertical();
+        form.addView(text("These choices replace the weekday schedule for "
+                + day.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))
+                + ".", 13, false));
+        Set<String> selected = new HashSet<>(store.hasHabitScheduleOverride(day)
+                ? store.getHabitScheduleOverride(day) : new HashSet<>());
+        if (!store.hasHabitScheduleOverride(day)) {
+            for (TrackerStore.Habit habit : habits) {
+                if (store.isHabitScheduledOn(habit, day)) selected.add(habit.id);
+            }
+        }
+        List<CheckBox> choices = new ArrayList<>();
+        for (TrackerStore.Habit habit : habits) {
+            CheckBox choice = new CheckBox(this);
+            choice.setText(habit.name);
+            choice.setChecked(selected.contains(habit.id));
+            styleCheckBox(choice);
+            form.addView(choice);
+            choices.add(choice);
+        }
+        if (habits.isEmpty()) addHintTo(form, "Add habits before setting a day schedule.");
+        styleDialogContent(form);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle("Habits for this date")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save day", null);
+        if (store.hasHabitScheduleOverride(day)) {
+            builder.setNeutralButton("Use weekday schedule", (dialog, which) ->
+                    runStoreAction(() -> {
+                        store.clearHabitScheduleOverride(day);
+                        render();
+                    }));
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    Set<String> habitIds = new HashSet<>();
+                    for (int i = 0; i < habits.size(); i++) {
+                        if (choices.get(i).isChecked()) habitIds.add(habits.get(i).id);
+                    }
+                    runStoreAction(() -> {
+                        store.setHabitScheduleOverride(day, habitIds);
+                        render();
+                        dialog.dismiss();
+                    });
+                }));
+        dialog.show();
     }
 
     private void editHabit(TrackerStore.Habit habit) {
@@ -4638,7 +5035,7 @@ public final class MainActivity extends AppCompatActivity {
     private void discardStopwatch() {
         TimerAlarmScheduler.cancelTimer(this);
         TimerAlarmScheduler.cancelSnooze(this);
-        FocusTimerNotificationService.stop(this);
+        FocusTimerNotificationService.sync(this);
         getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
                 .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                 .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
@@ -5613,7 +6010,7 @@ public final class MainActivity extends AppCompatActivity {
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, timerCurriculumStep)
                 .apply();
         TimerAlarmScheduler.scheduleTimer(this, timerEndMillis, timerToken);
-        FocusTimerNotificationService.showOrUpdate(this);
+        FocusTimerNotificationService.sync(this);
         render();
         handler.removeCallbacks(timerTick);
         handler.post(timerTick);
@@ -5664,7 +6061,7 @@ public final class MainActivity extends AppCompatActivity {
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, timerCurriculumStep)
                 .putString(TimerAlarmScheduler.KEY_STOPWATCH_LAPS, "")
                 .apply();
-        FocusTimerNotificationService.showOrUpdate(this);
+        FocusTimerNotificationService.sync(this);
         render();
         handler.removeCallbacks(timerTick);
         handler.post(timerTick);
@@ -5689,7 +6086,7 @@ public final class MainActivity extends AppCompatActivity {
                 .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS,
                         timerPausedRemainingMillis)
                 .apply();
-        FocusTimerNotificationService.showOrUpdate(this);
+        FocusTimerNotificationService.sync(this);
         render();
     }
 
@@ -5707,7 +6104,7 @@ public final class MainActivity extends AppCompatActivity {
                 .putLong(TimerAlarmScheduler.KEY_END_MILLIS, timerEndMillis)
                 .apply();
         if (!timerStopwatch) TimerAlarmScheduler.scheduleTimer(this, timerEndMillis, timerToken);
-        FocusTimerNotificationService.showOrUpdate(this);
+        FocusTimerNotificationService.sync(this);
         render();
         handler.removeCallbacks(timerTick);
         handler.post(timerTick);
@@ -5749,7 +6146,7 @@ public final class MainActivity extends AppCompatActivity {
                     .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                     .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
                     .apply();
-            FocusTimerNotificationService.stop(this);
+            FocusTimerNotificationService.sync(this);
             timerRunning = false;
             timerPaused = false;
             timerCycleEnabled = false;
@@ -5792,7 +6189,7 @@ public final class MainActivity extends AppCompatActivity {
                     .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
                     .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                     .apply();
-            FocusTimerNotificationService.stop(this);
+            FocusTimerNotificationService.sync(this);
             timerRunning = false;
             timerPaused = false;
             timerStopwatch = false;
@@ -6688,8 +7085,7 @@ public final class MainActivity extends AppCompatActivity {
             if (day.isAfter(LocalDate.now())) continue;
             studySecondsByDay[i] = (int) TrackerMetrics.studySecondsOnDay(store, day);
             for (TrackerStore.Habit habit : reviewHabits) {
-                int scheduleIndex = day.getDayOfWeek().getValue() - 1;
-                if ((habit.scheduleMask & (1 << scheduleIndex)) != 0) {
+                if (store.isHabitScheduledOn(habit, day)) {
                     scheduledHabitsByDay[i]++;
                     if (TrackerMetrics.isDone(store.getChecks(), habit.id, day)) {
                         completedHabitsByDay[i]++;

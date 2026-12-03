@@ -163,6 +163,7 @@ final class TrackerStore {
     private final File file;
     private final List<Habit> habits = new ArrayList<>();
     private final Map<String, Map<String, Boolean>> checks = new LinkedHashMap<>();
+    private final Map<String, Set<String>> habitScheduleOverrides = new LinkedHashMap<>();
     private final List<PlanItem> plans = new ArrayList<>();
     private final List<TargetEntry> targets = new ArrayList<>();
     private final List<Session> sessions = new ArrayList<>();
@@ -276,6 +277,48 @@ final class TrackerStore {
         return Collections.unmodifiableList(archived);
     }
     Map<String, Map<String, Boolean>> getChecks() { return checks; }
+    boolean hasHabitScheduleOverride(LocalDate day) {
+        return habitScheduleOverrides.containsKey(day.toString());
+    }
+
+    boolean isHabitScheduledOn(Habit habit, LocalDate day) {
+        Set<String> override = habitScheduleOverrides.get(day.toString());
+        if (override != null) return override.contains(habit.id);
+        int index = day.getDayOfWeek().getValue() - 1;
+        return (habit.scheduleMask & (1 << index)) != 0;
+    }
+
+    List<Habit> getHabitsScheduledOn(LocalDate day) {
+        List<Habit> scheduled = new ArrayList<>();
+        for (Habit habit : getHabits()) {
+            if (isHabitScheduledOn(habit, day)) scheduled.add(habit);
+        }
+        return Collections.unmodifiableList(scheduled);
+    }
+
+    Set<String> getHabitScheduleOverride(LocalDate day) {
+        Set<String> override = habitScheduleOverrides.get(day.toString());
+        return override == null ? Collections.emptySet()
+                : Collections.unmodifiableSet(override);
+    }
+
+    void setHabitScheduleOverride(LocalDate day, Set<String> habitIds) throws IOException {
+        if (day == null || habitIds == null) {
+            throw new IOException("Choose a date and habits for the day.");
+        }
+        Set<String> available = new HashSet<>();
+        for (Habit habit : getHabits()) available.add(habit.id);
+        if (!available.containsAll(habitIds)) {
+            throw new IOException("The day includes a habit that is no longer available.");
+        }
+        habitScheduleOverrides.put(day.toString(), new HashSet<>(habitIds));
+        save();
+    }
+
+    void clearHabitScheduleOverride(LocalDate day) throws IOException {
+        if (day != null && habitScheduleOverrides.remove(day.toString()) != null) save();
+    }
+
     List<TargetEntry> getTargets() { return Collections.unmodifiableList(targets); }
     List<PlanItem> getPlans() { return Collections.unmodifiableList(plans); }
     List<Session> getSessions() { return Collections.unmodifiableList(sessions); }
@@ -543,6 +586,7 @@ final class TrackerStore {
         Habit habit = findHabit(id);
         habits.remove(habit);
         for (Map<String, Boolean> day : checks.values()) day.remove(id);
+        for (Set<String> override : habitScheduleOverrides.values()) override.remove(id);
         save();
     }
 
@@ -1353,7 +1397,8 @@ final class TrackerStore {
             while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
                 if (event == XmlPullParser.START_TAG) {
                     String tag = parser.getName();
-                    if ("habits".equals(tag) || "daily_checks".equals(tag)
+                    if ("habits".equals(tag) || "habit_schedule_overrides".equals(tag)
+                            || "daily_checks".equals(tag)
                             || "plans".equals(tag) || "target_entries".equals(tag) || "sessions".equals(tag)
                             || "reading_logs".equals(tag) || "reviews".equals(tag)
                             || "topics".equals(tag) || "study_comparisons".equals(tag)
@@ -1430,6 +1475,17 @@ final class TrackerStore {
                                 Boolean.parseBoolean(attr(parser, "core")),
                                 Boolean.parseBoolean(attr(parser, "archived")),
                                 parseOptionalHabitSchedule(attr(parser, "schedule_days"))));
+                    } else if ("override".equals(tag)
+                            && "habit_schedule_overrides".equals(section)) {
+                        String date = attr(parser, "date");
+                        LocalDate.parse(date);
+                        habitScheduleOverrides.computeIfAbsent(date, key -> new HashSet<>());
+                    } else if ("scheduled_habit".equals(tag)
+                            && "habit_schedule_overrides".equals(section)) {
+                        String date = attr(parser, "date");
+                        LocalDate.parse(date);
+                        habitScheduleOverrides.computeIfAbsent(date, key -> new HashSet<>())
+                                .add(attr(parser, "id"));
                     } else if ("check".equals(tag) && "daily_checks".equals(section)) {
                         String habitId = attr(parser, "habit_id");
                         checks.computeIfAbsent(day, key -> new LinkedHashMap<>())
@@ -1530,7 +1586,8 @@ final class TrackerStore {
                     if ("review".equals(tag)) {
                         currentReviewWeek = "";
                     }
-                    if ("habits".equals(tag) || "daily_checks".equals(tag)
+                    if ("habits".equals(tag) || "habit_schedule_overrides".equals(tag)
+                            || "daily_checks".equals(tag)
                             || "plans".equals(tag) || "target_entries".equals(tag) || "sessions".equals(tag)
                             || "reading_logs".equals(tag) || "reviews".equals(tag)
                             || "topics".equals(tag) || "study_comparisons".equals(tag)
@@ -1565,6 +1622,25 @@ final class TrackerStore {
                 xml.endTag(null, "habit");
             }
             xml.endTag(null, "habits");
+
+            xml.startTag(null, "habit_schedule_overrides");
+            List<String> overrideDates = new ArrayList<>(habitScheduleOverrides.keySet());
+            Collections.sort(overrideDates);
+            for (String date : overrideDates) {
+                xml.startTag(null, "override");
+                xml.attribute(null, "date", date);
+                List<String> scheduledIds =
+                        new ArrayList<>(habitScheduleOverrides.get(date));
+                Collections.sort(scheduledIds);
+                for (String habitId : scheduledIds) {
+                    xml.startTag(null, "scheduled_habit");
+                    xml.attribute(null, "date", date);
+                    xml.attribute(null, "id", habitId);
+                    xml.endTag(null, "scheduled_habit");
+                }
+                xml.endTag(null, "override");
+            }
+            xml.endTag(null, "habit_schedule_overrides");
 
             xml.startTag(null, "daily_checks");
             List<String> days = new ArrayList<>(checks.keySet());

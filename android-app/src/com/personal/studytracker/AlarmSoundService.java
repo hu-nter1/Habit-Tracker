@@ -15,6 +15,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
@@ -23,17 +24,23 @@ import androidx.core.app.NotificationManagerCompat;
 public final class AlarmSoundService extends Service {
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_MESSAGE = "message";
+    static final String EXTRA_USER_ALARM_ID = "user_alarm_id";
     static final String EXTRA_REMINDER = "daily_reminder";
     static final String EXTRA_REMINDER_KIND = "reminder_kind";
     static final String CHANNEL_ID = "focus_alarm";
+    static final String MISSED_CHANNEL_ID = "missed_alarms";
     static final int NOTIFICATION_ID = 7304;
-    private static final long MAX_RING_DURATION_MS = 10 * 60 * 1000L;
+    private static final int MISSED_NOTIFICATION_ID = 7306;
+    private static final long MAX_RING_DURATION_MS = 2 * 60 * 1000L;
     private static final String TAG = "StudyTrackerAlarm";
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable stopAfterTimeout = this::stopSelf;
+    private final Runnable stopAfterTimeout = this::stopAfterTimeout;
     private Ringtone ringtone;
+    private PowerManager.WakeLock ringWakeLock;
     private boolean reminder;
     private String reminderKind;
+    private String currentTitle;
+    private String userAlarmId;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -47,21 +54,39 @@ public final class AlarmSoundService extends Service {
                 : intent.getStringExtra(EXTRA_MESSAGE);
         reminder = intent != null && intent.getBooleanExtra(EXTRA_REMINDER, false);
         reminderKind = intent == null ? null : intent.getStringExtra(EXTRA_REMINDER_KIND);
+        userAlarmId = intent == null ? null : intent.getStringExtra(EXTRA_USER_ALARM_ID);
+        currentTitle = title == null ? "Focus timer complete" : title;
         String soundValue = intent == null ? null
                 : intent.getStringExtra(DailyReminderScheduler.EXTRA_SOUND);
         startForeground(NOTIFICATION_ID, buildNotification(title, message, reminder));
+        acquireRingWakeLock();
         startAlarmFeedback(soundValue);
         handler.removeCallbacks(stopAfterTimeout);
         handler.postDelayed(stopAfterTimeout, MAX_RING_DURATION_MS);
         return START_NOT_STICKY;
     }
 
+    private void acquireRingWakeLock() {
+        PowerManager powerManager = getSystemService(PowerManager.class);
+        if (powerManager == null) return;
+        if (ringWakeLock == null) {
+            ringWakeLock = powerManager.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK, getPackageName() + ":AlarmSound");
+            ringWakeLock.setReferenceCounted(false);
+        }
+        if (ringWakeLock.isHeld()) ringWakeLock.release();
+        ringWakeLock.acquire(MAX_RING_DURATION_MS);
+    }
+
     private Notification buildNotification(String title, String message, boolean reminder) {
         Intent stopIntent = new Intent(this, AlarmActionReceiver.class)
-                .setAction(reminder ? AlarmActionReceiver.ACTION_STOP_REMINDER
+                .setAction(userAlarmId != null ? AlarmActionReceiver.ACTION_STOP_USER_ALARM
+                        : reminder ? AlarmActionReceiver.ACTION_STOP_REMINDER
                         : AlarmActionReceiver.ACTION_STOP)
-                .putExtra(DailyReminderScheduler.EXTRA_KIND, reminderKind);
-        PendingIntent stop = PendingIntent.getBroadcast(this, 1, stopIntent,
+                .putExtra(DailyReminderScheduler.EXTRA_KIND, reminderKind)
+                .putExtra(UserAlarmScheduler.EXTRA_ALARM_ID, userAlarmId);
+        int actionRequestCode = userAlarmId == null ? 1 : userAlarmId.hashCode();
+        PendingIntent stop = PendingIntent.getBroadcast(this, actionRequestCode, stopIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Intent openIntent = new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -87,7 +112,15 @@ public final class AlarmSoundService extends Service {
                     && notificationManager.canUseFullScreenIntent()))) {
             notification.setFullScreenIntent(open, true);
         }
-        if (!reminder) {
+        if (userAlarmId != null) {
+            Intent snoozeIntent = new Intent(this, AlarmActionReceiver.class)
+                    .setAction(AlarmActionReceiver.ACTION_SNOOZE_USER_ALARM)
+                    .putExtra(UserAlarmScheduler.EXTRA_ALARM_ID, userAlarmId);
+            PendingIntent snooze = PendingIntent.getBroadcast(this,
+                    actionRequestCode + 1, snoozeIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            notification.addAction(android.R.drawable.ic_lock_idle_alarm, "Snooze 5 min", snooze);
+        } else if (!reminder) {
             Intent snoozeIntent = new Intent(this, AlarmActionReceiver.class)
                     .setAction(AlarmActionReceiver.ACTION_SNOOZE);
             PendingIntent snooze = PendingIntent.getBroadcast(this, 2, snoozeIntent,
@@ -110,13 +143,22 @@ public final class AlarmSoundService extends Service {
         NotificationManager manager =
                 context.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
-        NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "Focus timer alarms", NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription("Sound when a focus countdown or reminder is due");
-        channel.setSound(null, null);
-        channel.enableVibration(false);
-        manager.createNotificationChannel(channel);
+        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID, "Focus timer alarms", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Sound when a focus countdown or reminder is due");
+            channel.setSound(null, null);
+            channel.enableVibration(false);
+            manager.createNotificationChannel(channel);
+        }
+        if (manager.getNotificationChannel(MISSED_CHANNEL_ID) == null) {
+            NotificationChannel channel = new NotificationChannel(
+                    MISSED_CHANNEL_ID, "Missed alarms", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("Quiet notices for alarms that ended or were missed");
+            channel.setSound(null, null);
+            channel.enableVibration(false);
+            manager.createNotificationChannel(channel);
+        }
     }
 
     static boolean notificationsAvailable(Context context) {
@@ -133,6 +175,44 @@ public final class AlarmSoundService extends Service {
         context.stopService(new Intent(context, AlarmSoundService.class));
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) manager.cancel(NOTIFICATION_ID);
+    }
+
+    static void postMissedAlarmNotification(
+            Context context, String alarmId, String title, String message) {
+        ensureNotificationChannel(context);
+        Intent openIntent = new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int requestCode = alarmId == null ? MISSED_NOTIFICATION_ID : alarmId.hashCode();
+        PendingIntent open = PendingIntent.getActivity(context, requestCode, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification notification = new NotificationCompat.Builder(context, MISSED_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("Missed alarm · "
+                        + (title == null || title.trim().isEmpty() ? "Alarm" : title))
+                .setContentText(message == null ? "Your alarm was not answered." : message)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(message))
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .build();
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) {
+            Log.e(TAG, "Could not notify about a missed alarm: notification service unavailable");
+            return;
+        }
+        try {
+            manager.notify(requestCode, notification);
+        } catch (SecurityException exception) {
+            Log.e(TAG, "Could not show missed-alarm notification; notifications are blocked",
+                    exception);
+        }
+    }
+
+    private void stopAfterTimeout() {
+        postMissedAlarmNotification(this, userAlarmId, currentTitle,
+                "The alarm stopped after ringing for two minutes without being answered.");
+        stopSelf();
     }
 
     private void startAlarmFeedback(String soundValue) {
@@ -181,10 +261,11 @@ public final class AlarmSoundService extends Service {
     @Override public void onDestroy() {
         handler.removeCallbacks(stopAfterTimeout);
         stopAlarmFeedback();
+        if (ringWakeLock != null && ringWakeLock.isHeld()) ringWakeLock.release();
         stopForeground(STOP_FOREGROUND_REMOVE);
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.cancel(NOTIFICATION_ID);
-        if (!reminder) {
+        if (!reminder && userAlarmId == null) {
             getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
                     .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                     .apply();

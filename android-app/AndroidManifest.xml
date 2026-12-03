@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -54,6 +55,9 @@
             android:name=".DailyReminderReceiver"
             android:exported="false" />
         <receiver
+            android:name=".UserAlarmReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".PlanReminderReceiver"
             android:exported="false" />
         <receiver
@@ -72,7 +76,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started focus countdown and stopwatch displayed with an interactive ongoing notification." />
+                android:value="User-started focus and independent timers and stopwatches displayed with an ongoing notification." />
         </service>
     </application>
 </manifest>

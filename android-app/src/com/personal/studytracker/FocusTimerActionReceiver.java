@@ -27,7 +27,7 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
         SharedPreferences prefs = context.getSharedPreferences(
                 TimerAlarmScheduler.PREFS, Context.MODE_PRIVATE);
         if (!prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false)) {
-            FocusTimerNotificationService.stop(context);
+            FocusTimerNotificationService.sync(context);
             return;
         }
 
@@ -53,7 +53,7 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
                     .putString(TimerAlarmScheduler.KEY_RECAP, "")
                     .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                     .apply();
-            FocusTimerNotificationService.stop(context);
+            FocusTimerNotificationService.sync(context);
             Toast.makeText(context, cycleBreak
                     ? "Focus cycle stopped."
                     : "Paused session saved.", Toast.LENGTH_SHORT).show();
@@ -97,7 +97,7 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
             return;
         }
 
-        FocusTimerNotificationService.showOrUpdate(context);
+        FocusTimerNotificationService.sync(context);
         notifyActivity(context);
     }
 

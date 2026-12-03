@@ -59,7 +59,8 @@ The app persists data in its private app files directory as `tracker.xml`.
 The file is available only to the app. Signed-in users sync tracker progress
 to their Firebase account when internet access is available.
 
-The XML uses `<tracker version="1">` with `<habits>`, week-grouped
+The XML uses `<tracker version="1">` with `<habits>`, optional
+`<habit_schedule_overrides>` for date-specific habit lists, week-grouped
 `<daily_checks>`, `<plans>`, `<target_entries>`, `<sessions>`, `<reading_logs>`,
 `<reviews>`, and `<topics>`. `<plans>` and `<reading_logs>` are optional when
 reading older files; each `<plan>` stores an `id`, `date`, optional `time` and
@@ -166,7 +167,9 @@ It is not enabled until a Firebase project is configured. To set it up:
    ```
 
 Create an account in Settings on the first phone. When signed in, the app checks
-for cloud changes automatically when opened with internet access and after sign-in.
+for cloud changes automatically when opened with internet access and after sign-in,
+at most once every five minutes per account. Network changes during that interval
+do not start another automatic sync; **Sync now** remains available immediately.
 Changes are merged at the record level: additions from either phone are retained,
 and removals propagate to other phones. Habit definitions and dated habit
 check-ins are included, with matching habits reconciled across phones even when
@@ -189,6 +192,18 @@ stopping from either the notification or Study screen saves the session in
 the selected topic's history. Tapping the notification opens Sylvara. The notification is
 quiet and remains visible while the app is in the background. Choose the focus
 alarm sound from the Study timer.
+While a focus or independent timer or stopwatch is active, Sylvara shows its
+name and a compact live `HH:MM:SS` value beside the app name in the header.
+Its ongoing Android notification shows the active clock in the notification
+shade and keeps a notification icon in the status bar; tap either to open Study.
+Focus countdowns and independent countdown timers use Android alarm-clock
+alarms when exact-alarm access is allowed, so their delivery is not deferred
+while the device is idle. While a focus countdown is active, its foreground
+service keeps the CPU awake until the deadline and checks for completion as a
+fallback if the system delays the scheduled broadcast; pausing or finishing the
+timer releases the wake lock. This can consume additional battery during long
+countdowns. A date-specific habit list can replace the normal weekday schedule
+for one selected date; clearing that override restores the weekday schedule.
 The Study tab also provides independent countdown timers and stopwatch
 sessions. Multiple clocks can run concurrently with one another and with the
 focus timer. Each stopwatch supports laps and can be saved as a study session;
@@ -221,7 +236,8 @@ unlocking the device. Alarm playback uses the device alarm audio stream. Some
 phones delay alarms under battery optimization; the app asks once whether to
 allow unrestricted background use when starting a timer. Full-screen alarm
 access may also need to be enabled in Android settings; the app explains this
-option once when it is unavailable.
+option once when it is unavailable. If not dismissed or snoozed, alarm sound
+and its notification stop automatically after two minutes.
 
 The Review tab lets you record whether each day involved more study, about the
 same, less, or no study than the previous day. These self-reported comparisons
@@ -237,6 +253,13 @@ sound. These settings are kept in app preferences (not in `tracker.xml`) and
 are rescheduled after device restart or a time-zone change; pending snoozes are
 restored too. Allow notifications and exact alarms when Android asks so
 reminders can play at the chosen time.
+
+Settings also supports custom one-time alarms and alarms repeating on selected
+weekdays. These use Android's alarm-clock scheduling and the device alarm sound,
+restore after a restart or time change, ring for up to two minutes, and leave a
+quiet missed-alarm notification if they are unanswered or missed while Sylvara
+is unavailable. Exact-alarm access and notifications must be allowed in Android
+settings for reliable delivery.
 
 Timed plans also receive their own notification at the planned time, using the
 device's default notification sound. Each activity notification includes

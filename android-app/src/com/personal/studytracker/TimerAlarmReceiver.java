@@ -125,7 +125,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                         .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                         .apply();
                 TimerAlarmScheduler.cancelTimer(context);
-                FocusTimerNotificationService.stop(context);
+                FocusTimerNotificationService.sync(context);
                 startAlarmService(context, "Cycle complete", "All focus rounds are complete.");
                 notifyActivity(context);
             }
@@ -144,7 +144,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                 .apply();
         TimerAlarmScheduler.cancelTimer(context);
-        FocusTimerNotificationService.stop(context);
+        FocusTimerNotificationService.sync(context);
         String message = saved
                 ? (topic.isEmpty() ? "Your study session is complete." : "Finished: " + topic)
                 : "Timer ended, but the session could not be saved. Please check tracker data.";
@@ -191,7 +191,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                 .apply();
         TimerAlarmScheduler.scheduleTimer(context, now + durationSeconds * 1000L, token);
-        FocusTimerNotificationService.showOrUpdate(context);
+        FocusTimerNotificationService.sync(context);
         cuePhaseTransition(context);
         notifyActivity(context);
     }
@@ -237,7 +237,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                 .apply();
         TimerAlarmScheduler.scheduleTimer(context, now + durationSeconds * 1000L, token);
-        FocusTimerNotificationService.showOrUpdate(context);
+        FocusTimerNotificationService.sync(context);
         cuePhaseTransition(context);
         notifyActivity(context);
     }
@@ -251,7 +251,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
                 .apply();
         TimerAlarmScheduler.cancelTimer(context);
-        FocusTimerNotificationService.stop(context);
+        FocusTimerNotificationService.sync(context);
         startAlarmService(context, "Focus cycle stopped",
                 "The saved cycle settings are incomplete. Your completed focus rounds remain saved.");
         notifyActivity(context);

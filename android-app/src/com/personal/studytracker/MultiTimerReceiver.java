@@ -17,6 +17,7 @@ public final class MultiTimerReceiver extends BroadcastReceiver {
             if (clock == null || clock.stopwatch || !clock.isRunning()) return;
             if (clock.remainingMillis(System.currentTimeMillis()) > 0L) {
                 MultiTimerStore.restoreAlarms(context);
+                FocusTimerNotificationService.sync(context);
                 return;
             }
             MultiTimerStore.complete(context, id);
