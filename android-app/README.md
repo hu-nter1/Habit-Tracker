@@ -192,28 +192,25 @@ stopping from either the notification or Study screen saves the session in
 the selected topic's history. Tapping the notification opens Sylvara. The notification is
 quiet and remains visible while the app is in the background. Choose the focus
 alarm sound from the Study timer.
-While a focus or independent timer or stopwatch is active, Sylvara shows its
-name and a compact live `HH:MM:SS` value beside the app name in the header.
-Its ongoing Android notification shows the active clock in the notification
-shade and keeps a notification icon in the status bar; tap either to open Study.
-Focus countdowns and independent countdown timers use Android alarm-clock
-alarms when exact-alarm access is allowed, so their delivery is not deferred
-while the device is idle. While a focus countdown is active, its foreground
+While the focus timer or stopwatch is active, Sylvara shows its name and a
+compact live `HH:MM:SS` value beside the app name in the header. Its ongoing
+Android notification shows the active clock in the notification shade and
+keeps a notification icon in the status bar; tap either to open Study.
+Focus countdowns use Android alarm-clock alarms when exact-alarm access is
+allowed, so their delivery is not deferred while the device is idle. While a
+focus countdown is active, its foreground
 service keeps the CPU awake until the deadline and checks for completion as a
 fallback if the system delays the scheduled broadcast; pausing or finishing the
 timer releases the wake lock. This can consume additional battery during long
 countdowns. A date-specific habit list can replace the normal weekday schedule
 for one selected date; clearing that override restores the weekday schedule.
-The Study tab also provides one independent countdown timer and one independent
-stopwatch session. Only one of each can be saved at a time; each stopwatch
-supports laps and can be saved as a study session. Independent clock state
-persists across app restarts, and countdown alarms are restored after device
-restarts.
+The Study tab provides one focus clock at a time: use Countdown or Stopwatch
+to choose its mode. The stopwatch supports laps and can be saved as a study
+session. Stopwatch state persists across app restarts.
 The Study screen keeps the focus timer and reading logger. Reading history is
 collapsed by default and can be shown or hidden when needed.
-Use **Countdown** and **Stopwatch** to switch between focus timer modes;
-switching modes does not stop or change the independent timer or stopwatch.
-You can optionally add a session intention, jot distractions without pausing, and save
+Use **Countdown** and **Stopwatch** to switch between timer modes. You can
+optionally add a session intention, jot distractions without pausing, and save
 a short reflection when a session ends. These notes are stored with the session
 in XML. Focus/break cycles are not part of the timer controls; each countdown
 runs as a single timer.

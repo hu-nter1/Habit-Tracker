@@ -549,6 +549,7 @@ public final class MainActivity extends AppCompatActivity {
         todayHabitsExpanded = appUiPrefs.getBoolean("today_habits_expanded", false);
         todayComingUpExpanded = appUiPrefs.getBoolean("today_coming_up_expanded", false);
         restoreTimerState();
+        MultiTimerStore.removeIndependentTimers(this);
         lastGardenCycleCompletions = getSharedPreferences(
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE).getInt(
                 TimerAlarmScheduler.KEY_CYCLE_FOCUS_COMPLETIONS, 0);
@@ -615,13 +616,6 @@ public final class MainActivity extends AppCompatActivity {
             startTimerAfterBatterySettings = false;
             skipBatteryOptimizationPrompt = true;
             handler.post(this::startTimer);
-        }
-        if (startMultiClockAfterBatterySettings) {
-            startMultiClockAfterBatterySettings = false;
-            skipMultiClockBatteryPrompt = true;
-            handler.post(() -> createMultiClockNow(pendingMultiClockTitle,
-                    pendingMultiClockStopwatch, pendingMultiClockSeconds,
-                    pendingMultiClockTopicId, pendingMultiClockTopicName));
         }
         if (!autoSyncCheckedThisForeground) {
             autoSyncCheckedThisForeground = true;
@@ -695,12 +689,6 @@ public final class MainActivity extends AppCompatActivity {
             startTimer();
         } else if (requestCode == REQUEST_NOTIFICATIONS) {
             Toast.makeText(this, "Allow notifications to see and control your focus timer.",
-                    Toast.LENGTH_LONG).show();
-        } else if (requestCode == REQUEST_MULTI_CLOCK_NOTIFICATIONS) {
-            Toast.makeText(this, grantResults.length > 0
-                    && grantResults[0] == PackageManager.PERMISSION_GRANTED
-                    ? "Notifications enabled. Create the timer again to start it."
-                    : "Allow notifications before starting an alarm timer.",
                     Toast.LENGTH_LONG).show();
         } else if (requestCode == REQUEST_REMINDER_NOTIFICATIONS) {
             if (grantResults.length > 0
@@ -3875,7 +3863,6 @@ public final class MainActivity extends AppCompatActivity {
             handler.post(timerTick);
         }
 
-        renderMultiClocks();
         sectionTitle("Log reading time");
         renderReadingLogForm();
         renderReadingHistory();

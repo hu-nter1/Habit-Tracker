@@ -184,6 +184,26 @@ final class MultiTimerStore {
         }
     }
 
+    static void removeIndependentTimers(Context context) {
+        synchronized (LOCK) {
+            List<Clock> clocks = read(context);
+            boolean changed = false;
+            long now = System.currentTimeMillis();
+            for (int i = clocks.size() - 1; i >= 0; i--) {
+                Clock clock = clocks.get(i);
+                if (clock.stopwatch) continue;
+                if (!clock.logged) {
+                    credit(context, clock.topicId, clock.elapsedMillis(now) / 1000L);
+                }
+                cancel(context, clock.id);
+                clocks.remove(i);
+                changed = true;
+            }
+            if (changed) write(context, clocks);
+        }
+        FocusTimerNotificationService.sync(context);
+    }
+
     static long topicStudySeconds(Context context, String topicId) {
         synchronized (LOCK) {
             long seconds = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -244,6 +264,7 @@ final class MultiTimerStore {
     }
 
     static void restoreAlarms(Context context) {
+        removeIndependentTimers(context);
         synchronized (LOCK) {
             long now = System.currentTimeMillis();
             for (Clock clock : read(context)) {
