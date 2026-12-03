@@ -605,7 +605,8 @@ public final class MainActivity extends AppCompatActivity {
             DailyReminderScheduler.scheduleAll(this);
             PlanReminderScheduler.scheduleAll(this);
             restoreTimerState();
-            if ("Study".equals(activeTab) || "Today".equals(activeTab)) {
+            if ("Study".equals(activeTab) || "Today".equals(activeTab)
+                    || "Settings".equals(activeTab)) {
                 reloadStore();
                 render();
             }
@@ -1079,6 +1080,9 @@ public final class MainActivity extends AppCompatActivity {
         addMetricTile(secondMetrics, "Curriculum", String.format(Locale.getDefault(),
                 curriculum.totalItems == 0 ? "—" : "%.0f%%", curriculum.percentage()), AMBER);
         summary.addView(secondMetrics);
+        if (targetCount == 0) {
+            addSecondaryButton(content, "Log a goal result", this::showTargetEntryDialog);
+        }
         MaterialButton focusButton = primaryButton();
         focusButton.setText(timerRunning ? "Return to your focus session" : "Start a focus session");
         focusButton.setIcon(getDrawable(R.drawable.ic_tab_sessions));
@@ -1206,7 +1210,7 @@ public final class MainActivity extends AppCompatActivity {
         addCardHintTo(status, morningStatus + " · " + eveningStatus);
         summary.addView(status, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        MaterialButton settings = miniButton(remindersExpanded ? "Hide" : "Set up");
+        MaterialButton settings = miniButton(remindersExpanded ? "Hide" : "Set reminders");
         settings.setTextSize(12);
         settings.setMinHeight(dp(48));
         settings.setContentDescription(remindersExpanded
@@ -1865,11 +1869,15 @@ public final class MainActivity extends AppCompatActivity {
         dateCard.addView(dateControls);
         MaterialButton daySchedule = outlinedButton();
         stylePageOutlinedButton(daySchedule);
-        daySchedule.setText(store.hasHabitScheduleOverride(habitDate)
-                ? "Edit habits for this date · custom"
-                : "Set habits for this date");
+        boolean hasDateOverride = store.hasHabitScheduleOverride(habitDate);
+        daySchedule.setText(hasDateOverride
+                ? "Edit this date's custom schedule"
+                : "Set a custom schedule for this date");
         daySchedule.setOnClickListener(view -> showHabitScheduleOverrideDialog(habitDate));
         content.addView(daySchedule, cardParams());
+        addHint(hasDateOverride
+                ? "Custom schedule · replaces the weekday plan for this date. Reset it in the editor."
+                : "Using the weekly weekday schedule. A custom schedule here affects only this date.");
 
         List<TrackerStore.Habit> habits = store.getHabits();
         List<TrackerStore.Habit> scheduledHabits = store.getHabitsScheduledOn(habitDate);
@@ -1904,8 +1912,6 @@ public final class MainActivity extends AppCompatActivity {
             summary.addView(progress, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(8)));
         }
-        renderDailyLog();
-
         addDailySectionTitle(habitDate.equals(LocalDate.now()) ? "Your habits"
                 : habitDate.isBefore(LocalDate.now()) ? "Restore missed check-ins" : "Your plan");
         if (habits.isEmpty()) {
@@ -2015,6 +2021,8 @@ public final class MainActivity extends AppCompatActivity {
             if (visibleHabits == 0) addHint("No matches.");
         }
         if (!habits.isEmpty()) addPrimaryButton(content, "Add habit", () -> editHabit(null));
+
+        renderDailyLog();
 
         List<TrackerStore.Habit> archivedHabits = store.getArchivedHabits();
         if (!archivedHabits.isEmpty()) {
@@ -2413,6 +2421,13 @@ public final class MainActivity extends AppCompatActivity {
         renderUserAlarms(alarmsCard);
 
         LinearLayout notificationCard = settingsPanel();
+        AlarmManager alarmManager =
+                (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        boolean exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || alarmManager != null && alarmManager.canScheduleExactAlarms();
+        addHintTo(notificationCard, "Alarm notifications: "
+                + (AlarmSoundService.notificationsAvailable(this) ? "allowed" : "blocked")
+                + "\nExact alarms: " + (exactAlarmsAllowed ? "allowed" : "not allowed"));
         addSecondaryButton(notificationCard, "Alarm & notification settings",
                 this::openAlarmNotificationSettings);
         addSecondaryButton(notificationCard, "Timer notification settings",
@@ -2712,6 +2727,18 @@ public final class MainActivity extends AppCompatActivity {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         card.addView(profile);
         addHintTo(card, "Your progress syncs to this account.");
+        addHintTo(card, "Automatic sync runs when the app is opened or connectivity returns, "
+                + "while online, at most once every 5 minutes.");
+        long lastSuccessfulSync = cloudSyncPreferences().getLong(
+                lastSuccessfulSyncKey(user.getUid()), 0L);
+        addHintTo(card, lastSuccessfulSync == 0L
+                ? "No successful sync recorded on this device yet."
+                : "Last successful sync: "
+                        + DateFormat.getMediumDateFormat(this).format(
+                                new java.util.Date(lastSuccessfulSync))
+                        + " "
+                        + DateFormat.getTimeFormat(this).format(
+                                new java.util.Date(lastSuccessfulSync)));
         MaterialButton sync = primaryButton();
         sync.setText(syncInProgress ? "Sync in progress…" : "Sync now");
         sync.setEnabled(!syncInProgress);
@@ -3182,6 +3209,7 @@ public final class MainActivity extends AppCompatActivity {
             try {
                 CloudProgressSync.saveBaseline(this, userId, snapshot);
                 rememberCloudHash(userId, snapshot.sha256);
+                rememberSuccessfulCloudSync(userId);
                 finishCloudSync();
                 render();
                 if (showSuccessStatus) {
@@ -3225,6 +3253,7 @@ public final class MainActivity extends AppCompatActivity {
             MultiTimerStore.restoreTopicCredits(this, snapshot.topicCredits);
             CloudProgressSync.saveBaseline(this, userId, snapshot);
             rememberCloudHash(userId, snapshot.sha256);
+            rememberSuccessfulCloudSync(userId);
             finishCloudSync();
             render();
             if (showSuccessStatus && !snapshot.sha256.equals(current.sha256)) {
@@ -3277,6 +3306,16 @@ public final class MainActivity extends AppCompatActivity {
 
     private String lastSyncedHashKey(String userId) {
         return "last_synced_hash_" + userId;
+    }
+
+    private String lastSuccessfulSyncKey(String userId) {
+        return "last_successful_sync_at_" + userId;
+    }
+
+    private void rememberSuccessfulCloudSync(String userId) {
+        cloudSyncPreferences().edit()
+                .putLong(lastSuccessfulSyncKey(userId), System.currentTimeMillis())
+                .apply();
     }
 
     private void rememberCloudHash(String userId, String hash) {
@@ -3501,6 +3540,56 @@ public final class MainActivity extends AppCompatActivity {
         displayTargetEntries("", null, null);
     }
 
+    private void showTargetEntryDialog() {
+        LinearLayout form = vertical();
+        EditText date = input("Date (YYYY-MM-DD)", InputType.TYPE_CLASS_DATETIME);
+        date.setText(LocalDate.now().toString());
+        makeDatePicker(date, "Target date", true);
+        EditText habit = input("Goal or habit name", InputType.TYPE_CLASS_TEXT);
+        EditText target = input("Target", InputType.TYPE_CLASS_NUMBER
+                | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        EditText actual = input("Actual", InputType.TYPE_CLASS_NUMBER
+                | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        EditText notes = input("Notes (optional)", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        form.addView(text("Record a goal and how much you achieved.", 13, false));
+        form.addView(date);
+        form.addView(habit);
+        form.addView(target);
+        form.addView(actual);
+        form.addView(notes);
+        styleDialogContent(form);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Log a goal result")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    LocalDate day = parseDate(date, "Date");
+                    Double goal = parseNumber(target, "Target", true);
+                    Double result = parseNumber(actual, "Actual", false);
+                    if (day == null || goal == null || result == null) return;
+                    if (day.isAfter(LocalDate.now())) {
+                        date.setError("Choose today or an earlier date");
+                        return;
+                    }
+                    String name = habit.getText().toString().trim();
+                    if (name.isEmpty()) {
+                        habit.setError("Enter a goal or habit name");
+                        return;
+                    }
+                    runStoreAction(() -> {
+                        store.addTarget(day.toString(), name, goal, result,
+                                notes.getText().toString().trim());
+                        dialog.dismiss();
+                        render();
+                    });
+                }));
+        dialog.show();
+    }
+
     private void displayTargetEntries(String filter, LocalDate from, LocalDate to) {
         removeDynamicTargetList();
         LinearLayout list = new LinearLayout(this);
@@ -3703,7 +3792,7 @@ public final class MainActivity extends AppCompatActivity {
         timerStatus.setGravity(Gravity.CENTER);
         timerStatus.setSingleLine(true);
         timerStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        timerStatus.setTextColor(getColor(R.color.text_primary));
+        timerStatus.setTextColor(Color.parseColor(PAGE_MUTED));
         timerFace.addView(timerCountdown);
         timerFace.addView(timerStatus);
         LinearLayout.LayoutParams faceParams = new LinearLayout.LayoutParams(
@@ -5093,7 +5182,6 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderReadingLogForm() {
         LinearLayout form = addCardBody(content, getColor(R.color.outline));
-        form.addView(text("Log reading time", 16, true));
 
         EditText date = input("Date (YYYY-MM-DD)", InputType.TYPE_CLASS_DATETIME);
         date.setText(LocalDate.now().toString());
@@ -5172,6 +5260,8 @@ public final class MainActivity extends AppCompatActivity {
         TextView historyTitle = text("Reading history", 16, true);
         historyHeader.addView(historyTitle, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView historyHint = text("Saved reading sessions appear here.", 12, false);
+        historyHint.setTextColor(Color.parseColor(PAGE_MUTED));
         MaterialButton historyToggle = miniButton(readingHistoryExpanded ? "Hide" : "Show");
         historyToggle.setContentDescription(readingHistoryExpanded
                 ? "Hide reading history" : "Show reading history");
@@ -5181,6 +5271,7 @@ public final class MainActivity extends AppCompatActivity {
         });
         historyHeader.addView(historyToggle);
         content.addView(historyHeader, cardParams());
+        content.addView(historyHint, cardParams());
         if (!readingHistoryExpanded) return;
 
         LinearLayout filters = addCardBody(content, getColor(R.color.outline));
@@ -6317,6 +6408,38 @@ public final class MainActivity extends AppCompatActivity {
         overallProgress.setTrackCornerRadius(dp(4));
         summary.addView(overallProgress, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(8)));
+        TrackerStore.Topic nextTopic = TrackerMetrics.currentActiveTopic(store);
+        if (nextTopic != null) {
+            TrackerStore.TopicItem nextStep = null;
+            for (TrackerStore.TopicItem item : nextTopic.items) {
+                if (!item.done) {
+                    nextStep = item;
+                    break;
+                }
+            }
+            if (nextStep != null) {
+                TrackerStore.TopicItem step = nextStep;
+                MaterialButton continueLearning = primaryButton();
+                continueLearning.setText("Continue: " + nextTopic.name);
+                continueLearning.setContentDescription(
+                        "Continue " + nextTopic.name + ". Next step: " + step.text);
+                continueLearning.setOnClickListener(view -> {
+                    topicSearch = "";
+                    expandedTopics.add(nextTopic.id);
+                    render();
+                    content.post(() -> {
+                        for (int i = 0; i < content.getChildCount(); i++) {
+                            View child = content.getChildAt(i);
+                            if (("topic:" + nextTopic.id).equals(child.getTag())) {
+                                scroll.smoothScrollTo(0, child.getTop());
+                                break;
+                            }
+                        }
+                    });
+                });
+                content.addView(continueLearning, cardParams());
+            }
+        }
         EditText search = input("Search topics", InputType.TYPE_CLASS_TEXT);
         search.setText(topicSearch);
         search.setSelection(search.getText().length());
@@ -6331,12 +6454,12 @@ public final class MainActivity extends AppCompatActivity {
             }
         });
         String normalizedSearch = topicSearch.trim().toLowerCase(Locale.ROOT);
+        renderJobApplications();
         for (TrackerStore.Topic topic : store.getTopics()) {
             if (!normalizedSearch.isEmpty()
                     && !(topic.name + " " + topic.guidance).toLowerCase(Locale.ROOT)
                     .contains(normalizedSearch)) continue;
             addTopicCard(topic);
-            if ("Apply for Jobs".equals(topic.name)) renderJobApplications();
         }
         handler.removeCallbacks(topicStudyTimeTick);
         if (hasRunningMultiClock() || timerRunning) handler.post(topicStudyTimeTick);
@@ -7104,6 +7227,8 @@ public final class MainActivity extends AppCompatActivity {
         addMetricTile(metricRowTwo, "Longest streak", metrics.longestStreak == 0
                 ? "—" : metrics.longestStreak + " days", AMBER);
         metricCard.addView(metricRowTwo);
+        addHintTo(metricCard, "Complete days means every habit scheduled that day was checked off. "
+                + "Target success is the share of recorded daily targets hit.");
 
         sectionTitle("Weekly activity");
         int[] studySecondsByDay = new int[7];
@@ -7132,6 +7257,35 @@ public final class MainActivity extends AppCompatActivity {
         WeeklyActivityChart chart = new WeeklyActivityChart(
                 studySecondsByDay, completedHabitsByDay,
                 scheduledHabitsByDay, daysConsidered);
+        chart.setContentDescription(
+                "Weekly activity chart. Tap a day to open its habit check-in.");
+        chart.setFocusable(true);
+        chart.setOnClickListener(view -> {
+            int selectedDay = chart.selectedDayIndex;
+            chart.selectedDayIndex = -1;
+            if (selectedDay >= 0) openReviewDay(selectedDay);
+        });
+        chart.setOnTouchListener((view, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                float density = getResources().getDisplayMetrics().density;
+                boolean hasScheduledHabits = false;
+                for (int count : scheduledHabitsByDay) {
+                    hasScheduledHabits |= count > 0;
+                }
+                float left = 34 * density;
+                float right = chart.getWidth() - (hasScheduledHabits ? 34 : 12) * density;
+                float width = right - left;
+                if (width <= 0 || event.getX() < left || event.getX() >= right) return true;
+                int dayIndex = (int) ((event.getX() - left) / (width / 7f));
+                if (dayIndex >= 0 && dayIndex < daysConsidered) {
+                    chart.selectedDayIndex = dayIndex;
+                    chart.performClick();
+                }
+                return true;
+            }
+            return event.getAction() == android.view.MotionEvent.ACTION_DOWN
+                    || event.getAction() == android.view.MotionEvent.ACTION_MOVE;
+        });
         chartCard.addView(chart, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(190)));
         LinearLayout dailyHabitCounts = row();
@@ -7147,6 +7301,11 @@ public final class MainActivity extends AppCompatActivity {
                     ? dayName + ": " + completedHabitsByDay[i] + " of "
                             + scheduledHabitsByDay[i] + " scheduled habits completed"
                     : dayName + ": no scheduled habits");
+            if (i < daysConsidered) {
+                final int dayIndex = i;
+                count.setFocusable(true);
+                count.setOnClickListener(view -> openReviewDay(dayIndex));
+            }
             dailyHabitCounts.addView(count, new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         }
@@ -7278,6 +7437,13 @@ public final class MainActivity extends AppCompatActivity {
         });
         content.addView(monthButton, cardParams());
         if (reviewMonthExpanded) renderMonthly(reviewMonth);
+    }
+
+    private void openReviewDay(int dayIndex) {
+        LocalDate day = reviewWeekStart.plusDays(dayIndex);
+        if (day.isAfter(LocalDate.now())) return;
+        habitDate = day;
+        selectTab("Habits");
     }
 
     private String reviewComparisonSummary(LocalDate weekStart, int daysConsidered) {
@@ -7709,6 +7875,7 @@ public final class MainActivity extends AppCompatActivity {
         private final int[] scheduledHabits;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final String[] days = new String[7];
+        private int selectedDayIndex = -1;
 
         private final int daysConsidered;
 
@@ -7723,6 +7890,11 @@ public final class MainActivity extends AppCompatActivity {
                 days[i] = reviewWeekStart.plusDays(i).getDayOfWeek().getDisplayName(
                         java.time.format.TextStyle.SHORT, Locale.getDefault());
             }
+        }
+
+        @Override public boolean performClick() {
+            super.performClick();
+            return true;
         }
 
         @Override protected void onDraw(Canvas canvas) {
