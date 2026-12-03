@@ -93,6 +93,13 @@ final class MultiTimerStore {
             int durationSeconds, String topicId, String topicName, long now) {
         synchronized (LOCK) {
             List<Clock> clocks = read(context);
+            for (Clock clock : clocks) {
+                if (clock.stopwatch == stopwatch) {
+                    throw new IllegalStateException(stopwatch
+                            ? "A stopwatch is already running or saved."
+                            : "A timer is already running or saved.");
+                }
+            }
             String id = UUID.randomUUID().toString();
             Clock clock = new Clock(id, title, stopwatch, topicId, topicName,
                     stopwatch ? 0L : durationSeconds * 1000L,
@@ -300,7 +307,30 @@ final class MultiTimerStore {
             throw new IllegalStateException("Could not read saved timers and stopwatches",
                     exception);
         }
-        return clocks;
+        List<Clock> limitedClocks = new ArrayList<>();
+        boolean hasTimer = false;
+        boolean hasStopwatch = false;
+        boolean removedDuplicates = false;
+        long now = System.currentTimeMillis();
+        for (Clock clock : clocks) {
+            boolean alreadyHasType = clock.stopwatch ? hasStopwatch : hasTimer;
+            if (alreadyHasType) {
+                if (!clock.logged) {
+                    credit(context, clock.topicId, clock.elapsedMillis(now) / 1000L);
+                }
+                cancel(context, clock.id);
+                removedDuplicates = true;
+                Log.w(TAG, "Removed extra saved "
+                        + (clock.stopwatch ? "stopwatch" : "timer")
+                        + " because only one of each is supported");
+                continue;
+            }
+            if (clock.stopwatch) hasStopwatch = true;
+            else hasTimer = true;
+            limitedClocks.add(clock);
+        }
+        if (removedDuplicates) write(context, limitedClocks);
+        return limitedClocks;
     }
 
     private static void write(Context context, List<Clock> clocks) {

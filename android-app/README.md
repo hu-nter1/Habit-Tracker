@@ -204,16 +204,16 @@ fallback if the system delays the scheduled broadcast; pausing or finishing the
 timer releases the wake lock. This can consume additional battery during long
 countdowns. A date-specific habit list can replace the normal weekday schedule
 for one selected date; clearing that override restores the weekday schedule.
-The Study tab also provides independent countdown timers and stopwatch
-sessions. Multiple clocks can run concurrently with one another and with the
-focus timer. Each stopwatch supports laps and can be saved as a study session;
-independent timer and stopwatch state persists across app restarts, and
-countdown alarms are restored after device restarts.
+The Study tab also provides one independent countdown timer and one independent
+stopwatch session. Only one of each can be saved at a time; each stopwatch
+supports laps and can be saved as a study session. Independent clock state
+persists across app restarts, and countdown alarms are restored after device
+restarts.
 The Study screen keeps the focus timer and reading logger. Reading history is
 collapsed by default and can be shown or hidden when needed.
-Use **Countdown** and **Stopwatch** to switch between independent clocks;
-switching views does not stop or change the other clock. You can optionally
-add a session intention, jot distractions without pausing, and save
+Use **Countdown** and **Stopwatch** to switch between focus timer modes;
+switching modes does not stop or change the independent timer or stopwatch.
+You can optionally add a session intention, jot distractions without pausing, and save
 a short reflection when a session ends. These notes are stored with the session
 in XML. Focus/break cycles are not part of the timer controls; each countdown
 runs as a single timer.

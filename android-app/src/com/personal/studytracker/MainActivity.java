@@ -3891,35 +3891,49 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderMultiClocks() {
         multiClockTimeViews.clear();
-        sectionTitle("Independent timers and stopwatches");
+        sectionTitle("Timer and stopwatch");
         LinearLayout card = addCardBody(content, getColor(R.color.timer_accent));
-        LinearLayout launchActions = row();
-        MaterialButton newTimer = miniButton("Timer");
-        stylePageOutlinedButton(newTimer);
-        newTimer.setIcon(getDrawable(R.drawable.ic_action_add));
-        newTimer.setIconTint(android.content.res.ColorStateList.valueOf(
-                Color.parseColor(PAGE_TEXT)));
-        newTimer.setIconSize(dp(18));
-        newTimer.setIconPadding(dp(6));
-        newTimer.setContentDescription("New countdown timer");
-        newTimer.setOnClickListener(view -> showMultiClockDialog(false));
-        MaterialButton newStopwatch = miniButton("Stopwatch");
-        stylePageOutlinedButton(newStopwatch);
-        newStopwatch.setIcon(getDrawable(R.drawable.ic_action_add));
-        newStopwatch.setIconTint(android.content.res.ColorStateList.valueOf(
-                Color.parseColor(PAGE_TEXT)));
-        newStopwatch.setIconSize(dp(18));
-        newStopwatch.setIconPadding(dp(6));
-        newStopwatch.setContentDescription("New stopwatch session");
-        newStopwatch.setOnClickListener(view -> showMultiClockDialog(true));
-        launchActions.addView(newTimer, new LinearLayout.LayoutParams(0, dp(48), 1));
-        LinearLayout.LayoutParams newStopwatchParams = new LinearLayout.LayoutParams(
-                0, dp(48), 1);
-        newStopwatchParams.setMarginStart(dp(8));
-        launchActions.addView(newStopwatch, newStopwatchParams);
-        card.addView(launchActions);
-
         List<MultiTimerStore.Clock> clocks = MultiTimerStore.getClocks(this);
+        boolean hasTimer = false;
+        boolean hasStopwatch = false;
+        for (MultiTimerStore.Clock clock : clocks) {
+            if (clock.stopwatch) hasStopwatch = true;
+            else hasTimer = true;
+        }
+        if (!hasTimer || !hasStopwatch) {
+            LinearLayout launchActions = row();
+            if (!hasTimer) {
+                MaterialButton newTimer = miniButton("Timer");
+                stylePageOutlinedButton(newTimer);
+                newTimer.setIcon(getDrawable(R.drawable.ic_action_add));
+                newTimer.setIconTint(android.content.res.ColorStateList.valueOf(
+                        Color.parseColor(PAGE_TEXT)));
+                newTimer.setIconSize(dp(18));
+                newTimer.setIconPadding(dp(6));
+                newTimer.setContentDescription("New countdown timer");
+                newTimer.setOnClickListener(view -> showMultiClockDialog(false));
+                launchActions.addView(newTimer,
+                        new LinearLayout.LayoutParams(0, dp(48), 1));
+            }
+            if (!hasStopwatch) {
+                MaterialButton newStopwatch = miniButton("Stopwatch");
+                stylePageOutlinedButton(newStopwatch);
+                newStopwatch.setIcon(getDrawable(R.drawable.ic_action_add));
+                newStopwatch.setIconTint(android.content.res.ColorStateList.valueOf(
+                        Color.parseColor(PAGE_TEXT)));
+                newStopwatch.setIconSize(dp(18));
+                newStopwatch.setIconPadding(dp(6));
+                newStopwatch.setContentDescription("New stopwatch session");
+                newStopwatch.setOnClickListener(view -> showMultiClockDialog(true));
+                LinearLayout.LayoutParams newStopwatchParams =
+                        new LinearLayout.LayoutParams(0, dp(48), 1);
+                if (!hasTimer) {
+                    newStopwatchParams.setMarginStart(dp(8));
+                }
+                launchActions.addView(newStopwatch, newStopwatchParams);
+            }
+            card.addView(launchActions);
+        }
         if (clocks.isEmpty()) {
             addCardHintTo(card, "No clocks.");
             return;
@@ -4019,6 +4033,12 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void showMultiClockDialog(boolean stopwatch) {
+        if (hasMultiClock(stopwatch)) {
+            Toast.makeText(this, stopwatch
+                    ? "A stopwatch is already running or saved."
+                    : "A timer is already running or saved.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         LinearLayout form = vertical();
         EditText title = input("Name (optional)", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -4163,10 +4183,23 @@ public final class MainActivity extends AppCompatActivity {
 
     private void createMultiClockNow(String title, boolean stopwatch, int durationSeconds,
             String topicId, String topicName) {
+        if (hasMultiClock(stopwatch)) {
+            Toast.makeText(this, stopwatch
+                    ? "A stopwatch is already running or saved."
+                    : "A timer is already running or saved.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         MultiTimerStore.createWithDurationSeconds(this, title, stopwatch, durationSeconds,
                 topicId, topicName,
                 System.currentTimeMillis());
         render();
+    }
+
+    private boolean hasMultiClock(boolean stopwatch) {
+        for (MultiTimerStore.Clock clock : MultiTimerStore.getClocks(this)) {
+            if (clock.stopwatch == stopwatch) return true;
+        }
+        return false;
     }
 
     private void saveMultiStopwatch(MultiTimerStore.Clock clock) {
@@ -4976,6 +5009,16 @@ public final class MainActivity extends AppCompatActivity {
 
     private void startSelectedStudyStopwatch() {
         MultiTimerStore.Clock existing = selectedStudyStopwatch();
+        if (existing == null) {
+            for (MultiTimerStore.Clock clock : MultiTimerStore.getClocks(this)) {
+                if (!clock.stopwatch) continue;
+                existing = clock;
+                getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                        .putString(KEY_SELECTED_STUDY_STOPWATCH, clock.id)
+                        .apply();
+                break;
+            }
+        }
         if (existing != null && !existing.complete) {
             if (existing.paused) {
                 MultiTimerStore.resume(this, existing.id, System.currentTimeMillis());
@@ -4983,6 +5026,7 @@ public final class MainActivity extends AppCompatActivity {
             }
             return;
         }
+        if (existing != null) MultiTimerStore.remove(this, existing.id);
         TrackerStore.Topic activeTopic = TrackerMetrics.currentActiveTopic(store);
         String topicId = timerTopicIdValue;
         String topicName = timerTopicValue;
