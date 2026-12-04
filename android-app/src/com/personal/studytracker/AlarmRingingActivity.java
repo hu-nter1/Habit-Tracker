@@ -6,13 +6,14 @@ import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.view.animation.DecelerateInterpolator;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -22,45 +23,31 @@ public final class AlarmRingingActivity extends Activity {
     private static final String BACKGROUND = "#102F2A";
     private static final String FOREGROUND = "#F2F7F1";
     private static final String MUTED = "#B6CCBD";
-    private static final String MINT = "#B8E3C5";
+    private static final String ACTION_COLOR = "#B8E3C5";
 
     private Intent alarmIntent;
-    private GestureDetector gestureDetector;
+    private LinearLayout alarmScreen;
+    private TextView swipeHint;
+    private float downX;
+    private float downY;
+    private float lastX;
+    private long lastEventTime;
+    private float swipeVelocityX;
+    private int minimumFlingVelocity;
+    private boolean actionCommitted;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         showOverLockScreen();
         setVolumeControlStream(AudioManager.STREAM_ALARM);
-        gestureDetector = new GestureDetector(this,
-                new GestureDetector.SimpleOnGestureListener() {
-                    @Override public boolean onDown(MotionEvent event) {
-                        return true;
-                    }
-
-                    @Override public boolean onFling(MotionEvent start, MotionEvent end,
-                            float velocityX, float velocityY) {
-                        float deltaX = end.getX() - start.getX();
-                        float deltaY = end.getY() - start.getY();
-                        if (Math.abs(deltaX) < dp(96)
-                                || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25f
-                                || Math.abs(velocityX) < dp(500)) {
-                            return false;
-                        }
-                        sendAlarmAction(deltaX < 0);
-                        return true;
-                    }
-                });
+        minimumFlingVelocity = ViewConfiguration.get(this).getScaledMinimumFlingVelocity();
         render(getIntent());
-    }
-
-    @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        gestureDetector.onTouchEvent(event);
-        return super.dispatchTouchEvent(event);
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        actionCommitted = false;
         render(intent);
     }
 
@@ -81,10 +68,9 @@ public final class AlarmRingingActivity extends Activity {
         String message = alarmIntent.getStringExtra(AlarmSoundService.EXTRA_MESSAGE);
         String alarmId = alarmIntent.getStringExtra(UserAlarmScheduler.EXTRA_ALARM_ID);
         boolean userAlarm = alarmId != null && !alarmId.isEmpty();
-        int snoozeMinutes = userAlarm ? alarmIntent.getIntExtra(
-                UserAlarmScheduler.EXTRA_SNOOZE_MINUTES, 10) : 5;
 
         LinearLayout root = new LinearLayout(this);
+        alarmScreen = root;
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setPadding(dp(28), dp(28), dp(28), dp(32));
@@ -114,35 +100,111 @@ public final class AlarmRingingActivity extends Activity {
             root.addView(new TextView(this), centeredParams(dp(28)));
         }
 
-        Button snooze = new Button(this);
-        snooze.setText("Snooze · " + snoozeMinutes + " min");
-        snooze.setTextColor(Color.parseColor(BACKGROUND));
-        snooze.setTextSize(16);
-        snooze.setAllCaps(false);
-        snooze.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                Color.parseColor(MINT)));
-        snooze.setOnClickListener(view -> sendAlarmAction(true));
-        root.addView(snooze, matchWidthParams(dp(56)));
-
-        Button dismiss = new Button(this);
-        dismiss.setText("Dismiss");
-        dismiss.setTextColor(Color.parseColor(FOREGROUND));
-        dismiss.setTextSize(15);
-        dismiss.setAllCaps(false);
-        dismiss.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                Color.parseColor("#31584D")));
-        dismiss.setOnClickListener(view -> sendAlarmAction(false));
-        LinearLayout.LayoutParams dismissParams = matchWidthParams(dp(52));
-        dismissParams.topMargin = dp(12);
-        root.addView(dismiss, dismissParams);
-
         TextView swipeHint = label("Swipe left to snooze · right to dismiss",
                 13, false, MUTED);
+        this.swipeHint = swipeHint;
         LinearLayout.LayoutParams hintParams = centeredParams(dp(40));
         hintParams.topMargin = dp(20);
         root.addView(swipeHint, hintParams);
 
+        root.setOnTouchListener(this::handleSwipe);
         setContentView(root);
+    }
+
+    private boolean handleSwipe(View view, MotionEvent event) {
+        if (actionCommitted) return true;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downX = event.getRawX();
+                downY = event.getRawY();
+                lastX = downX;
+                lastEventTime = event.getEventTime();
+                swipeVelocityX = 0f;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                float currentX = event.getRawX();
+                updateSwipeVelocity(currentX, event.getEventTime());
+                float deltaX = currentX - downX;
+                float deltaY = event.getRawY() - downY;
+                if (Math.abs(deltaX) > dp(12)
+                        && Math.abs(deltaX) > Math.abs(deltaY) * 1.1f) {
+                    alarmScreen.setTranslationX(deltaX);
+                    alarmScreen.setRotation(deltaX / Math.max(1, alarmScreen.getWidth()) * 4f);
+                    updateSwipeHint(deltaX);
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+                float endX = event.getRawX();
+                updateSwipeVelocity(endX, event.getEventTime());
+                float distanceX = endX - downX;
+                float distanceY = event.getRawY() - downY;
+                boolean horizontalFling = Math.abs(swipeVelocityX) >= minimumFlingVelocity
+                        && Math.abs(distanceX) > Math.abs(distanceY) * 1.1f;
+                boolean passedDistance = Math.abs(distanceX)
+                        >= Math.max(dp(72), alarmScreen.getWidth() * 0.24f);
+                if ((passedDistance && Math.abs(distanceX) > Math.abs(distanceY) * 1.1f)
+                        || horizontalFling) {
+                    animateSwipeAway(horizontalFling ? swipeVelocityX < 0 : distanceX < 0);
+                } else {
+                    resetSwipe();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                resetSwipe();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private void updateSwipeVelocity(float currentX, long eventTime) {
+        long elapsed = eventTime - lastEventTime;
+        if (elapsed > 0) swipeVelocityX = (currentX - lastX) * 1000f / elapsed;
+        lastX = currentX;
+        lastEventTime = eventTime;
+    }
+
+    private void updateSwipeHint(float deltaX) {
+        boolean snoozing = deltaX < 0;
+        String text = snoozing ? "← Snooze alarm" : "Dismiss alarm →";
+        if (!text.contentEquals(swipeHint.getText())) {
+            swipeHint.setText(text);
+            swipeHint.setTextColor(Color.parseColor(ACTION_COLOR));
+        }
+        float progress = Math.min(1f, Math.abs(deltaX) / Math.max(1, dp(160)));
+        swipeHint.setAlpha(0.65f + progress * 0.35f);
+        swipeHint.setScaleX(0.96f + progress * 0.04f);
+        swipeHint.setScaleY(0.96f + progress * 0.04f);
+    }
+
+    private void animateSwipeAway(boolean snooze) {
+        actionCommitted = true;
+        swipeHint.setText(snooze ? "Snoozing…" : "Dismissed");
+        float direction = snooze ? -1f : 1f;
+        alarmScreen.animate()
+                .translationX(direction * alarmScreen.getWidth())
+                .rotation(direction * 6f)
+                .alpha(0.25f)
+                .setDuration(240)
+                .setInterpolator(new DecelerateInterpolator(1.6f))
+                .withEndAction(() -> sendAlarmAction(snooze))
+                .start();
+    }
+
+    private void resetSwipe() {
+        alarmScreen.animate().cancel();
+        alarmScreen.animate()
+                .translationX(0f)
+                .rotation(0f)
+                .alpha(1f)
+                .setDuration(200)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+        swipeHint.setText("Swipe left to snooze · right to dismiss");
+        swipeHint.setTextColor(Color.parseColor(MUTED));
+        swipeHint.setAlpha(1f);
+        swipeHint.setScaleX(1f);
+        swipeHint.setScaleY(1f);
     }
 
     private void sendAlarmAction(boolean snooze) {
@@ -194,11 +256,6 @@ public final class AlarmRingingActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, height);
         params.gravity = Gravity.CENTER_HORIZONTAL;
         return params;
-    }
-
-    private LinearLayout.LayoutParams matchWidthParams(int height) {
-        return new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, height);
     }
 
     private int dp(int value) {

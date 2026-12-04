@@ -242,8 +242,11 @@ ask for notification and exact-alarm access so the timer can alert reliably
 while the app is closed. When the screen is off, the timer alarm can open the
 app using a full-screen notification if Android allows it; otherwise, tapping
 the alarm notification still opens Sylvara. When the timer alarm opens the app,
-its dismiss and snooze controls are shown over the lock screen without
-unlocking the device. Alarm playback uses the device alarm audio stream. Some
+the full-screen alarm can be snoozed with a left swipe or dismissed with a right
+swipe, without unlocking the device. The screen tracks the swipe and animates
+away when the action completes; it has no on-screen snooze or dismiss buttons.
+Alarm playback uses the device alarm audio stream, adjusted by the hardware
+volume buttons while the alarm screen is open. Some
 phones delay alarms under battery optimization; the app asks once whether to
 allow unrestricted background use when starting a timer. Full-screen alarm
 access may also need to be enabled in Android settings; the app explains this
