@@ -1,11 +1,12 @@
 # Sylvara for Android
 
 This is the native Java/XML Android version of Sylvara. `MainActivity.java`
-provides five focused destinations—Today, Habits, Study, Review, and Learn—while
+provides five focused destinations—Today, Habits, Clock, Study, and Learn—while
 keeping number goals inside Study and core-habit streaks on Today.
 `res/layout/activity_main.xml` defines the app shell,
 and Material Components supplies the tab bar, buttons, cards, and progress
-indicators. Five equal-width tabs use icons and compact labels. The interface
+indicators. Five fixed, evenly spaced tabs use icons and compact labels. The Clock
+destination contains Alarm, Timer, and Stopwatch sections. The interface
 keeps its animated forest-green botanical background, with clear section
 headings, compact cards, thin dividers, and mint accents. Its
 date-and-location header is kept compact. The Study page has an original
@@ -105,7 +106,7 @@ Choose **Edit topic time** once at the top of Learn to open its dedicated
 editor, then select any topic. The editor only adds hours/minutes; it cannot
 reduce previously logged time. This undated time is added to the topic's
 all-time comparison only; it is not added to a dated session or the weekly
-activity graph. The Review chart remains based on dated activity.
+activity graph. The Study progress view remains based on dated activity.
 Study-session topic fields are dropdowns populated from the saved curriculum,
 including topics added in Learn; sessions also save the selected topic ID so
 renaming a topic does not break its history. Each `<reading>` in
@@ -118,7 +119,7 @@ retaining its recorded time in topic totals and study-time charts.
 Study sessions can have optional `intention`, `recap`, and `distractions`
 attributes. Older XML files without these attributes continue to load.
 Timer-session intentions, reflections, and distraction notes are stored with
-each saved session. The Review chart includes focus sessions and any reading
+each saved session. The Study progress view includes focus sessions and any reading
 records retained from earlier versions.
 
 The Today tab brings together today's check-ins, focus time, number goals,
@@ -126,8 +127,8 @@ streaks, and a short dated plan. Its learning-progress prompt points to the
 next unchecked curriculum step and opens that topic directly. Plans can be made
 for today or upcoming days; they are not counted as completed activity. The
 Habits tab puts the date-based checklist first and keeps the optional
-Monday–Sunday overview. The Review tab shows completed activity only through
-today, with a weekly chart and month summaries that exclude future dates. Learn
+Monday–Sunday overview. Study's **Progress** view shows completed activity only
+through today, with a weekly chart and month summaries that exclude future dates. Learn
 contains an editable curriculum with a checklist and progress indicator for
 each topic. Editing topic details and steps is available from the dedicated
 Edit topics and steps mode in Learn. Expanded topic cards can open Study with
@@ -166,10 +167,11 @@ It is not enabled until a Firebase project is configured. To set it up:
    }
    ```
 
-Create an account in Settings on the first phone. When signed in, the app checks
-for cloud changes automatically when opened with internet access and after sign-in,
-at most once every five minutes per account. Network changes during that interval
-do not start another automatic sync; **Sync now** remains available immediately.
+Create an account in Settings on the first phone. When signed in, the app syncs
+on launch, after sign-in or network restoration, and every two hours while open.
+Automatic sync requires internet access and runs no more than once every two
+hours per account. Failed syncs can retry on the next trigger. **Sync now**
+starts a sync immediately. Settings shows the last successful sync time.
 Changes are merged at the record level: additions from either phone are retained,
 and removals propagate to other phones. Habit definitions and dated habit
 check-ins are included, with matching habits reconciled across phones even when
@@ -180,22 +182,31 @@ in Settings. Tracker history, topics, achievements, and credited topic time are
 included. Firebase stores this data in the project; use only your own account
 and keep the project on Spark to avoid billing.
 
-The Study tab includes a simple countdown timer set with hour, minute, and
-second wheels (up to 12 hours) and a count-up stopwatch. Stopwatch time shows
-hundredths of a second and supports optional laps. Both can be paused and resumed,
-require selecting a curriculum topic, and the stopwatch can be discarded
-before saving. Stopping either timer saves the session directly without a
+The Clock destination provides alarm, timer, and stopwatch sections. Timer and
+stopwatch sections use the same single focus clock and study-session controls;
+alarms remain separate. Timer and alarm notification taps open the relevant
+Clock section.
+
+The Clock tab includes a countdown timer set with hour, minute, and
+second wheels (up to 12 hours), with Work block (2 hours), Sleep (8 hours),
+and Rest block (30 minutes) starter presets. Every preset can be renamed,
+edited, or deleted; new presets can be added. Presets are saved on the device.
+It also includes a count-up stopwatch with hundredths of a second
+and optional laps. Both can be paused and resumed; countdown sessions use the
+selected curriculum topic, and stopwatch sessions can be saved to the active
+topic. Stopping either timer saves the session directly without a
 keep-or-discard follow-up prompt. While either mode is running, an ongoing phone notification
 shows a live countdown or elapsed stopwatch, the selected topic, and a
 Pause action while running. When paused, it offers both Resume and Stop & save;
-stopping from either the notification or Study screen saves the session in
+stopping from either the notification or Clock screen saves the session in
 the selected topic's history. Tapping the notification opens Sylvara. The notification is
 quiet and remains visible while the app is in the background. Choose the focus
-alarm sound from the Study timer.
+alarm sound from the Clock timer.
 While the focus timer or stopwatch is active, Sylvara shows its name and a
 compact live `HH:MM:SS` value beside the app name in the header. Its ongoing
 Android notification shows the active clock in the notification shade and
-keeps a notification icon in the status bar; tap either to open Study.
+keeps a notification icon in the status bar; tap either to open the matching
+Timer or Stopwatch section in Clock.
 Focus countdowns use Android alarm-clock alarms when exact-alarm access is
 allowed, so their delivery is not deferred while the device is idle. While a
 focus countdown is active, its foreground
@@ -204,18 +215,21 @@ fallback if the system delays the scheduled broadcast; pausing or finishing the
 timer releases the wake lock. This can consume additional battery during long
 countdowns. A date-specific habit list can replace the normal weekday schedule
 for one selected date; clearing that override restores the weekday schedule.
-The Study tab provides one focus clock at a time: use Countdown or Stopwatch
-to choose its mode. The stopwatch supports laps and can be saved as a study
-session. Stopwatch state persists across app restarts.
-The Study screen keeps the focus timer and reading logger. Reading history is
-collapsed by default and can be shown or hidden when needed.
-Use **Countdown** and **Stopwatch** to switch between timer modes. You can
+The Clock tab provides one focus clock at a time. Its Timer and Stopwatch
+sections share the focus-session controls; the stopwatch supports laps and can
+be saved as a study session. Stopwatch state persists across app restarts.
+The Study tab is for focus-session history and reading logs. Use **Open timer**
+to return to the Clock page. To keep Study compact, focus-session history,
+the reading-log form, and reading history start collapsed. Each section can be
+shown or hidden, and its state is remembered. Settings keeps alarm management
+on the Clock page and groups policies and help links in a collapsible section.
+Use **Timer** and **Stopwatch** in Clock to switch between clock modes. You can
 optionally add a session intention, jot distractions without pausing, and save
 a short reflection when a session ends. These notes are stored with the session
 in XML. Focus/break cycles are not part of the timer controls; each countdown
 runs as a single timer.
 When the countdown ends, the app logs the session to the existing `<sessions>`
-XML section, then plays the device alarm sound and vibration. Dismiss and
+XML section, then plays the selected alarm sound without vibration. Dismiss and
 five-minute snooze controls are available both in the notification and inside
 the app on Today and Study. You can also save a separate reading log with
 date, topic, minutes, and optional notes or page count. Existing reading
@@ -236,12 +250,12 @@ access may also need to be enabled in Android settings; the app explains this
 option once when it is unavailable. If not dismissed or snoozed, alarm sound
 and its notification stop automatically after two minutes.
 
-The Review tab lets you record whether each day involved more study, about the
+Study's **Progress** view lets you record whether each day involved more study, about the
 same, less, or no study than the previous day. These self-reported comparisons
 are shown alongside that week's activity and do not alter measured study time.
 Weekly study plans can repeat on selected weekdays. Completion is tracked
 separately for each occurrence, and timed repeating plans continue to schedule
-the next reminder. The Review tab's monthly consistency calendar combines
+the next reminder. The monthly consistency calendar combines
 habit check-ins and study activity into a compact heatmap.
 
 The Today tab also lets you enable a recurring morning planning reminder and
@@ -251,12 +265,15 @@ are rescheduled after device restart or a time-zone change; pending snoozes are
 restored too. Allow notifications and exact alarms when Android asks so
 reminders can play at the chosen time.
 
-Settings also supports custom one-time alarms and alarms repeating on selected
-weekdays. These use Android's alarm-clock scheduling and the device alarm sound,
-restore after a restart or time change, ring for up to two minutes, and leave a
-quiet missed-alarm notification if they are unanswered or missed while Sylvara
-is unavailable. Exact-alarm access and notifications must be allowed in Android
-settings for reliable delivery.
+The Clock tab supports one-time alarms, daily alarms, and alarms on selected
+weekdays. Its full-screen editor lets you choose the date, label, alarm sound,
+and a 5-, 10-, 15-, 20-, or 30-minute snooze. One-time alarms are always removed
+from the alarm list as soon as they ring; repeating alarms can optionally be
+removed after ringing. Alarms use Android's alarm-clock scheduling and ring
+without vibration. They restore after a restart or time change, ring for up to
+two minutes, and leave a quiet missed-alarm notification if they are unanswered
+or missed while Sylvara is unavailable. Exact-alarm access and notifications
+must be allowed in Android settings for reliable delivery.
 
 Timed plans also receive their own notification at the planned time, using the
 device's default notification sound. Each activity notification includes

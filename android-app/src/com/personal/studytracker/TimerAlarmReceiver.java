@@ -7,8 +7,6 @@ import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Build;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.util.Log;
 
 import java.io.IOException;
@@ -259,7 +257,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
 
     private void cuePhaseTransition(Context context) {
         BroadcastReceiver.PendingResult pendingResult = goAsync();
-        playPhaseTransitionCue(context, beepCount -> {
+        playPhaseTransitionCue(beepCount -> {
             if (beepCount != 2) {
                 Log.e(TAG, "Focus phase transition played " + beepCount + " of 2 beeps");
             }
@@ -267,13 +265,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
         });
     }
 
-    static void playPhaseTransitionCue(Context context, IntConsumer onComplete) {
-        Vibrator vibrator = context.getSystemService(Vibrator.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && vibrator != null && vibrator.hasVibrator()) {
-            vibrator.vibrate(VibrationEffect.createOneShot(
-                    160, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
+    static void playPhaseTransitionCue(IntConsumer onComplete) {
         Thread beepThread = new Thread(() -> {
             ToneGenerator toneGenerator = null;
             int beepCount = 0;

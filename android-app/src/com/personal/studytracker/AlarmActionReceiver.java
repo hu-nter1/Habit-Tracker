@@ -31,7 +31,7 @@ public final class AlarmActionReceiver extends BroadcastReceiver {
         if (ACTION_SNOOZE_USER_ALARM.equals(action)) {
             String id = intent.getStringExtra(UserAlarmScheduler.EXTRA_ALARM_ID);
             try {
-                UserAlarmScheduler.scheduleSnooze(context, id);
+                UserAlarmScheduler.scheduleSnooze(context, intent);
                 AlarmSoundService.stop(context);
             } catch (IOException | RuntimeException exception) {
                 Log.e("StudyTrackerUserAlarm", "Could not snooze the alarm", exception);

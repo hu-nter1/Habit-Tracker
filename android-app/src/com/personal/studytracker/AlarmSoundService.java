@@ -41,6 +41,12 @@ public final class AlarmSoundService extends Service {
     private String reminderKind;
     private String currentTitle;
     private String userAlarmId;
+    private String userAlarmTime;
+    private String userAlarmDate;
+    private int userAlarmRepeatDays;
+    private String userAlarmSound;
+    private int userAlarmSnoozeMinutes;
+    private boolean userAlarmDeleteAfterRinging;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -56,6 +62,18 @@ public final class AlarmSoundService extends Service {
         reminderKind = intent == null ? null : intent.getStringExtra(EXTRA_REMINDER_KIND);
         userAlarmId = intent == null ? null : intent.getStringExtra(EXTRA_USER_ALARM_ID);
         currentTitle = title == null ? "Focus timer complete" : title;
+        userAlarmTime = intent == null ? null
+                : intent.getStringExtra(UserAlarmScheduler.EXTRA_ALARM_TIME);
+        userAlarmDate = intent == null ? null
+                : intent.getStringExtra(UserAlarmScheduler.EXTRA_ALARM_DATE);
+        userAlarmRepeatDays = intent == null ? 0
+                : intent.getIntExtra(UserAlarmScheduler.EXTRA_REPEAT_DAYS, 0);
+        userAlarmSound = intent == null ? ""
+                : intent.getStringExtra(UserAlarmScheduler.EXTRA_ALARM_SOUND);
+        userAlarmSnoozeMinutes = intent == null ? 10
+                : intent.getIntExtra(UserAlarmScheduler.EXTRA_SNOOZE_MINUTES, 10);
+        userAlarmDeleteAfterRinging = intent != null && intent.getBooleanExtra(
+                UserAlarmScheduler.EXTRA_DELETE_AFTER_RINGING, false);
         String soundValue = intent == null ? null
                 : intent.getStringExtra(DailyReminderScheduler.EXTRA_SOUND);
         startForeground(NOTIFICATION_ID, buildNotification(title, message, reminder));
@@ -90,6 +108,13 @@ public final class AlarmSoundService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Intent openIntent = new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (userAlarmId != null) {
+            openIntent.putExtra(MainActivity.EXTRA_OPEN_CLOCK, true)
+                    .putExtra(MainActivity.EXTRA_CLOCK_SECTION, "Alarm");
+        } else if (!reminder) {
+            openIntent.putExtra(MainActivity.EXTRA_OPEN_CLOCK, true)
+                    .putExtra(MainActivity.EXTRA_CLOCK_SECTION, "Timer");
+        }
         PendingIntent open = PendingIntent.getActivity(this, 3, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
@@ -115,7 +140,15 @@ public final class AlarmSoundService extends Service {
         if (userAlarmId != null) {
             Intent snoozeIntent = new Intent(this, AlarmActionReceiver.class)
                     .setAction(AlarmActionReceiver.ACTION_SNOOZE_USER_ALARM)
-                    .putExtra(UserAlarmScheduler.EXTRA_ALARM_ID, userAlarmId);
+                    .putExtra(UserAlarmScheduler.EXTRA_ALARM_ID, userAlarmId)
+                    .putExtra(UserAlarmScheduler.EXTRA_ALARM_TITLE, currentTitle)
+                    .putExtra(UserAlarmScheduler.EXTRA_ALARM_TIME, userAlarmTime)
+                    .putExtra(UserAlarmScheduler.EXTRA_ALARM_DATE, userAlarmDate)
+                    .putExtra(UserAlarmScheduler.EXTRA_REPEAT_DAYS, userAlarmRepeatDays)
+                    .putExtra(UserAlarmScheduler.EXTRA_ALARM_SOUND, userAlarmSound)
+                    .putExtra(UserAlarmScheduler.EXTRA_SNOOZE_MINUTES, userAlarmSnoozeMinutes)
+                    .putExtra(UserAlarmScheduler.EXTRA_DELETE_AFTER_RINGING,
+                            userAlarmDeleteAfterRinging);
             PendingIntent snooze = PendingIntent.getBroadcast(this,
                     actionRequestCode + 1, snoozeIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -181,7 +214,9 @@ public final class AlarmSoundService extends Service {
             Context context, String alarmId, String title, String message) {
         ensureNotificationChannel(context);
         Intent openIntent = new Intent(context, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_CLOCK, true)
+                .putExtra(MainActivity.EXTRA_CLOCK_SECTION, "Alarm");
         int requestCode = alarmId == null ? MISSED_NOTIFICATION_ID : alarmId.hashCode();
         PendingIntent open = PendingIntent.getActivity(context, requestCode, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

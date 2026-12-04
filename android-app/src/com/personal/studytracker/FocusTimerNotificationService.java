@@ -265,7 +265,9 @@ public final class FocusTimerNotificationService extends Service {
         }
 
         Intent openIntent = new Intent(this, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_CLOCK, true)
+                .putExtra(MainActivity.EXTRA_CLOCK_SECTION, stopwatch ? "Stopwatch" : "Timer");
         PendingIntent open = PendingIntent.getActivity(this, 7310, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 

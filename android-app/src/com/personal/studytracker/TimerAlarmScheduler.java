@@ -161,6 +161,8 @@ final class TimerAlarmScheduler {
             PendingIntent operation, int requestCode) {
         Intent showAlarm = new Intent(context, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_CLOCK, true)
+                .putExtra(MainActivity.EXTRA_CLOCK_SECTION, "Timer")
                 .setData(android.net.Uri.parse("sylvara://timer-alarm/" + requestCode));
         PendingIntent show = PendingIntent.getActivity(context, requestCode, showAlarm,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

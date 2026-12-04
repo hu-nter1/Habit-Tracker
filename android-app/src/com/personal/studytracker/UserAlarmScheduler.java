@@ -26,11 +26,17 @@ final class UserAlarmScheduler {
     static final String EXTRA_ALARM_ID = "user_alarm_id";
     static final String EXTRA_EXPECTED_AT = "user_alarm_expected_at";
     static final String EXTRA_SNOOZE = "user_alarm_snooze";
+    static final String EXTRA_ALARM_TITLE = "user_alarm_title";
+    static final String EXTRA_ALARM_TIME = "user_alarm_time";
+    static final String EXTRA_ALARM_DATE = "user_alarm_date";
+    static final String EXTRA_REPEAT_DAYS = "user_alarm_repeat_days";
+    static final String EXTRA_ALARM_SOUND = "user_alarm_sound";
+    static final String EXTRA_SNOOZE_MINUTES = "user_alarm_snooze_minutes";
+    static final String EXTRA_DELETE_AFTER_RINGING = "user_alarm_delete_after_ringing";
     static final String PREFS = "user_alarms";
     private static final String KEY_ALARMS = "alarms";
     private static final String TAG = "StudyTrackerUserAlarm";
     private static final long MISSED_GRACE_MILLIS = 5 * 60 * 1000L;
-    private static final long SNOOZE_MILLIS = 5 * 60 * 1000L;
 
     static final class Alarm {
         final String id;
@@ -40,9 +46,13 @@ final class UserAlarmScheduler {
         final int repeatDaysMask;
         final boolean enabled;
         final long nextAtMillis;
+        final String soundUri;
+        final int snoozeMinutes;
+        final boolean deleteAfterRinging;
 
         Alarm(String id, String title, String time, String date, int repeatDaysMask,
-                boolean enabled, long nextAtMillis) {
+                boolean enabled, long nextAtMillis, String soundUri, int snoozeMinutes,
+                boolean deleteAfterRinging) {
             this.id = id;
             this.title = title;
             this.time = time;
@@ -50,10 +60,14 @@ final class UserAlarmScheduler {
             this.repeatDaysMask = repeatDaysMask;
             this.enabled = enabled;
             this.nextAtMillis = nextAtMillis;
+            this.soundUri = soundUri == null ? "" : soundUri;
+            this.snoozeMinutes = snoozeMinutes;
+            this.deleteAfterRinging = deleteAfterRinging;
         }
 
         String repeatDescription() {
             if (repeatDaysMask == 0) return date;
+            if (repeatDaysMask == 127) return "Daily";
             String[] days = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
             StringBuilder result = new StringBuilder();
             for (int i = 0; i < days.length; i++) {
@@ -76,7 +90,9 @@ final class UserAlarmScheduler {
                 Alarm alarm = new Alarm(item.getString("id"), item.getString("title"),
                         item.getString("time"), item.optString("date", ""),
                         item.optInt("repeat_days", 0), item.optBoolean("enabled", false),
-                        item.optLong("next_at", 0L));
+                        item.optLong("next_at", 0L), item.optString("sound_uri", ""),
+                        item.optInt("snooze_minutes", 10),
+                        item.optBoolean("delete_after_ringing", false));
                 validate(alarm);
                 alarms.add(alarm);
             }
@@ -89,19 +105,22 @@ final class UserAlarmScheduler {
     static Alarm create(String title, LocalTime time, LocalDate date, int repeatDaysMask) {
         return new Alarm(UUID.randomUUID().toString(),
                 title == null || title.trim().isEmpty() ? "Alarm" : title.trim(),
-                time.toString(), date.toString(), repeatDaysMask, true, 0L);
+                time.toString(), date.toString(), repeatDaysMask, true, 0L,
+                "", 10, repeatDaysMask == 0);
     }
 
     static Alarm update(Alarm alarm, String title, LocalTime time, LocalDate date,
-            int repeatDaysMask, boolean enabled) {
+            int repeatDaysMask, boolean enabled, String soundUri, int snoozeMinutes,
+            boolean deleteAfterRinging) {
         return new Alarm(alarm.id, title == null || title.trim().isEmpty()
                 ? "Alarm" : title.trim(), time.toString(), date.toString(),
-                repeatDaysMask, enabled, 0L);
+                repeatDaysMask, enabled, 0L, soundUri, snoozeMinutes, deleteAfterRinging);
     }
 
     static Alarm withEnabled(Alarm alarm, boolean enabled) {
         return new Alarm(alarm.id, alarm.title, alarm.time, alarm.date,
-                alarm.repeatDaysMask, enabled, 0L);
+                alarm.repeatDaysMask, enabled, 0L, alarm.soundUri, alarm.snoozeMinutes,
+                alarm.deleteAfterRinging);
     }
 
     static void save(Context context, Alarm alarm) throws IOException {
@@ -114,7 +133,8 @@ final class UserAlarmScheduler {
             long nextAt = nextOccurrence(alarm, System.currentTimeMillis());
             schedule(context, alarm, nextAt);
             scheduled = new Alarm(alarm.id, alarm.title, alarm.time, alarm.date,
-                    alarm.repeatDaysMask, true, nextAt);
+                    alarm.repeatDaysMask, true, nextAt, alarm.soundUri,
+                    alarm.snoozeMinutes, alarm.deleteAfterRinging);
         } else {
             cancel(context, alarm.id);
         }
@@ -146,7 +166,7 @@ final class UserAlarmScheduler {
                 AlarmSoundService.postMissedAlarmNotification(
                         context, alarm.id, alarm.title, "This alarm passed while Sylvara was unavailable.");
                 if (alarm.repeatDaysMask == 0) {
-                    alarms.set(i, withEnabled(alarm, false));
+                    alarms.remove(i--);
                     cancel(context, alarm.id);
                     changed = true;
                     continue;
@@ -156,7 +176,8 @@ final class UserAlarmScheduler {
                 nextAt = now + 1000L;
             }
             Alarm updated = new Alarm(alarm.id, alarm.title, alarm.time, alarm.date,
-                    alarm.repeatDaysMask, true, nextAt);
+                    alarm.repeatDaysMask, true, nextAt, alarm.soundUri,
+                    alarm.snoozeMinutes, alarm.deleteAfterRinging);
             schedule(context, updated, nextAt);
             if (nextAt != alarm.nextAtMillis) {
                 alarms.set(i, updated);
@@ -169,13 +190,15 @@ final class UserAlarmScheduler {
     static void onAlarm(Context context, Intent intent) throws IOException {
         String id = intent.getStringExtra(EXTRA_ALARM_ID);
         if (id == null || id.isEmpty()) return;
+        if (intent.getBooleanExtra(EXTRA_SNOOZE, false)) {
+            Alarm alarm = alarmFromIntent(intent);
+            if (alarm == null) alarm = find(getAlarms(context), id);
+            if (alarm != null) startAlarm(context, alarm, true);
+            return;
+        }
         List<Alarm> alarms = getAlarms(context);
         Alarm alarm = find(alarms, id);
         if (alarm == null) return;
-        if (intent.getBooleanExtra(EXTRA_SNOOZE, false)) {
-            startAlarm(context, alarm, true);
-            return;
-        }
         if (!alarm.enabled) return;
         long expectedAt = intent.getLongExtra(EXTRA_EXPECTED_AT, 0L);
         if (expectedAt <= 0L || expectedAt != alarm.nextAtMillis) return;
@@ -187,23 +210,26 @@ final class UserAlarmScheduler {
             startAlarm(context, alarm, false);
         }
         int index = alarms.indexOf(alarm);
-        if (alarm.repeatDaysMask == 0) {
-            alarms.set(index, withEnabled(alarm, false));
+        if (alarm.repeatDaysMask == 0 || alarm.deleteAfterRinging) {
+            alarms.remove(index);
             cancel(context, alarm.id);
         } else {
             long nextAt = nextOccurrence(alarm, now);
             Alarm updated = new Alarm(alarm.id, alarm.title, alarm.time, alarm.date,
-                    alarm.repeatDaysMask, true, nextAt);
+                    alarm.repeatDaysMask, true, nextAt, alarm.soundUri,
+                    alarm.snoozeMinutes, alarm.deleteAfterRinging);
             schedule(context, updated, nextAt);
             alarms.set(index, updated);
         }
         write(context, alarms);
     }
 
-    static void scheduleSnooze(Context context, String id) throws IOException {
-        Alarm alarm = find(getAlarms(context), id);
+    static void scheduleSnooze(Context context, Intent actionIntent) throws IOException {
+        String id = actionIntent.getStringExtra(EXTRA_ALARM_ID);
+        Alarm alarm = alarmFromIntent(actionIntent);
+        if (alarm == null && id != null) alarm = find(getAlarms(context), id);
         if (alarm == null) return;
-        long when = System.currentTimeMillis() + SNOOZE_MILLIS;
+        long when = System.currentTimeMillis() + alarm.snoozeMinutes * 60_000L;
         PendingIntent pending = receiverPendingIntent(context, alarm, when, true);
         AlarmManager manager = alarmManager(context);
         if (manager == null) throw new IOException("Android alarm service is unavailable.");
@@ -220,14 +246,23 @@ final class UserAlarmScheduler {
     }
 
     private static void startAlarm(Context context, Alarm alarm, boolean snoozed) {
-        android.net.Uri sound = android.media.RingtoneManager.getDefaultUri(
-                android.media.RingtoneManager.TYPE_ALARM);
+        android.net.Uri sound = alarm.soundUri.isEmpty()
+                ? android.media.RingtoneManager.getDefaultUri(
+                        android.media.RingtoneManager.TYPE_ALARM)
+                : android.net.Uri.parse(alarm.soundUri);
         android.content.Intent service = new android.content.Intent(
                 context, AlarmSoundService.class)
                 .putExtra(AlarmSoundService.EXTRA_TITLE, alarm.title)
                 .putExtra(AlarmSoundService.EXTRA_MESSAGE, snoozed
                         ? "Your snoozed alarm is ringing." : "Your alarm is ringing.")
                 .putExtra(AlarmSoundService.EXTRA_USER_ALARM_ID, alarm.id)
+                .putExtra(EXTRA_ALARM_TITLE, alarm.title)
+                .putExtra(EXTRA_ALARM_TIME, alarm.time)
+                .putExtra(EXTRA_ALARM_DATE, alarm.date)
+                .putExtra(EXTRA_REPEAT_DAYS, alarm.repeatDaysMask)
+                .putExtra(EXTRA_ALARM_SOUND, alarm.soundUri)
+                .putExtra(EXTRA_SNOOZE_MINUTES, alarm.snoozeMinutes)
+                .putExtra(EXTRA_DELETE_AFTER_RINGING, alarm.deleteAfterRinging)
                 .putExtra(DailyReminderScheduler.EXTRA_SOUND,
                         sound == null ? "" : sound.toString());
         try {
@@ -307,9 +342,29 @@ final class UserAlarmScheduler {
                         + (snooze ? "/snooze" : "")))
                 .putExtra(EXTRA_ALARM_ID, alarm.id)
                 .putExtra(EXTRA_EXPECTED_AT, whenMillis)
-                .putExtra(EXTRA_SNOOZE, snooze);
+                .putExtra(EXTRA_SNOOZE, snooze)
+                .putExtra(EXTRA_ALARM_TITLE, alarm.title)
+                .putExtra(EXTRA_ALARM_TIME, alarm.time)
+                .putExtra(EXTRA_ALARM_DATE, alarm.date)
+                .putExtra(EXTRA_REPEAT_DAYS, alarm.repeatDaysMask)
+                .putExtra(EXTRA_ALARM_SOUND, alarm.soundUri)
+                .putExtra(EXTRA_SNOOZE_MINUTES, alarm.snoozeMinutes)
+                .putExtra(EXTRA_DELETE_AFTER_RINGING, alarm.deleteAfterRinging);
         return PendingIntent.getBroadcast(context, requestCode(alarm.id) + (snooze ? 1 : 0),
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static Alarm alarmFromIntent(Intent intent) {
+        String id = intent.getStringExtra(EXTRA_ALARM_ID);
+        String title = intent.getStringExtra(EXTRA_ALARM_TITLE);
+        String time = intent.getStringExtra(EXTRA_ALARM_TIME);
+        String date = intent.getStringExtra(EXTRA_ALARM_DATE);
+        if (id == null || title == null || time == null || date == null) return null;
+        return new Alarm(id, title, time, date,
+                intent.getIntExtra(EXTRA_REPEAT_DAYS, 0), true, 0L,
+                intent.getStringExtra(EXTRA_ALARM_SOUND),
+                intent.getIntExtra(EXTRA_SNOOZE_MINUTES, 10),
+                intent.getBooleanExtra(EXTRA_DELETE_AFTER_RINGING, false));
     }
 
     private static void cancel(Context context, String id) {
@@ -367,6 +422,9 @@ final class UserAlarmScheduler {
                 item.put("repeat_days", alarm.repeatDaysMask);
                 item.put("enabled", alarm.enabled);
                 item.put("next_at", alarm.nextAtMillis);
+                item.put("sound_uri", alarm.soundUri);
+                item.put("snooze_minutes", alarm.snoozeMinutes);
+                item.put("delete_after_ringing", alarm.deleteAfterRinging);
                 array.put(item);
             }
         } catch (JSONException exception) {
@@ -382,6 +440,11 @@ final class UserAlarmScheduler {
         if (alarm.id == null || alarm.id.isEmpty() || alarm.title == null
                 || alarm.title.trim().isEmpty()) {
             throw new IOException("Alarm name is required.");
+        }
+        if (alarm.snoozeMinutes != 5 && alarm.snoozeMinutes != 10
+                && alarm.snoozeMinutes != 15 && alarm.snoozeMinutes != 20
+                && alarm.snoozeMinutes != 30) {
+            throw new IOException("Choose a snooze duration between 5 and 30 minutes.");
         }
         try {
             LocalTime.parse(alarm.time);
