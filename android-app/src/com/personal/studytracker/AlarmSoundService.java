@@ -143,7 +143,7 @@ public final class AlarmSoundService extends Service {
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setOngoing(true)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setContentIntent(open)
+                .setContentIntent(reminder ? open : ringing)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(message))
                 .setForegroundServiceBehavior(
                         NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)

@@ -239,12 +239,12 @@ The alarm notification can be stopped or snoozed for five minutes. Active timer
 state is stored separately in app-private preferences; the alarm is restored
 after an app/device restart, including an active five-minute snooze. Android may
 ask for notification and exact-alarm access so the timer can alert reliably
-while the app is closed. When the screen is off, the timer alarm can open the
-app using a full-screen notification if Android allows it; otherwise, tapping
-the alarm notification still opens Sylvara. When the timer alarm opens the app,
-the full-screen alarm can be snoozed with a left swipe or dismissed with a right
-swipe, without unlocking the device. The screen tracks the swipe and animates
-away when the action completes; it has no on-screen snooze or dismiss buttons.
+while the app is closed. When an alarm is ringing, tapping its notification
+opens the dedicated alarm screen instead of the app tabs, whether the phone is
+locked or unlocked. Android may restrict automatically opening it over the lock
+screen; tapping the notification still opens it. Snooze with a left swipe or
+dismiss with a right swipe. The screen tracks the swipe and animates away when
+the action completes; it has no on-screen snooze or dismiss buttons.
 Alarm playback uses the device alarm audio stream, adjusted by the hardware
 volume buttons while the alarm screen is open. Some
 phones delay alarms under battery optimization; the app asks once whether to
