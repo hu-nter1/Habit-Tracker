@@ -3,6 +3,7 @@ package com.personal.studytracker;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.GestureDetector;
@@ -29,6 +30,7 @@ public final class AlarmRingingActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         showOverLockScreen();
+        setVolumeControlStream(AudioManager.STREAM_ALARM);
         gestureDetector = new GestureDetector(this,
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override public boolean onDown(MotionEvent event) {
