@@ -5,7 +5,9 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -22,11 +24,36 @@ public final class AlarmRingingActivity extends Activity {
     private static final String MINT = "#B8E3C5";
 
     private Intent alarmIntent;
+    private GestureDetector gestureDetector;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         showOverLockScreen();
+        gestureDetector = new GestureDetector(this,
+                new GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDown(MotionEvent event) {
+                        return true;
+                    }
+
+                    @Override public boolean onFling(MotionEvent start, MotionEvent end,
+                            float velocityX, float velocityY) {
+                        float deltaX = end.getX() - start.getX();
+                        float deltaY = end.getY() - start.getY();
+                        if (Math.abs(deltaX) < dp(96)
+                                || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25f
+                                || Math.abs(velocityX) < dp(500)) {
+                            return false;
+                        }
+                        sendAlarmAction(deltaX < 0);
+                        return true;
+                    }
+                });
         render(getIntent());
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        gestureDetector.onTouchEvent(event);
+        return super.dispatchTouchEvent(event);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -106,6 +133,12 @@ public final class AlarmRingingActivity extends Activity {
         LinearLayout.LayoutParams dismissParams = matchWidthParams(dp(52));
         dismissParams.topMargin = dp(12);
         root.addView(dismiss, dismissParams);
+
+        TextView swipeHint = label("Swipe left to snooze · right to dismiss",
+                13, false, MUTED);
+        LinearLayout.LayoutParams hintParams = centeredParams(dp(40));
+        hintParams.topMargin = dp(20);
+        root.addView(swipeHint, hintParams);
 
         setContentView(root);
     }
