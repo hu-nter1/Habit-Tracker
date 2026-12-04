@@ -547,12 +547,6 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
-                && getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE)
-                        .getBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)) {
-            setShowWhenLocked(true);
-            setTurnScreenOn(true);
-        }
         try {
             store = new TrackerStore(getFilesDir());
         } catch (IOException exception) {

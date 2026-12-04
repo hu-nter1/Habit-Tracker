@@ -117,6 +117,23 @@ public final class AlarmSoundService extends Service {
         }
         PendingIntent open = PendingIntent.getActivity(this, 3, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent ringingIntent = new Intent(this, AlarmRingingActivity.class)
+                .setAction("com.personal.studytracker.action.SHOW_RINGING_ALARM")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_TITLE, title)
+                .putExtra(EXTRA_MESSAGE, message)
+                .putExtra(UserAlarmScheduler.EXTRA_ALARM_ID, userAlarmId)
+                .putExtra(UserAlarmScheduler.EXTRA_ALARM_TITLE, currentTitle)
+                .putExtra(UserAlarmScheduler.EXTRA_ALARM_TIME, userAlarmTime)
+                .putExtra(UserAlarmScheduler.EXTRA_ALARM_DATE, userAlarmDate)
+                .putExtra(UserAlarmScheduler.EXTRA_REPEAT_DAYS, userAlarmRepeatDays)
+                .putExtra(UserAlarmScheduler.EXTRA_ALARM_SOUND, userAlarmSound)
+                .putExtra(UserAlarmScheduler.EXTRA_SNOOZE_MINUTES, userAlarmSnoozeMinutes)
+                .putExtra(UserAlarmScheduler.EXTRA_DELETE_AFTER_RINGING,
+                        userAlarmDeleteAfterRinging);
+        PendingIntent ringing = PendingIntent.getActivity(this,
+                userAlarmId == null ? 4 : userAlarmId.hashCode() + 2, ringingIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -135,7 +152,7 @@ public final class AlarmSoundService extends Service {
         if (!reminder && (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
                 || (notificationManager != null
                     && notificationManager.canUseFullScreenIntent()))) {
-            notification.setFullScreenIntent(open, true);
+            notification.setFullScreenIntent(ringing, true);
         }
         if (userAlarmId != null) {
             Intent snoozeIntent = new Intent(this, AlarmActionReceiver.class)
