@@ -3,6 +3,7 @@ package com.personal.studytracker;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -35,6 +36,7 @@ final class MultiTimerStore {
         final long durationMillis;
         final long accumulatedMillis;
         final long startedAtMillis;
+        final long startedAtElapsedMillis;
         final boolean paused;
         final boolean complete;
         final boolean logged;
@@ -42,6 +44,7 @@ final class MultiTimerStore {
 
         Clock(String id, String title, boolean stopwatch, String topicId, String topicName,
                 long durationMillis, long accumulatedMillis, long startedAtMillis,
+                long startedAtElapsedMillis,
                 boolean paused, boolean complete, boolean logged, List<Long> laps) {
             this.id = id;
             this.title = title;
@@ -51,6 +54,7 @@ final class MultiTimerStore {
             this.durationMillis = durationMillis;
             this.accumulatedMillis = accumulatedMillis;
             this.startedAtMillis = startedAtMillis;
+            this.startedAtElapsedMillis = startedAtElapsedMillis;
             this.paused = paused;
             this.complete = complete;
             this.logged = logged;
@@ -63,8 +67,9 @@ final class MultiTimerStore {
 
         long elapsedMillis(long now) {
             if (stopwatch) {
-                return accumulatedMillis
-                        + (isRunning() ? Math.max(0L, now - startedAtMillis) : 0L);
+                return StopwatchTime.elapsedMillis(accumulatedMillis, startedAtMillis,
+                        startedAtElapsedMillis, now, SystemClock.elapsedRealtime(),
+                        isRunning());
             }
             return durationMillis - remainingMillis(now);
         }
@@ -104,7 +109,8 @@ final class MultiTimerStore {
             Clock clock = new Clock(id, title, stopwatch, topicId, topicName,
                     stopwatch ? 0L : durationSeconds * 1000L,
                     stopwatch ? 0L : durationSeconds * 1000L,
-                    now, false, false, false, new ArrayList<>());
+                    now, SystemClock.elapsedRealtime(), false, false, false,
+                    new ArrayList<>());
             clocks.add(clock);
             write(context, clocks);
             if (!stopwatch) schedule(context, clock);
@@ -117,7 +123,8 @@ final class MultiTimerStore {
         Clock clock = update(context, id, value -> new Clock(value.id, value.title, value.stopwatch,
                 value.topicId, value.topicName, value.durationMillis,
                 value.stopwatch ? value.elapsedMillis(now) : value.remainingMillis(now),
-                value.startedAtMillis, true, value.complete, value.logged,
+                value.startedAtMillis, value.startedAtElapsedMillis,
+                true, value.complete, value.logged,
                 new ArrayList<>(value.laps)));
         if (!clock.stopwatch) cancel(context, clock.id);
         FocusTimerNotificationService.sync(context);
@@ -127,7 +134,8 @@ final class MultiTimerStore {
     static Clock resume(Context context, String id, long now) {
         Clock clock = update(context, id, value -> new Clock(value.id, value.title,
                 value.stopwatch, value.topicId, value.topicName, value.durationMillis,
-                value.accumulatedMillis, now, false, value.complete,
+                value.accumulatedMillis, now, SystemClock.elapsedRealtime(),
+                false, value.complete,
                 value.logged,
                 new ArrayList<>(value.laps)));
         if (!clock.stopwatch) schedule(context, clock);
@@ -141,6 +149,7 @@ final class MultiTimerStore {
             laps.add(clock.elapsedMillis(now));
             return new Clock(clock.id, clock.title, true, clock.topicId, clock.topicName,
                     0L, clock.accumulatedMillis, clock.startedAtMillis,
+                    clock.startedAtElapsedMillis,
                     clock.paused, clock.complete, clock.logged, laps);
         });
     }
@@ -154,7 +163,8 @@ final class MultiTimerStore {
         Clock clock = update(context, id, value -> new Clock(value.id, value.title,
                 value.stopwatch, value.topicId, value.topicName, value.durationMillis,
                 value.stopwatch ? value.elapsedMillis(now) : value.durationMillis,
-                value.startedAtMillis, true, true, logged,
+                value.startedAtMillis, value.startedAtElapsedMillis,
+                true, true, logged,
                 new ArrayList<>(value.laps)));
         cancel(context, clock.id);
         FocusTimerNotificationService.sync(context);
@@ -299,6 +309,7 @@ final class MultiTimerStore {
                         value.getBoolean("stopwatch"), value.optString("topic_id", ""),
                         value.optString("topic_name", ""), value.getLong("duration"),
                         value.getLong("accumulated"), value.getLong("started_at"),
+                        value.optLong("started_at_elapsed", 0L),
                         value.getBoolean("paused"), value.getBoolean("complete"),
                         value.optBoolean("logged", false), laps));
             }
@@ -346,6 +357,7 @@ final class MultiTimerStore {
                         .put("duration", clock.durationMillis)
                         .put("accumulated", clock.accumulatedMillis)
                         .put("started_at", clock.startedAtMillis)
+                        .put("started_at_elapsed", clock.startedAtElapsedMillis)
                         .put("paused", clock.paused)
                         .put("complete", clock.complete)
                         .put("logged", clock.logged);

@@ -217,7 +217,9 @@ A date-specific habit list can replace the normal weekday schedule for one
 selected date; clearing that override restores the weekday schedule.
 The Clock tab provides one focus clock at a time. Its Timer and Stopwatch
 sections share the focus-session controls; the stopwatch supports laps and can
-be saved as a study session. Stopwatch state persists across app restarts.
+be saved as a study session. Stopwatch state persists across app restarts and
+uses Android's monotonic clock so manual changes to the device time do not
+change the elapsed duration.
 The Study tab is for focus-session history and reading logs. Use **Open timer**
 to return to the Clock page. To keep Study compact, focus-session history,
 the reading-log form, and reading history start collapsed. Each section can be
@@ -246,9 +248,12 @@ screen; tapping the notification still opens it. Swipe up to dismiss or down
 to snooze. The screen tracks the swipe and animates away when the action
 completes; it has no on-screen snooze or dismiss buttons.
 Alarm playback uses the device alarm audio stream, adjusted by the hardware
-volume buttons while the alarm screen is open. Some
-phones delay alarms under battery optimization; the app asks once whether to
-allow unrestricted background use when starting a timer. Full-screen alarm
+volume buttons while the alarm screen is open. Some phones apply extra
+manufacturer background restrictions beyond Android battery optimization. On
+TECNO, Infinix, and other Transsion phones, allow Sylvara to run in the
+background and auto-start in Phone Master, and exclude it from App Freeze or
+hibernation. Sylvara explains this when a countdown timer is first started.
+Full-screen alarm
 access may also need to be enabled in Android settings; the app explains this
 option once when it is unavailable. If not dismissed or snoozed, alarm sound
 and its notification stop automatically after two minutes.

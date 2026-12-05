@@ -24,6 +24,7 @@ import android.os.Bundle;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
@@ -118,6 +119,8 @@ public final class MainActivity extends AppCompatActivity {
     private static final String PREFS_APP_ONBOARDING = "app_onboarding";
     private static final String KEY_TIMER_BATTERY_PROMPT_HANDLED =
             "timer_battery_prompt_handled";
+    private static final String KEY_TRANSSION_TIMER_NOTICE_HANDLED =
+            "transsion_timer_notice_handled";
     private static final String KEY_TIMER_FULLSCREEN_PROMPT_HANDLED =
             "timer_fullscreen_prompt_handled";
     private static final int REQUEST_GOOGLE_SIGN_IN = 4113;
@@ -260,6 +263,7 @@ public final class MainActivity extends AppCompatActivity {
                 }
             };
     private long timerStartMillis;
+    private long timerStartElapsedMillis;
     private long timerSessionStartMillis;
     private long timerEndMillis;
     private long timerPausedRemainingMillis;
@@ -877,6 +881,8 @@ public final class MainActivity extends AppCompatActivity {
         timerRunning = prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false);
         timerPaused = prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false);
         timerStartMillis = prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, 0L);
+        timerStartElapsedMillis = prefs.getLong(
+                TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, 0L);
         timerSessionStartMillis = prefs.getLong(
                 TimerAlarmScheduler.KEY_SESSION_START_MILLIS, timerStartMillis);
         timerEndMillis = prefs.getLong(TimerAlarmScheduler.KEY_END_MILLIS, 0L);
@@ -909,6 +915,27 @@ public final class MainActivity extends AppCompatActivity {
         cycleModeSelected = timerCycleEnabled;
         timerStopwatch = prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false);
         stopwatchMode = prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH_MODE, false);
+        if (timerRunning && !timerPaused && timerStopwatch) {
+            long nowMillis = System.currentTimeMillis();
+            long nowElapsedMillis = SystemClock.elapsedRealtime();
+            if (timerStartElapsedMillis <= 0L
+                    || nowElapsedMillis < timerStartElapsedMillis) {
+                timerElapsedMillis = StopwatchTime.elapsedMillis(timerElapsedMillis,
+                        timerStartMillis, timerStartElapsedMillis, nowMillis,
+                        nowElapsedMillis, true);
+                timerElapsedSeconds = (int) Math.min(
+                        Integer.MAX_VALUE, timerElapsedMillis / 1000L);
+                timerStartMillis = nowMillis;
+                timerStartElapsedMillis = nowElapsedMillis;
+                prefs.edit()
+                        .putLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS, timerElapsedMillis)
+                        .putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, timerElapsedSeconds)
+                        .putLong(TimerAlarmScheduler.KEY_START_MILLIS, timerStartMillis)
+                        .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS,
+                                timerStartElapsedMillis)
+                        .apply();
+            }
+        }
         boolean topicIdStillExists = false;
         for (TrackerStore.Topic topic : store.getTopics()) {
             if (topic.id.equals(timerTopicIdValue)) {
@@ -4934,10 +4961,58 @@ public final class MainActivity extends AppCompatActivity {
                     : "A timer is already running or saved.", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!stopwatch && showTranssionTimerNotice(() ->
+                createMultiClockNow(title, false, durationSeconds, topicId, topicName))) {
+            return;
+        }
         MultiTimerStore.createWithDurationSeconds(this, title, stopwatch, durationSeconds,
                 topicId, topicName,
                 System.currentTimeMillis());
         render();
+    }
+
+    private boolean showTranssionTimerNotice(Runnable startTimer) {
+        String deviceName = (Build.MANUFACTURER + " " + Build.BRAND)
+                .toLowerCase(Locale.ROOT);
+        if (!deviceName.contains("tecno") && !deviceName.contains("infinix")
+                && !deviceName.contains("transsion")) {
+            return false;
+        }
+        SharedPreferences onboarding = getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE);
+        if (onboarding.getBoolean(KEY_TRANSSION_TIMER_NOTICE_HANDLED, false)) return false;
+
+        new AlertDialog.Builder(this)
+                .setTitle("Prevent Phone Master from delaying timers")
+                .setMessage("This TECNO/Transsion phone can freeze Sylvara and delay timer alarms "
+                        + "until the app is opened. In Phone Master, allow Sylvara to run in the "
+                        + "background and auto-start, and exclude it from App Freeze or "
+                        + "hibernation. Android battery settings alone may not change Phone "
+                        + "Master's restrictions.")
+                .setNegativeButton("Start anyway", (dialog, which) -> {
+                    onboarding.edit()
+                            .putBoolean(KEY_TRANSSION_TIMER_NOTICE_HANDLED, true).apply();
+                    startTimer.run();
+                })
+                .setPositiveButton("Open Phone Master", (dialog, which) -> {
+                    Intent launch = getPackageManager()
+                            .getLaunchIntentForPackage("com.transsion.phonemaster");
+                    if (launch == null) {
+                        launch = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + getPackageName()));
+                    }
+                    try {
+                        startActivity(launch);
+                    } catch (RuntimeException exception) {
+                        Log.e(TAG, "Could not open Phone Master settings", exception);
+                        Toast.makeText(this,
+                                "In Phone Master, allow Sylvara in the background and exclude "
+                                        + "it from App Freeze or hibernation.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNeutralButton("Cancel", null)
+                .show();
+        return true;
     }
 
     private boolean hasMultiClock(boolean stopwatch) {
@@ -5836,6 +5911,7 @@ public final class MainActivity extends AppCompatActivity {
                 .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                 .putLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS, 0L)
+                .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, 0L)
                 .putString(TimerAlarmScheduler.KEY_STOPWATCH_LAPS, "")
                 .remove(TimerAlarmScheduler.KEY_TOKEN)
                 .apply();
@@ -5847,6 +5923,7 @@ public final class MainActivity extends AppCompatActivity {
         timerLaps.clear();
         timerPausedRemainingMillis = 0L;
         timerStartMillis = 0L;
+        timerStartElapsedMillis = 0L;
         timerEndMillis = 0L;
         timerDurationSeconds = 0;
         handler.removeCallbacks(timerTick);
@@ -6761,6 +6838,7 @@ public final class MainActivity extends AppCompatActivity {
                     Toast.LENGTH_SHORT).show();
             return;
         }
+        if (showTranssionTimerNotice(this::startTimer)) return;
         timerDurationSeconds = selectedSeconds;
         timerStopwatch = false;
         timerCycleEnabled = false;
@@ -6773,6 +6851,7 @@ public final class MainActivity extends AppCompatActivity {
         timerLaps.clear();
         TimerAlarmScheduler.cancelSnooze(this);
         timerStartMillis = System.currentTimeMillis();
+        timerStartElapsedMillis = SystemClock.elapsedRealtime();
         timerSessionStartMillis = timerStartMillis;
         timerEndMillis = timerStartMillis + timerDurationSeconds * 1000L;
         timerTopicValue = timerTopic.getText().toString().trim();
@@ -6785,6 +6864,8 @@ public final class MainActivity extends AppCompatActivity {
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                 .putString(TimerAlarmScheduler.KEY_TOKEN, timerToken)
                 .putLong(TimerAlarmScheduler.KEY_START_MILLIS, timerStartMillis)
+                .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS,
+                        timerStartElapsedMillis)
                 .putLong(TimerAlarmScheduler.KEY_SESSION_START_MILLIS, timerSessionStartMillis)
                 .putLong(TimerAlarmScheduler.KEY_END_MILLIS, timerEndMillis)
                 .putInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, timerDurationSeconds)
@@ -6825,6 +6906,7 @@ public final class MainActivity extends AppCompatActivity {
         TimerAlarmScheduler.cancelTimer(this);
         TimerAlarmScheduler.cancelSnooze(this);
         timerStartMillis = System.currentTimeMillis();
+        timerStartElapsedMillis = SystemClock.elapsedRealtime();
         timerSessionStartMillis = timerStartMillis;
         timerEndMillis = 0L;
         timerTopicValue = timerTopic.getText().toString().trim();
@@ -6839,6 +6921,8 @@ public final class MainActivity extends AppCompatActivity {
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                 .putString(TimerAlarmScheduler.KEY_TOKEN, timerToken)
                 .putLong(TimerAlarmScheduler.KEY_START_MILLIS, timerStartMillis)
+                .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS,
+                        timerStartElapsedMillis)
                 .putLong(TimerAlarmScheduler.KEY_SESSION_START_MILLIS, timerSessionStartMillis)
                 .putLong(TimerAlarmScheduler.KEY_END_MILLIS, 0L)
                 .putInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, 0)
@@ -6888,6 +6972,7 @@ public final class MainActivity extends AppCompatActivity {
     private void resumeTimer() {
         if (!timerRunning || !timerPaused) return;
         timerStartMillis = System.currentTimeMillis();
+        timerStartElapsedMillis = SystemClock.elapsedRealtime();
         timerPaused = false;
         if (!timerStopwatch) {
             timerEndMillis = timerStartMillis + timerPausedRemainingMillis;
@@ -6895,6 +6980,8 @@ public final class MainActivity extends AppCompatActivity {
         getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
                 .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
                 .putLong(TimerAlarmScheduler.KEY_START_MILLIS, timerStartMillis)
+                .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS,
+                        timerStartElapsedMillis)
                 .putLong(TimerAlarmScheduler.KEY_SESSION_START_MILLIS, timerSessionStartMillis)
                 .putLong(TimerAlarmScheduler.KEY_END_MILLIS, timerEndMillis)
                 .apply();
@@ -6910,9 +6997,10 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private long activeStopwatchMillis(long now) {
-        long currentSegment = timerPaused ? 0L : Math.max(0L, now - timerStartMillis);
         return Math.min((long) Integer.MAX_VALUE * 1000L,
-                timerElapsedMillis + currentSegment);
+                StopwatchTime.elapsedMillis(timerElapsedMillis, timerStartMillis,
+                        timerStartElapsedMillis, now, SystemClock.elapsedRealtime(),
+                        !timerPaused));
     }
 
     private long remainingTimerSeconds(long now) {
@@ -6939,6 +7027,7 @@ public final class MainActivity extends AppCompatActivity {
                     .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
                     .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
                     .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                    .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, 0L)
                     .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
                     .apply();
             FocusTimerNotificationService.sync(this);
@@ -6977,6 +7066,7 @@ public final class MainActivity extends AppCompatActivity {
                     .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
                     .putBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)
                     .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                    .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, 0L)
                     .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
                     .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
                     .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
@@ -7294,13 +7384,13 @@ public final class MainActivity extends AppCompatActivity {
         long now = System.currentTimeMillis();
         long elapsedMillis;
         if (prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false)) {
-            elapsedMillis = Math.max(0L, prefs.getLong(
-                    TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
-                    prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L));
-            if (!prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false)) {
-                elapsedMillis += Math.max(0L, now - prefs.getLong(
-                        TimerAlarmScheduler.KEY_START_MILLIS, now));
-            }
+            elapsedMillis = StopwatchTime.elapsedMillis(
+                    prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                            prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L),
+                    prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, now),
+                    prefs.getLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, 0L),
+                    now, SystemClock.elapsedRealtime(),
+                    !prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false));
         } else {
             int duration = prefs.getInt(TimerAlarmScheduler.KEY_DURATION_SECONDS, 0);
             long remaining = prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false)

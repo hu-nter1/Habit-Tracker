@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.IOException;
@@ -261,6 +262,8 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                 .putString(TimerAlarmScheduler.KEY_TOKEN, token)
                 .putLong(TimerAlarmScheduler.KEY_START_MILLIS, now)
+                .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS,
+                        SystemClock.elapsedRealtime())
                 .putLong(TimerAlarmScheduler.KEY_SESSION_START_MILLIS, now)
                 .putLong(TimerAlarmScheduler.KEY_END_MILLIS, now + durationSeconds * 1000L)
                 .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)
@@ -309,6 +312,8 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                 .putString(TimerAlarmScheduler.KEY_TOKEN, token)
                 .putLong(TimerAlarmScheduler.KEY_START_MILLIS, now)
+                .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS,
+                        SystemClock.elapsedRealtime())
                 .putLong(TimerAlarmScheduler.KEY_SESSION_START_MILLIS, now)
                 .putLong(TimerAlarmScheduler.KEY_END_MILLIS, now + durationSeconds * 1000L)
                 .putLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)

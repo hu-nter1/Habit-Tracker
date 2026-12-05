@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
@@ -271,8 +272,14 @@ public final class FocusTimerNotificationService extends Service {
             title = prefs.getString(TimerAlarmScheduler.KEY_TOPIC, "").trim();
             if (title.isEmpty()) title = "Sylvara";
             if (stopwatch) {
-                int elapsedSeconds = prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0);
-                when = startMillis - elapsedSeconds * 1000L;
+                long elapsedMillis = StopwatchTime.elapsedMillis(
+                        prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                                prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                                        * 1000L),
+                        startMillis,
+                        prefs.getLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, 0L),
+                        now, SystemClock.elapsedRealtime(), !paused);
+                when = StopwatchTime.notificationStartTime(elapsedMillis, now);
                 text = paused ? "Stopwatch paused" : "Stopwatch";
             } else {
                 long endMillis = prefs.getLong(TimerAlarmScheduler.KEY_END_MILLIS, now);
@@ -329,9 +336,10 @@ public final class FocusTimerNotificationService extends Service {
             if (!stopwatch) {
                 notification.setContentText("Timer paused · " + formatDuration(when));
             } else {
-                int elapsedSeconds = prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0);
                 notification.setContentText("Stopwatch paused · "
-                        + formatDuration(elapsedSeconds * 1000L));
+                        + formatDuration(prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                                prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                                        * 1000L)));
             }
         } else if (!paused) {
             notification.setWhen(when).setUsesChronometer(true);
@@ -379,10 +387,13 @@ public final class FocusTimerNotificationService extends Service {
         boolean paused = prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false);
         long millis;
         if (stopwatch) {
-            long start = prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, now);
-            long elapsed = prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
-                    prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L);
-            millis = elapsed + (paused ? 0L : Math.max(0L, now - start));
+            millis = StopwatchTime.elapsedMillis(
+                    prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                            prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                                    * 1000L),
+                    prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, now),
+                    prefs.getLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, 0L),
+                    now, SystemClock.elapsedRealtime(), !paused);
         } else {
             millis = paused
                     ? prefs.getLong(TimerAlarmScheduler.KEY_PAUSED_REMAINING_MILLIS, 0L)

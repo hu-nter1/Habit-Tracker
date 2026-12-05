@@ -18,6 +18,7 @@ final class TimerAlarmScheduler {
     static final String KEY_SNOOZE_END_MILLIS = "snooze_end_millis";
     static final String KEY_TOKEN = "token";
     static final String KEY_START_MILLIS = "start_millis";
+    static final String KEY_START_ELAPSED_MILLIS = "start_elapsed_millis";
     static final String KEY_SESSION_START_MILLIS = "session_start_millis";
     static final String KEY_END_MILLIS = "end_millis";
     static final String KEY_DURATION_SECONDS = "duration_seconds";

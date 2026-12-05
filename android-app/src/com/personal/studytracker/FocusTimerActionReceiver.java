@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -32,6 +33,7 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
         }
 
         long now = System.currentTimeMillis();
+        long nowElapsed = SystemClock.elapsedRealtime();
         boolean paused = prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false);
         boolean stopwatch = prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false);
         boolean cycleBreak = prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false);
@@ -63,11 +65,13 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
             SharedPreferences.Editor edit = prefs.edit()
                     .putBoolean(TimerAlarmScheduler.KEY_PAUSED, true);
             if (stopwatch) {
-                long segment = Math.max(0L, now - prefs.getLong(
-                        TimerAlarmScheduler.KEY_START_MILLIS, now));
-                long elapsedMillis = prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
-                        prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0) * 1000L)
-                        + segment;
+                long elapsedMillis = StopwatchTime.elapsedMillis(
+                        prefs.getLong(TimerAlarmScheduler.KEY_ELAPSED_MILLIS,
+                                prefs.getInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS, 0)
+                                        * 1000L),
+                        prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, now),
+                        prefs.getLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, 0L),
+                        now, nowElapsed, true);
                 long elapsed = elapsedMillis / 1000L;
                 edit.putInt(TimerAlarmScheduler.KEY_ELAPSED_SECONDS,
                         (int) Math.min(Integer.MAX_VALUE, elapsed))
@@ -86,7 +90,8 @@ public final class FocusTimerActionReceiver extends BroadcastReceiver {
             String token = prefs.getString(TimerAlarmScheduler.KEY_TOKEN, "");
             SharedPreferences.Editor edit = prefs.edit()
                     .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
-                    .putLong(TimerAlarmScheduler.KEY_START_MILLIS, now);
+                    .putLong(TimerAlarmScheduler.KEY_START_MILLIS, now)
+                    .putLong(TimerAlarmScheduler.KEY_START_ELAPSED_MILLIS, nowElapsed);
             if (!stopwatch) {
                 long endAt = now + remaining;
                 edit.putLong(TimerAlarmScheduler.KEY_END_MILLIS, endAt);
