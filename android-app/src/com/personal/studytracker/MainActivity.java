@@ -2590,7 +2590,8 @@ public final class MainActivity extends AppCompatActivity {
             TextView timeText = text(formattedTime, 26, true);
             timeText.setTextColor(alarm.enabled
                     ? Color.parseColor(PAGE_TEXT) : Color.parseColor("#8C9B91"));
-            timeText.setContentDescription("Alarm time " + formattedTime);
+            timeText.setContentDescription("Alarm time " + formattedTime
+                    + ". Long press for edit or delete options.");
             timeRow.addView(timeText, new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
@@ -2654,35 +2655,41 @@ public final class MainActivity extends AppCompatActivity {
             details.setSingleLine(true);
             details.setEllipsize(android.text.TextUtils.TruncateAt.END);
             details.setTextColor(Color.parseColor("#B6CCBD"));
+            details.setContentDescription(alarm.title + ", " + repeat
+                    + ". Long press for edit or delete options.");
             detailsRow.addView(details, new LinearLayout.LayoutParams(
                     0, dp(36), 1));
 
-            MaterialButton more = miniButton("");
-            stylePageOutlinedButton(more);
-            more.setIcon(getDrawable(R.drawable.ic_action_more));
-            more.setIconTint(buttonStateColors(PAGE_TEXT, "#9AAF9F"));
-            more.setContentDescription("More options for " + alarm.title);
-            more.setOnClickListener(view -> {
-                PopupMenu menu = new PopupMenu(this, more);
-                menu.getMenu().add("Edit");
-                menu.getMenu().add("Delete");
-                menu.setOnMenuItemClickListener(item -> {
-                    if ("Edit".contentEquals(item.getTitle())) {
-                        showUserAlarmEditor(alarm);
-                    } else {
-                        confirmDeleteUserAlarm(alarm);
-                    }
-                    return true;
-                });
-                menu.show();
-            });
-            detailsRow.addView(more, new LinearLayout.LayoutParams(dp(44), dp(40)));
             alarmCard.addView(detailsRow);
+            View.OnLongClickListener showAlarmOptions = view -> {
+                showUserAlarmMenu(alarm, view);
+                return true;
+            };
+            alarmCard.setOnLongClickListener(showAlarmOptions);
+            timeRow.setOnLongClickListener(showAlarmOptions);
+            timeText.setOnLongClickListener(showAlarmOptions);
+            detailsRow.setOnLongClickListener(showAlarmOptions);
+            details.setOnLongClickListener(showAlarmOptions);
 
             LinearLayout.LayoutParams params = cardParams();
             params.setMargins(0, dp(8), 0, 0);
             parent.addView(alarmCard, params);
         }
+    }
+
+    private void showUserAlarmMenu(UserAlarmScheduler.Alarm alarm, View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("Edit");
+        menu.getMenu().add("Delete");
+        menu.setOnMenuItemClickListener(item -> {
+            if ("Edit".contentEquals(item.getTitle())) {
+                showUserAlarmEditor(alarm);
+            } else {
+                confirmDeleteUserAlarm(alarm);
+            }
+            return true;
+        });
+        menu.show();
     }
 
     private void confirmDeleteUserAlarm(UserAlarmScheduler.Alarm alarm) {
@@ -4167,21 +4174,19 @@ public final class MainActivity extends AppCompatActivity {
             tile.setTextSize(12);
             tile.setMinWidth(0);
             tile.setContentDescription("Set timer preset " + preset[0] + ", "
-                    + formatClock(seconds));
+                    + formatClock(seconds) + ". Long press for edit or delete options.");
             tile.setOnClickListener(view -> {
                 timerHoursPicker.setValue(seconds / 3600);
                 timerMinutePicker.setValue((seconds / 60) % 60);
                 timerSecondPicker.setValue(seconds % 60);
                 updateTimerPreview();
             });
-            presetTile.addView(tile, new LinearLayout.LayoutParams(0, dp(76), 1));
-            MaterialButton more = miniButton("⋮");
-            stylePageOutlinedButton(more);
-            more.setTextSize(18);
-            more.setContentDescription("Edit or delete " + preset[0] + " preset");
-            more.setOnClickListener(view ->
-                    showTimerPresetMenu(presetIndex, more));
-            presetTile.addView(more, new LinearLayout.LayoutParams(dp(42), dp(76)));
+            tile.setOnLongClickListener(view -> {
+                showTimerPresetMenu(presetIndex, tile);
+                return true;
+            });
+            presetTile.addView(tile, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(76)));
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(dp(174),
                     dp(76));
             tileParams.setMargins(0, 0, dp(8), 0);
