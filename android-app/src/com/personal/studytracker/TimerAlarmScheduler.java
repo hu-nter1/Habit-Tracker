@@ -45,7 +45,6 @@ final class TimerAlarmScheduler {
     static final String KEY_DISTRACTIONS = "distractions";
     static final String KEY_PENDING_RECAP_ID = "pending_recap_id";
     static final String KEY_CURRICULUM_STEP = "curriculum_step";
-    static final String KEY_SOUND = "sound";
     static final String EXTRA_KIND = "kind";
     static final String EXTRA_TOKEN = "token";
     static final String KIND_TIMER = "timer";
@@ -106,19 +105,6 @@ final class TimerAlarmScheduler {
                 .putExtra(EXTRA_KIND, KIND_TIMER)
                 .putExtra(EXTRA_TOKEN, token);
         schedule(context, endAtMillis, intent, TIMER_REQUEST, true);
-    }
-
-    static void scheduleSnooze(Context context) {
-        scheduleSnooze(context, System.currentTimeMillis() + 5 * 60 * 1000L);
-    }
-
-    static void scheduleSnooze(Context context, long snoozeAtMillis) {
-        Intent intent = new Intent(context, TimerAlarmReceiver.class)
-                .putExtra(EXTRA_KIND, KIND_SNOOZE);
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putLong(KEY_SNOOZE_END_MILLIS, snoozeAtMillis).apply();
-        schedule(context, Math.max(System.currentTimeMillis(), snoozeAtMillis),
-                intent, SNOOZE_REQUEST, true);
     }
 
     static void cancelTimer(Context context) {

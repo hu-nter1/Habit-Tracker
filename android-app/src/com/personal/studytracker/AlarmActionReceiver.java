@@ -52,11 +52,7 @@ public final class AlarmActionReceiver extends BroadcastReceiver {
             AlarmSoundService.stop(context);
             return;
         }
-        if (ACTION_SNOOZE.equals(action)) {
-            TimerAlarmScheduler.scheduleSnooze(context);
-        } else {
-            TimerAlarmScheduler.cancelSnooze(context);
-        }
+        TimerAlarmScheduler.cancelSnooze(context);
         context.getSharedPreferences(TimerAlarmScheduler.PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false).apply();
         AlarmSoundService.stop(context);

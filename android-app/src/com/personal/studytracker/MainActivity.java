@@ -121,8 +121,6 @@ public final class MainActivity extends AppCompatActivity {
             "timer_battery_prompt_handled";
     private static final String KEY_TRANSSION_TIMER_NOTICE_HANDLED =
             "transsion_timer_notice_handled";
-    private static final String KEY_TIMER_FULLSCREEN_PROMPT_HANDLED =
-            "timer_fullscreen_prompt_handled";
     private static final int REQUEST_GOOGLE_SIGN_IN = 4113;
     private static final int ACTION_BUTTON_HEIGHT_DP = 48;
     private static final String[] TABS = {
@@ -221,7 +219,6 @@ public final class MainActivity extends AppCompatActivity {
     private boolean timerTopicOverridden;
     private boolean topicManagementMode;
     private boolean cycleModeSelected;
-    private boolean skipFullScreenAlarmPrompt;
     private boolean skipBatteryOptimizationPrompt;
     private boolean startTimerAfterBatterySettings;
     private boolean skipMultiClockBatteryPrompt;
@@ -343,7 +340,6 @@ public final class MainActivity extends AppCompatActivity {
     private static final int REQUEST_MORNING_RINGTONE = 4104;
     private static final int REQUEST_EVENING_RINGTONE = 4105;
     private static final int REQUEST_PLAN_NOTIFICATIONS = 4106;
-    private static final int REQUEST_TIMER_RINGTONE = 4107;
     private static final int REQUEST_WEEKLY_NOTIFICATIONS = 4110;
     private static final int REQUEST_USER_ALARM_NOTIFICATIONS = 4114;
     private static final int REQUEST_ALARM_RINGTONE = 4115;
@@ -409,64 +405,6 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void openFullScreenAlarmSettings() {
-        try {
-            startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                    Uri.parse("package:" + getPackageName())));
-        } catch (RuntimeException exception) {
-            Log.e(TAG, "Could not open full-screen alarm settings", exception);
-            Toast.makeText(this,
-                    "Allow full-screen notifications for Sylvara in app settings.",
-                    Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void dismissAlarm() {
-        getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
-                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
-                .apply();
-        TimerAlarmScheduler.cancelSnooze(this);
-        AlarmSoundService.stop(this);
-        render();
-    }
-
-    private void snoozeTimerAlarm() {
-        getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
-                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
-                .apply();
-        TimerAlarmScheduler.scheduleSnooze(this);
-        AlarmSoundService.stop(this);
-        Toast.makeText(this, "Focus alarm snoozed for 5 minutes.",
-                Toast.LENGTH_SHORT).show();
-        render();
-    }
-
-    private boolean isTimerAlarmRinging() {
-        return getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE)
-                .getBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false);
-    }
-
-    private void renderTimerAlarmControls() {
-        if (!isTimerAlarmRinging()) return;
-        LinearLayout alarmCard = addCardBody(content, Color.parseColor(AMBER));
-        alarmCard.addView(text("Your focus session is complete", 16, true));
-        LinearLayout actions = row();
-        MaterialButton dismiss = primaryButton();
-        dismiss.setText("Dismiss alarm");
-        dismiss.setOnClickListener(view -> dismissAlarm());
-        actions.addView(dismiss, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        MaterialButton snooze = outlinedButton();
-        stylePageOutlinedButton(snooze);
-        snooze.setText("Snooze 5 min");
-        LinearLayout.LayoutParams snoozeParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        snoozeParams.setMarginStart(dp(8));
-        actions.addView(snooze, snoozeParams);
-        snooze.setOnClickListener(view -> snoozeTimerAlarm());
-        alarmCard.addView(actions);
-    }
-
     private final Runnable timerTick = new Runnable() {
         @Override public void run() {
             if (!timerRunning || timerStatus == null) return;
@@ -494,13 +432,6 @@ public final class MainActivity extends AppCompatActivity {
                     reloadStore();
                     restoreTimerState();
                     render();
-                    return;
-                }
-                if (!alarmNotificationsAvailable()) {
-                    stopTimer();
-                    Toast.makeText(MainActivity.this,
-                            "Notifications are off. Your session was saved without an alarm.",
-                            Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (!stopwatchPanelSelected) timerStatus.setText("Finishing your session…");
@@ -850,15 +781,6 @@ public final class MainActivity extends AppCompatActivity {
                         : Uri.parse(alarmEditorSound);
                 alarmEditorSoundValue.setText(getRingtoneTitle(displayed));
             }
-        } else if (requestCode == REQUEST_TIMER_RINGTONE && resultCode == RESULT_OK) {
-            Uri sound = data == null ? null
-                    : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
-            getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
-                    .putString(TimerAlarmScheduler.KEY_SOUND,
-                            sound == null ? "" : sound.toString())
-                    .apply();
-            Toast.makeText(this, "Focus timer sound saved", Toast.LENGTH_SHORT).show();
-            if (isFocusClockVisible()) render();
         } else if ((requestCode == REQUEST_MORNING_RINGTONE
                 || requestCode == REQUEST_EVENING_RINGTONE) && resultCode == RESULT_OK) {
             Uri sound = data == null ? null
@@ -878,6 +800,11 @@ public final class MainActivity extends AppCompatActivity {
     private void restoreTimerState() {
         android.content.SharedPreferences prefs = getSharedPreferences(
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE);
+        if (prefs.getBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                || prefs.getLong(TimerAlarmScheduler.KEY_SNOOZE_END_MILLIS, 0L) > 0L) {
+            TimerAlarmScheduler.cancelSnooze(this);
+            prefs.edit().putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false).apply();
+        }
         timerRunning = prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false);
         timerPaused = prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false);
         timerStartMillis = prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, 0L);
@@ -1165,7 +1092,6 @@ public final class MainActivity extends AppCompatActivity {
         pageHeader(greeting() + ",", today.format(
                 DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())));
         renderNextTopicNudge();
-        renderTimerAlarmControls();
 
         List<TrackerStore.Habit> habits = store.getHabits();
         List<TrackerStore.Habit> scheduledHabits = store.getHabitsScheduledOn(today);
@@ -1499,23 +1425,6 @@ public final class MainActivity extends AppCompatActivity {
             startActivityForResult(picker,
                     DailyReminderScheduler.MORNING.equals(kind)
                             ? REQUEST_MORNING_RINGTONE : REQUEST_EVENING_RINGTONE);
-        } catch (android.content.ActivityNotFoundException exception) {
-            Log.e(TAG, "No system ringtone picker is available", exception);
-            Toast.makeText(this, "This device doesn't provide a ringtone picker.",
-                    Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void chooseTimerSound(Uri currentSound) {
-        Intent picker = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
-                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
-                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentSound);
-        try {
-            startActivityForResult(picker, REQUEST_TIMER_RINGTONE);
         } catch (android.content.ActivityNotFoundException exception) {
             Log.e(TAG, "No system ringtone picker is available", exception);
             Toast.makeText(this, "This device doesn't provide a ringtone picker.",
@@ -4030,7 +3939,6 @@ public final class MainActivity extends AppCompatActivity {
             sections.addView(button, sectionParams);
         }
         content.addView(sections, cardParams());
-        renderTimerAlarmControls();
 
         switch (clockSection) {
             case "Timer":
@@ -4351,8 +4259,6 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderSessions() {
-        android.content.SharedPreferences timerPrefs = getSharedPreferences(
-                TimerAlarmScheduler.PREFS, MODE_PRIVATE);
         LinearLayout timerCard = addCardBody(content, getColor(R.color.timer_accent));
         durationIntro = text(stopwatchMode ? "Stopwatch" : "Timer", 18, true);
         durationIntro.setPadding(0, 0, 0, dp(4));
@@ -4410,42 +4316,6 @@ public final class MainActivity extends AppCompatActivity {
             timerCard.addView(topicLabel);
             timerCard.addView(timerTopic);
         }
-        String timerSoundValue = timerPrefs.getString(TimerAlarmScheduler.KEY_SOUND, "");
-        Uri timerSound = timerSoundValue.isEmpty() ? null : Uri.parse(timerSoundValue);
-        Uri displayedTimerSound = timerSound == null
-                ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : timerSound;
-        LinearLayout soundRow = row();
-        soundRow.setGravity(Gravity.CENTER_VERTICAL);
-        soundRow.setPadding(dp(14), 0, dp(12), 0);
-        soundRow.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1));
-        TextView soundLabel = text("Alarm sound", 14, true);
-        soundRow.addView(soundLabel, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        TextView soundValue = text(getRingtoneTitle(displayedTimerSound), 13, false);
-        soundValue.setSingleLine(true);
-        soundValue.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        soundRow.addView(soundValue);
-        ImageView soundChevron = new ImageView(this);
-        soundChevron.setImageResource(R.drawable.ic_action_chevron_right);
-        soundChevron.setColorFilter(Color.parseColor(PAGE_MUTED));
-        LinearLayout.LayoutParams soundChevronParams = new LinearLayout.LayoutParams(
-                dp(18), dp(18));
-        soundChevronParams.setMarginStart(dp(6));
-        soundRow.addView(soundChevron, soundChevronParams);
-        soundRow.setContentDescription("Choose timer alarm sound. "
-                + getRingtoneTitle(displayedTimerSound));
-        soundRow.setFocusable(true);
-        soundRow.setClickable(true);
-        android.graphics.drawable.Drawable soundRowShape =
-                roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1);
-        soundRow.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(
-                        Color.argb(42, 184, 227, 197)), soundRowShape, null));
-        soundRow.setOnClickListener(view -> chooseTimerSound(timerSound));
-        LinearLayout.LayoutParams soundRowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
-        soundRowParams.bottomMargin = dp(12);
-        if (!stopwatchMode) timerCard.addView(soundRow, soundRowParams);
         if (!stopwatchMode && !timerCurriculumStep.isEmpty()) {
             addCardHintTo(timerCard, "Curriculum step · " + timerCurriculumStep);
         }
@@ -4499,24 +4369,12 @@ public final class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         faceParams.setMargins(0, dp(8), 0, 0);
         updateTimerPreview();
-        if (!timerRunning) {
-            boolean ringing = isTimerAlarmRinging();
-            if (ringing) {
-                timerStatus.setText("Time's up · dismiss or snooze below");
-                timerCountdown.setText("00:00:00");
-                timerCountdown.setContentDescription("Timer complete");
-            }
-        }
-
-        boolean alarmRinging = isTimerAlarmRinging();
         timerActionButton = timerCircleButton(R.drawable.ic_action_play,
                 stopwatchMode ? "Start stopwatch" : "Start timer", true);
         timerActionButton.setOnClickListener(view -> {
-            if (alarmRinging) dismissAlarm();
-            else if (independentStopwatchView) startSelectedStudyStopwatch();
+            if (independentStopwatchView) startSelectedStudyStopwatch();
             else startTimer();
         });
-        if (alarmRinging) timerActionButton.setVisibility(View.GONE);
         timerCard.addView(timerFace, faceParams);
         if (independentStopwatchView && shownStopwatch != null
                 && !shownStopwatch.laps.isEmpty()) {
@@ -4618,7 +4476,7 @@ public final class MainActivity extends AppCompatActivity {
                 if (timerStopwatch) addMainStopwatchLapButton(timerActions);
             }
             timerCard.addView(timerActions);
-        } else if (!alarmRinging) {
+        } else {
             LinearLayout timerActions = row();
             timerActions.setGravity(Gravity.CENTER);
             if (!stopwatchMode) {
@@ -4874,13 +4732,13 @@ public final class MainActivity extends AppCompatActivity {
                         dialog.dismiss();
                         return;
                     }
-                    if (!AlarmSoundService.notificationsAvailable(this)) {
+                    if (!FocusTimerNotificationService.notificationsAvailable(this)) {
                         new AlertDialog.Builder(this)
-                                .setTitle("Turn on alarm notifications")
-                                .setMessage("Allow Sylvara to show and sound when a timer ends.")
+                                .setTitle("Turn on timer notifications")
+                                .setMessage("Allow Sylvara to show active timer progress.")
                                 .setNegativeButton("Cancel", null)
                                 .setPositiveButton("Open settings", (d, which) ->
-                                        openAlarmNotificationSettings())
+                                        openFocusTimerNotificationSettings())
                                 .show();
                         return;
                     }
@@ -4908,9 +4766,9 @@ public final class MainActivity extends AppCompatActivity {
                             pendingMultiClockTopicId = topicId;
                             pendingMultiClockTopicName = topicName;
                             new AlertDialog.Builder(this)
-                                    .setTitle("Keep timer alarms on time")
+                                    .setTitle("Keep timer completion on time")
                                     .setMessage("Allow unrestricted battery use so these timers "
-                                            + "can alert while Sylvara is sleeping.")
+                                            + "can finish while Sylvara is sleeping.")
                                     .setNegativeButton("Start anyway", (d, which) -> {
                                         skipMultiClockBatteryPrompt = true;
                                         getSharedPreferences(
@@ -4983,7 +4841,7 @@ public final class MainActivity extends AppCompatActivity {
 
         new AlertDialog.Builder(this)
                 .setTitle("Prevent Phone Master from delaying timers")
-                .setMessage("This TECNO/Transsion phone can freeze Sylvara and delay timer alarms "
+                .setMessage("This TECNO/Transsion phone can freeze Sylvara and delay timer "
                         + "until the app is opened. In Phone Master, allow Sylvara to run in the "
                         + "background and auto-start, and exclude it from App Freeze or "
                         + "hibernation. Android battery settings alone may not change Phone "
@@ -6735,16 +6593,6 @@ public final class MainActivity extends AppCompatActivity {
                     .show();
             return;
         }
-        if (!alarmNotificationsAvailable()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Turn on alarm notifications")
-                    .setMessage("The focus timer needs enabled notifications so its alarm can be dismissed.")
-                    .setNegativeButton("Not now", null)
-                    .setPositiveButton("Open settings", (dialog, which) ->
-                            openAlarmNotificationSettings())
-                    .show();
-            return;
-        }
         if (!TimerAlarmScheduler.canScheduleExact(this)) {
             try {
                 Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
@@ -6753,7 +6601,7 @@ public final class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, "Allow exact alarms, then tap Start focus timer again.",
                         Toast.LENGTH_LONG).show();
             } catch (RuntimeException exception) {
-                Toast.makeText(this, "Exact alarm access is required for an on-time timer alarm.",
+                Toast.makeText(this, "Exact alarm access is required for an on-time timer.",
                         Toast.LENGTH_LONG).show();
             }
             return;
@@ -6767,9 +6615,9 @@ public final class MainActivity extends AppCompatActivity {
             if (powerManager != null
                     && !powerManager.isIgnoringBatteryOptimizations(getPackageName())) {
                 new AlertDialog.Builder(this)
-                        .setTitle("Keep timer alarms on time")
-                        .setMessage("This phone can delay alarms while Sylvara is sleeping. "
-                                + "Allow unrestricted battery use so timer alarms can start "
+                        .setTitle("Keep timer completion on time")
+                        .setMessage("This phone can delay timers while Sylvara is sleeping. "
+                                + "Allow unrestricted battery use so timer completion can run "
                                 + "without opening the app first.")
                         .setNegativeButton("Start anyway", (dialog, which) -> {
                             skipBatteryOptimizationPrompt = true;
@@ -6801,37 +6649,6 @@ public final class MainActivity extends AppCompatActivity {
             }
         }
         skipBatteryOptimizationPrompt = false;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                && !skipFullScreenAlarmPrompt
-                && !getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE)
-                        .getBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, false)) {
-            android.app.NotificationManager notificationManager =
-                    getSystemService(android.app.NotificationManager.class);
-            if (notificationManager != null
-                    && !notificationManager.canUseFullScreenIntent()) {
-                new AlertDialog.Builder(this)
-                        .setTitle("Allow alarms over the lock screen")
-                        .setMessage("The alarm sound can still play, but Android may not wake "
-                                + "the screen or show its controls while locked. Allow full-screen "
-                                + "notifications for Sylvara, or start the timer without them.")
-                        .setNegativeButton("Start anyway", (dialog, which) -> {
-                            skipFullScreenAlarmPrompt = true;
-                            getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
-                                    .putBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, true)
-                                    .apply();
-                            startTimer();
-                        })
-                        .setPositiveButton("Allow", (dialog, which) -> {
-                            getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
-                                    .putBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, true)
-                                    .apply();
-                            openFullScreenAlarmSettings();
-                        })
-                        .show();
-                return;
-            }
-        }
-        skipFullScreenAlarmPrompt = false;
         int selectedSeconds = selectedTimerDurationSeconds();
         if (selectedSeconds < 1 || selectedSeconds > 12 * 60 * 60) {
             Toast.makeText(this, "Set a timer from 1 second to 12 hours.",

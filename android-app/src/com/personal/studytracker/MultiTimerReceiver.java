@@ -21,7 +21,6 @@ public final class MultiTimerReceiver extends BroadcastReceiver {
                 return;
             }
             MultiTimerStore.complete(context, id);
-            TimerAlarmReceiver.startAlarmService(context, clock.title, "Your timer is complete.");
         } catch (RuntimeException exception) {
             Log.e(TAG, "Could not finish the independent timer", exception);
         }

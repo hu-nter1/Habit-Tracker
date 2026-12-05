@@ -4,9 +4,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.media.AudioManager;
-import android.media.ToneGenerator;
-import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -16,7 +13,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
-import java.util.function.IntConsumer;
 
 public final class TimerAlarmReceiver extends BroadcastReceiver {
     private static final String TAG = "StudyTrackerAlarm";
@@ -26,8 +22,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
         if (TimerAlarmScheduler.KIND_SNOOZE.equals(kind)) {
             context.getSharedPreferences(TimerAlarmScheduler.PREFS, Context.MODE_PRIVATE)
                     .edit().remove(TimerAlarmScheduler.KEY_SNOOZE_END_MILLIS)
-                    .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true).apply();
-            startAlarmService(context, "Focus timer", "Your 5-minute snooze is over.");
+                    .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false).apply();
             notifyActivity(context);
             return;
         }
@@ -120,7 +115,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 prefs.edit()
                         .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                         .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
-                        .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
+                        .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                         .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
                         .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
                         .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
@@ -130,7 +125,6 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                         .apply();
                 TimerAlarmScheduler.cancelTimer(context);
                 FocusTimerNotificationService.sync(context);
-                startAlarmService(context, "Cycle complete", "All focus rounds are complete.");
                 notifyActivity(context);
             }
             return;
@@ -139,7 +133,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
         prefs.edit()
                 .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                 .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
-                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
                 .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
@@ -149,10 +143,6 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .apply();
         TimerAlarmScheduler.cancelTimer(context);
         FocusTimerNotificationService.sync(context);
-        String message = saved
-                ? (topic.isEmpty() ? "Your study session is complete." : "Finished: " + topic)
-                : "Timer ended, but the session could not be saved. Please check tracker data.";
-        startAlarmService(context, "Focus timer complete", message);
         notifyActivity(context);
     }
 
@@ -165,7 +155,7 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
         prefs.edit()
                 .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                 .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
-                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
                 .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
@@ -174,9 +164,6 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
                 .apply();
         TimerAlarmScheduler.cancelTimer(context);
-        String message = topic.isEmpty() ? "Your study session is complete."
-                : "Finished: " + topic;
-        startAlarmService(context, "Focus timer complete", message);
         try {
             FocusTimerNotificationService.sync(context);
         } catch (RuntimeException exception) {
@@ -277,7 +264,6 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .apply();
         TimerAlarmScheduler.scheduleTimer(context, now + durationSeconds * 1000L, token);
         FocusTimerNotificationService.sync(context);
-        cuePhaseTransition(context);
         notifyActivity(context);
     }
 
@@ -325,7 +311,6 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .apply();
         TimerAlarmScheduler.scheduleTimer(context, now + durationSeconds * 1000L, token);
         FocusTimerNotificationService.sync(context);
-        cuePhaseTransition(context);
         notifyActivity(context);
     }
 
@@ -335,51 +320,11 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
                 .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
-                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
                 .apply();
         TimerAlarmScheduler.cancelTimer(context);
         FocusTimerNotificationService.sync(context);
-        startAlarmService(context, "Focus cycle stopped",
-                "The saved cycle settings are incomplete. Your completed focus rounds remain saved.");
         notifyActivity(context);
-    }
-
-    private void cuePhaseTransition(Context context) {
-        BroadcastReceiver.PendingResult pendingResult = goAsync();
-        playPhaseTransitionCue(beepCount -> {
-            if (beepCount != 2) {
-                Log.e(TAG, "Focus phase transition played " + beepCount + " of 2 beeps");
-            }
-            pendingResult.finish();
-        });
-    }
-
-    static void playPhaseTransitionCue(IntConsumer onComplete) {
-        Thread beepThread = new Thread(() -> {
-            ToneGenerator toneGenerator = null;
-            int beepCount = 0;
-            try {
-                toneGenerator = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
-                for (int beep = 0; beep < 3; beep++) {
-                    if (toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, 220)) {
-                        beepCount++;
-                    }
-                    Thread.sleep(220);
-                    toneGenerator.stopTone();
-                    if (beep < 2) Thread.sleep(180);
-                }
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-                Log.w(TAG, "Focus phase transition beeps were interrupted after "
-                        + beepCount + " beeps", exception);
-            } catch (RuntimeException exception) {
-                Log.e(TAG, "Could not play focus phase transition beeps", exception);
-            } finally {
-                if (toneGenerator != null) toneGenerator.release();
-                onComplete.accept(beepCount);
-            }
-        }, "focus-phase-beep");
-        beepThread.start();
     }
 
     private void notifyActivity(Context context) {
@@ -387,24 +332,4 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 .setPackage(context.getPackageName()));
     }
 
-    static void startAlarmService(Context context, String title, String message) {
-        Intent service = new Intent(context, AlarmSoundService.class)
-                .putExtra(AlarmSoundService.EXTRA_TITLE, title)
-                .putExtra(AlarmSoundService.EXTRA_MESSAGE, message)
-                .putExtra(DailyReminderScheduler.EXTRA_SOUND,
-                        context.getSharedPreferences(TimerAlarmScheduler.PREFS,
-                                Context.MODE_PRIVATE)
-                                .getString(TimerAlarmScheduler.KEY_SOUND, ""));
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(service);
-            } else {
-                context.startService(service);
-            }
-        } catch (RuntimeException exception) {
-            Log.e(TAG, "Could not start focus alarm service", exception);
-            AlarmSoundService.postMissedAlarmNotification(context, null, title,
-                    "Could not start alarm sound. Check notification and battery settings.");
-        }
-    }
 }

@@ -200,8 +200,7 @@ shows a live countdown or elapsed stopwatch, the selected topic, and a
 Pause action while running. When paused, it offers both Resume and Stop & save;
 stopping from either the notification or Clock screen saves the session in
 the selected topic's history. Tapping the notification opens Sylvara. The notification is
-quiet and remains visible while the app is in the background. Choose the focus
-alarm sound from the Clock timer.
+quiet and remains visible while the app is in the background.
 While the focus timer or stopwatch is active, Sylvara shows its name and a
 compact live `HH:MM:SS` value beside the app name in the header. Its ongoing
 Android notification shows the active clock in the notification shade and
@@ -230,19 +229,19 @@ optionally add a session intention, jot distractions without pausing, and save
 a short reflection when a session ends. These notes are stored with the session
 in XML. Focus/break cycles are not part of the timer controls; each countdown
 runs as a single timer.
-When the countdown ends, the app logs the session to the existing `<sessions>`
-XML section and plays the selected alarm sound without vibration. Dismiss and
-five-minute snooze controls are available both in the notification and inside
-the app on Today and Study. You can also save a separate reading log with
+When the countdown ends, the app silently logs the session to the existing
+`<sessions>` XML section, stops the timer, and updates or removes its progress notification.
+It does not play a sound or show a completion alert; timer sound and snooze
+controls are not provided. You can also save a separate reading log with
 date, topic, minutes, and optional notes or page count. Existing reading
 records remain stored and contribute to review totals without being counted as
 timed focus sessions.
-The alarm notification can be stopped or snoozed for five minutes. Active timer
-state is stored separately in app-private preferences; the alarm is restored
-after an app/device restart, including an active five-minute snooze. Android may
-ask for notification and exact-alarm access so the timer can alert reliably
-while the app is closed. When an alarm is ringing, tapping its notification
-opens the dedicated alarm screen instead of the app tabs, whether the phone is
+Alarms remain separate from countdown timers and can still be stopped or snoozed.
+Active timer state is stored separately in app-private preferences and restored
+after an app/device restart. Android may ask for notification and exact-alarm
+access so the timer progress notification and session logging can work while
+the app is closed. When an alarm is ringing, tapping its notification opens
+the dedicated alarm screen instead of the app tabs, whether the phone is
 locked or unlocked. Android may restrict automatically opening it over the lock
 screen; tapping the notification still opens it. Swipe up to dismiss or down
 to snooze. The screen tracks the swipe and animates away when the action
