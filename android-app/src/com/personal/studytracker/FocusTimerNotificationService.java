@@ -32,7 +32,10 @@ public final class FocusTimerNotificationService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String lastCompletionToken = "";
     private long lastCompletionAttemptMillis;
+    private String lastMultiCompletionId = "";
+    private long lastMultiCompletionAttemptMillis;
     private PowerManager.WakeLock timerWakeLock;
+    private long timerWakeLockExpiresAtMillis;
 
     private final Runnable timerWatchdog = new Runnable() {
         @Override public void run() {
@@ -49,10 +52,10 @@ public final class FocusTimerNotificationService extends Service {
             boolean focusCountdown = prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                     && !prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
                     && !prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false);
+            long now = System.currentTimeMillis();
             if (focusCountdown) {
                 String token = prefs.getString(TimerAlarmScheduler.KEY_TOKEN, "");
                 long endMillis = prefs.getLong(TimerAlarmScheduler.KEY_END_MILLIS, 0L);
-                long now = System.currentTimeMillis();
                 if (!token.isEmpty() && endMillis > 0L && now >= endMillis
                         && (!token.equals(lastCompletionToken)
                             || now - lastCompletionAttemptMillis
@@ -74,10 +77,31 @@ public final class FocusTimerNotificationService extends Service {
 
             List<MultiTimerStore.Clock> clocks = MultiTimerStore.getClocks(
                     FocusTimerNotificationService.this);
+            boolean expiredMultiTimer = false;
             int activeClockCount = prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                     ? 1 : 0;
             for (MultiTimerStore.Clock clock : clocks) {
-                if (!clock.complete) activeClockCount++;
+                if (clock.complete) continue;
+                activeClockCount++;
+                if (clock.stopwatch || clock.paused) continue;
+                if (clock.remainingMillis(now) > 0L) continue;
+                expiredMultiTimer = true;
+                if (clock.id.equals(lastMultiCompletionId)
+                        && now - lastMultiCompletionAttemptMillis
+                                < COMPLETION_RETRY_INTERVAL_MS) {
+                    continue;
+                }
+                lastMultiCompletionId = clock.id;
+                lastMultiCompletionAttemptMillis = now;
+                Log.w(TAG, "Independent timer deadline passed; delivering completion from the "
+                        + "active foreground service");
+                sendBroadcast(new Intent(FocusTimerNotificationService.this,
+                        MultiTimerReceiver.class)
+                        .putExtra(MultiTimerStore.EXTRA_CLOCK_ID, clock.id));
+            }
+            if (!expiredMultiTimer) {
+                lastMultiCompletionId = "";
+                lastMultiCompletionAttemptMillis = 0L;
             }
             if (activeClockCount > 1) {
                 NotificationManagerCompat.from(FocusTimerNotificationService.this)
@@ -175,29 +199,37 @@ public final class FocusTimerNotificationService extends Service {
         }
         SharedPreferences prefs = getSharedPreferences(
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        long nextDeadline = Long.MAX_VALUE;
         boolean activeCountdown = prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
                 && !prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
                 && !prefs.getBoolean(TimerAlarmScheduler.KEY_STOPWATCH, false);
-        if (!activeCountdown) {
+        if (activeCountdown) {
+            long endMillis = prefs.getLong(TimerAlarmScheduler.KEY_END_MILLIS, 0L);
+            if (endMillis > 0L) nextDeadline = Math.min(nextDeadline, endMillis);
+        }
+        for (MultiTimerStore.Clock clock : MultiTimerStore.getClocks(this)) {
+            if (clock.stopwatch || clock.paused || clock.complete) continue;
+            nextDeadline = Math.min(nextDeadline,
+                    clock.startedAtMillis + clock.accumulatedMillis);
+        }
+        if (nextDeadline == Long.MAX_VALUE) {
             releaseTimerWakeLock();
             return;
         }
-        long endMillis = prefs.getLong(TimerAlarmScheduler.KEY_END_MILLIS, 0L);
-        long timeoutMillis = Math.max(0L, endMillis - System.currentTimeMillis())
-                + WAKE_LOCK_COMPLETION_GRACE_MS;
-        if (timeoutMillis <= WAKE_LOCK_COMPLETION_GRACE_MS) {
-            releaseTimerWakeLock();
-            return;
-        }
+        long expiresAtMillis = nextDeadline + WAKE_LOCK_COMPLETION_GRACE_MS;
+        if (timerWakeLock != null && timerWakeLock.isHeld()
+                && timerWakeLockExpiresAtMillis == expiresAtMillis) return;
         if (timerWakeLock == null) {
             timerWakeLock = powerManager.newWakeLock(
                     PowerManager.PARTIAL_WAKE_LOCK, "Sylvara:FocusTimer");
             timerWakeLock.setReferenceCounted(false);
         }
-        if (!timerWakeLock.isHeld()) {
-            Log.i(TAG, "Keeping the CPU awake until the focus timer deadline");
-        }
+        if (timerWakeLock.isHeld()) timerWakeLock.release();
+        long timeoutMillis = Math.max(1L, expiresAtMillis - now);
+        Log.i(TAG, "Keeping the CPU awake until the next countdown deadline");
         timerWakeLock.acquire(timeoutMillis);
+        timerWakeLockExpiresAtMillis = expiresAtMillis;
     }
 
     private void releaseTimerWakeLock() {
@@ -205,6 +237,7 @@ public final class FocusTimerNotificationService extends Service {
             timerWakeLock.release();
             Log.i(TAG, "Released screen-off focus timer wake lock");
         }
+        timerWakeLockExpiresAtMillis = 0L;
     }
 
     private Notification buildNotification(SharedPreferences prefs) {

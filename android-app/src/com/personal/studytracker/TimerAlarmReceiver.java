@@ -57,14 +57,19 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
         boolean interrupted = prefs.getBoolean(TimerAlarmScheduler.KEY_INTERRUPTED, false);
         boolean cycleEnabled = prefs.getBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false);
 
+        if (!cycleEnabled) {
+            finishTimerWithoutBlockingAlarm(context, prefs, startMillis, durationSeconds,
+                    topic, topicId, interrupted);
+            return;
+        }
+
         boolean saved = true;
-        String sessionId = "";
         try {
             LocalDateTime start = LocalDateTime.ofInstant(
                     Instant.ofEpochMilli(startMillis), ZoneId.systemDefault());
             LocalDateTime end = LocalDateTime.now();
             TrackerStore store = new TrackerStore(context.getFilesDir());
-            sessionId = store.addSession(start.toLocalDate().toString(),
+            store.addSession(start.toLocalDate().toString(),
                     start.format(DateTimeFormatter.ofPattern("HH:mm")),
                     end.format(DateTimeFormatter.ofPattern("HH:mm")),
                     durationSeconds, topicId, topic, interrupted,
@@ -148,6 +153,85 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
                 : "Timer ended, but the session could not be saved. Please check tracker data.";
         startAlarmService(context, "Focus timer complete", message);
         notifyActivity(context);
+    }
+
+    private void finishTimerWithoutBlockingAlarm(Context context, SharedPreferences prefs,
+            long startMillis, int durationSeconds, String topic, String topicId,
+            boolean interrupted) {
+        String intention = prefs.getString(TimerAlarmScheduler.KEY_INTENTION, "");
+        String recap = prefs.getString(TimerAlarmScheduler.KEY_RECAP, "");
+        String distractions = prefs.getString(TimerAlarmScheduler.KEY_DISTRACTIONS, "");
+        prefs.edit()
+                .putBoolean(TimerAlarmScheduler.KEY_RUNNING, false)
+                .putBoolean(TimerAlarmScheduler.KEY_PAUSED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, true)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_ENABLED, false)
+                .putBoolean(TimerAlarmScheduler.KEY_CYCLE_BREAK, false)
+                .remove(TimerAlarmScheduler.KEY_PENDING_RECAP_ID)
+                .putString(TimerAlarmScheduler.KEY_INTENTION, "")
+                .putString(TimerAlarmScheduler.KEY_DISTRACTIONS, "")
+                .putString(TimerAlarmScheduler.KEY_CURRICULUM_STEP, "")
+                .apply();
+        TimerAlarmScheduler.cancelTimer(context);
+        String message = topic.isEmpty() ? "Your study session is complete."
+                : "Finished: " + topic;
+        startAlarmService(context, "Focus timer complete", message);
+        try {
+            FocusTimerNotificationService.sync(context);
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Could not stop the completed timer notification service", exception);
+        }
+
+        BroadcastReceiver.PendingResult pendingResult = goAsync();
+        Thread saveThread = new Thread(() -> {
+            try {
+                saveCompletedSession(context, startMillis, durationSeconds,
+                        topic, topicId, interrupted, intention, recap, distractions);
+            } finally {
+                try {
+                    notifyActivity(context);
+                } finally {
+                    pendingResult.finish();
+                }
+            }
+        }, "focus-session-save");
+        try {
+            saveThread.start();
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Could not start background session save", exception);
+            try {
+                saveCompletedSession(context, startMillis, durationSeconds,
+                        topic, topicId, interrupted, intention, recap, distractions);
+            } finally {
+                try {
+                    notifyActivity(context);
+                } finally {
+                    pendingResult.finish();
+                }
+            }
+        }
+    }
+
+    private void saveCompletedSession(Context context, long startMillis, int durationSeconds,
+            String topic, String topicId, boolean interrupted, String intention,
+            String recap, String distractions) {
+        try {
+            LocalDateTime start = LocalDateTime.ofInstant(
+                    Instant.ofEpochMilli(startMillis), ZoneId.systemDefault());
+            LocalDateTime end = LocalDateTime.now();
+            new TrackerStore(context.getFilesDir()).addSession(
+                    start.toLocalDate().toString(),
+                    start.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    end.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    durationSeconds, topicId, topic, interrupted, intention, recap, distractions);
+        } catch (IOException | RuntimeException exception) {
+            Log.e(TAG, "Could not save completed focus session", exception);
+            try {
+                MultiTimerStore.creditTopicTime(context, topicId, durationSeconds);
+            } catch (RuntimeException creditException) {
+                Log.e(TAG, "Could not preserve completed focus time", creditException);
+            }
+        }
     }
 
     private void startBreak(Context context, SharedPreferences prefs, int completedRounds) {
@@ -314,6 +398,8 @@ public final class TimerAlarmReceiver extends BroadcastReceiver {
             }
         } catch (RuntimeException exception) {
             Log.e(TAG, "Could not start focus alarm service", exception);
+            AlarmSoundService.postMissedAlarmNotification(context, null, title,
+                    "Could not start alarm sound. Check notification and battery settings.");
         }
     }
 }

@@ -207,14 +207,14 @@ compact live `HH:MM:SS` value beside the app name in the header. Its ongoing
 Android notification shows the active clock in the notification shade and
 keeps a notification icon in the status bar; tap either to open the matching
 Timer or Stopwatch section in Clock.
-Focus countdowns use Android alarm-clock alarms when exact-alarm access is
-allowed, so their delivery is not deferred while the device is idle. While a
-focus countdown is active, its foreground
-service keeps the CPU awake until the deadline and checks for completion as a
-fallback if the system delays the scheduled broadcast; pausing or finishing the
-timer releases the wake lock. This can consume additional battery during long
-countdowns. A date-specific habit list can replace the normal weekday schedule
-for one selected date; clearing that override restores the weekday schedule.
+Countdowns use Android alarm-clock alarms when exact-alarm access is allowed,
+so their delivery is not deferred while the device is idle. The active-timer
+foreground service keeps the CPU awake until the next deadline and checks for
+missed timer broadcasts as a fallback. Pausing or finishing releases or updates
+the wake lock. This can consume additional battery during long countdowns.
+Independent timers are restored after app launch, reboot, and time changes.
+A date-specific habit list can replace the normal weekday schedule for one
+selected date; clearing that override restores the weekday schedule.
 The Clock tab provides one focus clock at a time. Its Timer and Stopwatch
 sections share the focus-session controls; the stopwatch supports laps and can
 be saved as a study session. Stopwatch state persists across app restarts.
@@ -229,7 +229,7 @@ a short reflection when a session ends. These notes are stored with the session
 in XML. Focus/break cycles are not part of the timer controls; each countdown
 runs as a single timer.
 When the countdown ends, the app logs the session to the existing `<sessions>`
-XML section, then plays the selected alarm sound without vibration. Dismiss and
+XML section and plays the selected alarm sound without vibration. Dismiss and
 five-minute snooze controls are available both in the notification and inside
 the app on Today and Study. You can also save a separate reading log with
 date, topic, minutes, and optional notes or page count. Existing reading
@@ -242,9 +242,9 @@ ask for notification and exact-alarm access so the timer can alert reliably
 while the app is closed. When an alarm is ringing, tapping its notification
 opens the dedicated alarm screen instead of the app tabs, whether the phone is
 locked or unlocked. Android may restrict automatically opening it over the lock
-screen; tapping the notification still opens it. Snooze with a left swipe or
-dismiss with a right swipe. The screen tracks the swipe and animates away when
-the action completes; it has no on-screen snooze or dismiss buttons.
+screen; tapping the notification still opens it. Swipe up to dismiss or down
+to snooze. The screen tracks the swipe and animates away when the action
+completes; it has no on-screen snooze or dismiss buttons.
 Alarm playback uses the device alarm audio stream, adjusted by the hardware
 volume buttons while the alarm screen is open. Some
 phones delay alarms under battery optimization; the app asks once whether to

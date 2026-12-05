@@ -30,9 +30,9 @@ public final class AlarmRingingActivity extends Activity {
     private TextView swipeHint;
     private float downX;
     private float downY;
-    private float lastX;
+    private float lastY;
     private long lastEventTime;
-    private float swipeVelocityX;
+    private float swipeVelocityY;
     private int minimumFlingVelocity;
     private boolean actionCommitted;
 
@@ -100,7 +100,7 @@ public final class AlarmRingingActivity extends Activity {
             root.addView(new TextView(this), centeredParams(dp(28)));
         }
 
-        TextView swipeHint = label("Swipe left to snooze · right to dismiss",
+        TextView swipeHint = label("Swipe up to dismiss · down to snooze",
                 13, false, MUTED);
         this.swipeHint = swipeHint;
         LinearLayout.LayoutParams hintParams = centeredParams(dp(40));
@@ -117,34 +117,35 @@ public final class AlarmRingingActivity extends Activity {
             case MotionEvent.ACTION_DOWN:
                 downX = event.getRawX();
                 downY = event.getRawY();
-                lastX = downX;
+                lastY = downY;
                 lastEventTime = event.getEventTime();
-                swipeVelocityX = 0f;
+                swipeVelocityY = 0f;
                 return true;
             case MotionEvent.ACTION_MOVE:
-                float currentX = event.getRawX();
-                updateSwipeVelocity(currentX, event.getEventTime());
-                float deltaX = currentX - downX;
-                float deltaY = event.getRawY() - downY;
-                if (Math.abs(deltaX) > dp(12)
-                        && Math.abs(deltaX) > Math.abs(deltaY) * 1.1f) {
-                    alarmScreen.setTranslationX(deltaX);
-                    alarmScreen.setRotation(deltaX / Math.max(1, alarmScreen.getWidth()) * 4f);
-                    updateSwipeHint(deltaX);
+                float currentY = event.getRawY();
+                updateSwipeVelocity(currentY, event.getEventTime());
+                float deltaY = currentY - downY;
+                float deltaX = event.getRawX() - downX;
+                if (Math.abs(deltaY) > dp(12)
+                        && Math.abs(deltaY) > Math.abs(deltaX) * 1.1f) {
+                    alarmScreen.setTranslationY(deltaY);
+                    alarmScreen.setRotation(deltaY / Math.max(1, alarmScreen.getHeight()) * 3f);
+                    updateSwipeHint(deltaY);
                 }
                 return true;
             case MotionEvent.ACTION_UP:
-                float endX = event.getRawX();
-                updateSwipeVelocity(endX, event.getEventTime());
-                float distanceX = endX - downX;
-                float distanceY = event.getRawY() - downY;
-                boolean horizontalFling = Math.abs(swipeVelocityX) >= minimumFlingVelocity
-                        && Math.abs(distanceX) > Math.abs(distanceY) * 1.1f;
-                boolean passedDistance = Math.abs(distanceX)
-                        >= Math.max(dp(72), alarmScreen.getWidth() * 0.24f);
-                if ((passedDistance && Math.abs(distanceX) > Math.abs(distanceY) * 1.1f)
-                        || horizontalFling) {
-                    animateSwipeAway(horizontalFling ? swipeVelocityX < 0 : distanceX < 0);
+                float endY = event.getRawY();
+                updateSwipeVelocity(endY, event.getEventTime());
+                float distanceY = endY - downY;
+                float distanceX = event.getRawX() - downX;
+                boolean verticalFling = Math.abs(swipeVelocityY) >= minimumFlingVelocity
+                        && Math.abs(distanceY) > Math.abs(distanceX) * 1.1f;
+                boolean passedDistance = Math.abs(distanceY)
+                        >= Math.max(dp(72), alarmScreen.getHeight() * 0.18f);
+                if ((passedDistance && Math.abs(distanceY) > Math.abs(distanceX) * 1.1f)
+                        || verticalFling) {
+                    animateSwipeAway(verticalFling
+                            ? swipeVelocityY > 0 : distanceY > 0);
                 } else {
                     resetSwipe();
                 }
@@ -157,21 +158,21 @@ public final class AlarmRingingActivity extends Activity {
         }
     }
 
-    private void updateSwipeVelocity(float currentX, long eventTime) {
+    private void updateSwipeVelocity(float currentY, long eventTime) {
         long elapsed = eventTime - lastEventTime;
-        if (elapsed > 0) swipeVelocityX = (currentX - lastX) * 1000f / elapsed;
-        lastX = currentX;
+        if (elapsed > 0) swipeVelocityY = (currentY - lastY) * 1000f / elapsed;
+        lastY = currentY;
         lastEventTime = eventTime;
     }
 
-    private void updateSwipeHint(float deltaX) {
-        boolean snoozing = deltaX < 0;
-        String text = snoozing ? "← Snooze alarm" : "Dismiss alarm →";
+    private void updateSwipeHint(float deltaY) {
+        boolean snoozing = deltaY > 0;
+        String text = snoozing ? "↓ Snooze alarm" : "↑ Dismiss alarm";
         if (!text.contentEquals(swipeHint.getText())) {
             swipeHint.setText(text);
             swipeHint.setTextColor(Color.parseColor(ACTION_COLOR));
         }
-        float progress = Math.min(1f, Math.abs(deltaX) / Math.max(1, dp(160)));
+        float progress = Math.min(1f, Math.abs(deltaY) / Math.max(1, dp(160)));
         swipeHint.setAlpha(0.65f + progress * 0.35f);
         swipeHint.setScaleX(0.96f + progress * 0.04f);
         swipeHint.setScaleY(0.96f + progress * 0.04f);
@@ -180,10 +181,10 @@ public final class AlarmRingingActivity extends Activity {
     private void animateSwipeAway(boolean snooze) {
         actionCommitted = true;
         swipeHint.setText(snooze ? "Snoozing…" : "Dismissed");
-        float direction = snooze ? -1f : 1f;
+        float direction = snooze ? 1f : -1f;
         alarmScreen.animate()
-                .translationX(direction * alarmScreen.getWidth())
-                .rotation(direction * 6f)
+                .translationY(direction * alarmScreen.getHeight())
+                .rotation(direction * 3f)
                 .alpha(0.25f)
                 .setDuration(240)
                 .setInterpolator(new DecelerateInterpolator(1.6f))
@@ -194,13 +195,13 @@ public final class AlarmRingingActivity extends Activity {
     private void resetSwipe() {
         alarmScreen.animate().cancel();
         alarmScreen.animate()
-                .translationX(0f)
+                .translationY(0f)
                 .rotation(0f)
                 .alpha(1f)
                 .setDuration(200)
                 .setInterpolator(new DecelerateInterpolator())
                 .start();
-        swipeHint.setText("Swipe left to snooze · right to dismiss");
+        swipeHint.setText("Swipe up to dismiss · down to snooze");
         swipeHint.setTextColor(Color.parseColor(MUTED));
         swipeHint.setAlpha(1f);
         swipeHint.setScaleX(1f);

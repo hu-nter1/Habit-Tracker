@@ -517,7 +517,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private final Runnable multiClockTick = new Runnable() {
         @Override public void run() {
-            if (!"Study".equals(activeTab)) return;
+            if (!"Study".equals(activeTab) && !"Clock".equals(activeTab)) return;
             long now = System.currentTimeMillis();
             boolean running = false;
             for (MultiTimerStore.Clock clock : MultiTimerStore.getClocks(MainActivity.this)) {
@@ -592,7 +592,6 @@ public final class MainActivity extends AppCompatActivity {
         todayHabitsExpanded = appUiPrefs.getBoolean("today_habits_expanded", false);
         todayComingUpExpanded = appUiPrefs.getBoolean("today_coming_up_expanded", false);
         restoreTimerState();
-        MultiTimerStore.removeIndependentTimers(this);
         lastGardenCycleCompletions = getSharedPreferences(
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE).getInt(
                 TimerAlarmScheduler.KEY_CYCLE_FOCUS_COMPLETIONS, 0);
@@ -637,6 +636,13 @@ public final class MainActivity extends AppCompatActivity {
     @Override protected void onResume() {
         super.onResume();
         registerCloudNetworkCallback();
+        try {
+            MultiTimerStore.restoreAlarms(this);
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Could not restore independent timers", exception);
+            Toast.makeText(this, "Some timers could not be restored.",
+                    Toast.LENGTH_LONG).show();
+        }
         try {
             UserAlarmScheduler.restoreAlarms(this);
         } catch (IOException | RuntimeException exception) {
@@ -999,7 +1005,8 @@ public final class MainActivity extends AppCompatActivity {
             handler.removeCallbacks(timerTick);
         }
         handler.removeCallbacks(multiClockTick);
-        if ("Study".equals(activeTab) && hasRunningMultiClock()) {
+        if (("Study".equals(activeTab) || "Clock".equals(activeTab))
+                && hasRunningMultiClock()) {
             handler.post(multiClockTick);
         }
         handler.removeCallbacks(topicStudyTimeTick);
