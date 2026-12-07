@@ -190,16 +190,25 @@ final class NoteStore {
             JSONArray array = new JSONArray(encoded);
             for (int i = 0; i < array.length(); i++) {
                 JSONObject value = array.getJSONObject(i);
-                notes.add(new Note(value.getString("id"), value.optString("title", ""),
+                Note note = new Note(value.getString("id"), value.optString("title", ""),
                         value.optString("body", ""), value.optString("folder", DEFAULT_FOLDER),
                         value.optString("image_uri", ""), value.optLong("reminder_at", 0L),
-                        value.getLong("created_at"), value.getLong("updated_at")));
+                        value.getLong("created_at"), value.getLong("updated_at"));
+                if (!isEmptyDraft(note)) notes.add(note);
             }
         } catch (JSONException exception) {
             Log.e(TAG, "Saved notes are invalid", exception);
             throw new IllegalStateException("Could not read saved notes.", exception);
         }
         return notes;
+    }
+
+    private static boolean isEmptyDraft(Note note) {
+        return note.title.trim().isEmpty()
+                && android.text.Html.fromHtml(note.body,
+                        android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim().isEmpty()
+                && note.imageUri.isEmpty()
+                && note.reminderAt <= 0L;
     }
 
     private static void write(Context context, List<Note> notes) {
