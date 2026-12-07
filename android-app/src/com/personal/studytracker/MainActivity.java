@@ -40,6 +40,7 @@ import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.CheckBox;
@@ -112,6 +113,8 @@ import java.util.UUID;
 
 public final class MainActivity extends AppCompatActivity {
     private static final String TAG = "StudyTracker";
+    private static final char NOTE_CHECKLIST_UNCHECKED = '○';
+    private static final char NOTE_CHECKLIST_CHECKED = '◉';
     private static final String GREEN = "#91C9A6";
     private static final String MUTED = "#B6CCBD";
     private static final String PAGE_TEXT = "#E9F3E9";
@@ -4450,9 +4453,11 @@ public final class MainActivity extends AppCompatActivity {
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(10), dp(8), dp(12), dp(8));
         card.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1));
-        CheckBox check = new CheckBox(this);
+        RadioButton check = new RadioButton(this);
         check.setButtonTintList(buttonStateColors(GREEN, "#7A9588"));
         check.setChecked(task.isComplete());
+        check.setContentDescription(task.isComplete()
+                ? "Mark task incomplete: " + task.title : "Mark task complete: " + task.title);
         check.setOnClickListener(view -> {
             TodoStore.setCompleted(this, task.id, check.isChecked());
             render();
@@ -4608,7 +4613,12 @@ public final class MainActivity extends AppCompatActivity {
         body.setMinHeight(dp(240));
         body.setPadding(dp(4), dp(18), dp(4), dp(12));
         body.setBackgroundColor(Color.TRANSPARENT);
-        body.setText(Html.fromHtml(note.body, Html.FROM_HTML_MODE_LEGACY));
+        body.setContentDescription("Note body. Tap a radio marker to select one checklist item.");
+        body.setText(Html.fromHtml(note.body.replace("☐", String.valueOf(
+                        NOTE_CHECKLIST_UNCHECKED)).replace("☑", String.valueOf(
+                        NOTE_CHECKLIST_CHECKED)), Html.FROM_HTML_MODE_LEGACY));
+        normalizeNoteChecklistSelection(body.getText());
+        body.setOnTouchListener(this::handleNoteChecklistTouch);
         content.addView(body, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -4771,16 +4781,70 @@ public final class MainActivity extends AppCompatActivity {
         String selected = editable.subSequence(start, end).toString();
         StringBuilder checklist = new StringBuilder();
         if (selected.isEmpty()) {
-            checklist.append("☐ ");
+            int lineStart = editable.toString().lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+            if (start == lineStart && start < editable.length()
+                    && isNoteChecklistMarker(editable.charAt(start))) {
+                noteBodyInput.setSelection(Math.min(start + 2, editable.length()));
+                return;
+            }
+            checklist.append(NOTE_CHECKLIST_UNCHECKED).append(' ');
+            start = lineStart;
+            end = lineStart;
         } else {
             String[] lines = selected.split("\n", -1);
             for (int i = 0; i < lines.length; i++) {
                 if (i > 0) checklist.append('\n');
-                checklist.append("☐ ").append(lines[i]);
+                checklist.append(NOTE_CHECKLIST_UNCHECKED).append(' ').append(lines[i]);
             }
         }
         editable.replace(start, end, checklist);
         noteBodyInput.setSelection(start + checklist.length());
+    }
+
+    private boolean handleNoteChecklistTouch(View view, MotionEvent event) {
+        if (event.getAction() != MotionEvent.ACTION_UP || noteBodyInput == null) return false;
+        int offset = noteBodyInput.getOffsetForPosition(event.getX(), event.getY());
+        Editable editable = noteBodyInput.getText();
+        if (offset < 0 || offset > editable.length()) return false;
+        int lineStart = editable.toString().lastIndexOf('\n', Math.max(0, offset - 1)) + 1;
+        if (lineStart >= editable.length() || offset > lineStart + 2
+                || !isNoteChecklistMarker(editable.charAt(lineStart))) return false;
+
+        char selectedMarker = editable.charAt(lineStart) == NOTE_CHECKLIST_CHECKED
+                ? NOTE_CHECKLIST_UNCHECKED : NOTE_CHECKLIST_CHECKED;
+        int position = noteBodyInput.getSelectionStart();
+        String text = editable.toString();
+        for (int cursor = 0; cursor < editable.length();) {
+            int currentLineStart = cursor;
+            if (isNoteChecklistMarker(text.charAt(currentLineStart))) {
+                editable.replace(currentLineStart, currentLineStart + 1,
+                        String.valueOf(currentLineStart == lineStart
+                                ? selectedMarker : NOTE_CHECKLIST_UNCHECKED));
+            }
+            int newline = text.indexOf('\n', cursor);
+            cursor = newline < 0 ? editable.length() : newline + 1;
+        }
+        noteBodyInput.setSelection(Math.max(0, Math.min(position, editable.length())));
+        return true;
+    }
+
+    private void normalizeNoteChecklistSelection(Editable editable) {
+        boolean foundSelected = false;
+        String text = editable.toString();
+        for (int cursor = 0; cursor < editable.length();) {
+            int lineStart = cursor;
+            if (text.charAt(lineStart) == NOTE_CHECKLIST_CHECKED) {
+                if (foundSelected) editable.replace(lineStart, lineStart + 1,
+                        String.valueOf(NOTE_CHECKLIST_UNCHECKED));
+                else foundSelected = true;
+            }
+            int newline = text.indexOf('\n', cursor);
+            cursor = newline < 0 ? editable.length() : newline + 1;
+        }
+    }
+
+    private boolean isNoteChecklistMarker(char value) {
+        return value == NOTE_CHECKLIST_UNCHECKED || value == NOTE_CHECKLIST_CHECKED;
     }
 
     private void showNoteEditorFolderMenu(View anchor) {
@@ -4908,6 +4972,9 @@ public final class MainActivity extends AppCompatActivity {
         String body = Html.toHtml(noteBodyInput.getText(),
                 Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE);
         String plainBody = Html.fromHtml(body, Html.FROM_HTML_MODE_LEGACY).toString().trim();
+        plainBody = plainBody.replace("☐", "").replace("☑", "")
+                .replace(String.valueOf(NOTE_CHECKLIST_UNCHECKED), "")
+                .replace(String.valueOf(NOTE_CHECKLIST_CHECKED), "").trim();
         if (pendingNewNote != null && pendingNewNote.id.equals(editingNoteId)) {
             if (title.trim().isEmpty() && plainBody.isEmpty()
                     && noteImageUri.isEmpty() && noteReminderAt == 0L) return;

@@ -186,6 +186,7 @@ final class NoteStore {
         String encoded = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString(KEY_NOTES, "[]");
         List<Note> notes = new ArrayList<>();
+        boolean removedEmptyDraft = false;
         try {
             JSONArray array = new JSONArray(encoded);
             for (int i = 0; i < array.length(); i++) {
@@ -194,19 +195,27 @@ final class NoteStore {
                         value.optString("body", ""), value.optString("folder", DEFAULT_FOLDER),
                         value.optString("image_uri", ""), value.optLong("reminder_at", 0L),
                         value.getLong("created_at"), value.getLong("updated_at"));
-                if (!isEmptyDraft(note)) notes.add(note);
+                if (isEmptyDraft(note)) removedEmptyDraft = true;
+                else notes.add(note);
             }
         } catch (JSONException exception) {
             Log.e(TAG, "Saved notes are invalid", exception);
             throw new IllegalStateException("Could not read saved notes.", exception);
         }
+        if (removedEmptyDraft) write(context, notes);
         return notes;
     }
 
     private static boolean isEmptyDraft(Note note) {
+        String bodyText = android.text.Html.fromHtml(note.body,
+                android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+                .replace("☐", "")
+                .replace("☑", "")
+                .replace("○", "")
+                .replace("◉", "")
+                .trim();
         return note.title.trim().isEmpty()
-                && android.text.Html.fromHtml(note.body,
-                        android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim().isEmpty()
+                && bodyText.isEmpty()
                 && note.imageUri.isEmpty()
                 && note.reminderAt <= 0L;
     }
