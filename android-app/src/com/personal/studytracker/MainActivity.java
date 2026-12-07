@@ -119,12 +119,14 @@ public final class MainActivity extends AppCompatActivity {
     private static final String PREFS_APP_ONBOARDING = "app_onboarding";
     private static final String KEY_TIMER_BATTERY_PROMPT_HANDLED =
             "timer_battery_prompt_handled";
+    private static final String KEY_TIMER_FULLSCREEN_PROMPT_HANDLED =
+            "timer_fullscreen_prompt_handled";
     private static final String KEY_TRANSSION_TIMER_NOTICE_HANDLED =
             "transsion_timer_notice_handled";
     private static final int REQUEST_GOOGLE_SIGN_IN = 4113;
     private static final int ACTION_BUTTON_HEIGHT_DP = 48;
     private static final String[] TABS = {
-            "Today", "Habits", "Clock", "Study", "Learn"
+            "Today", "Habits", "Clock", "Study", "Learn", "Notes"
     };
     private final Runnable globalTimerTick = new Runnable() {
         @Override public void run() {
@@ -147,7 +149,7 @@ public final class MainActivity extends AppCompatActivity {
     private static final int[] TAB_ICONS = {
             R.drawable.ic_tab_today, R.drawable.ic_tab_daily,
             R.drawable.ic_tab_clock, R.drawable.ic_tab_sessions,
-            R.drawable.ic_tab_topics
+            R.drawable.ic_tab_topics, R.drawable.ic_tab_notes
     };
     private static final int[] TOPIC_ACCENTS = {
             R.color.topic_accent_1, R.color.topic_accent_2, R.color.topic_accent_3,
@@ -165,6 +167,11 @@ public final class MainActivity extends AppCompatActivity {
     private TextView accountBadge;
     private AlertDialog cloudAuthDialog;
     private String activeTab = "Today";
+    private String editingNoteId = "";
+    private NoteStore.Note pendingNewNote;
+    private EditText noteTitleInput;
+    private EditText noteBodyInput;
+    private Runnable pendingNoteSave;
     private String studySection = "Sessions";
     private String clockSection = "Alarm";
     private View appHeader;
@@ -176,6 +183,7 @@ public final class MainActivity extends AppCompatActivity {
     private String alarmEditorSound = "";
     private int alarmEditorSnoozeMinutes = 10;
     private boolean alarmEditorDeleteAfterRinging;
+    private boolean skipFullScreenAlarmPrompt;
     private EditText alarmLabelInput;
     private String alarmEditorTitle = "";
     private TextView alarmEditorSoundValue;
@@ -340,6 +348,7 @@ public final class MainActivity extends AppCompatActivity {
     private static final int REQUEST_MORNING_RINGTONE = 4104;
     private static final int REQUEST_EVENING_RINGTONE = 4105;
     private static final int REQUEST_PLAN_NOTIFICATIONS = 4106;
+    private static final int REQUEST_TIMER_RINGTONE = 4107;
     private static final int REQUEST_WEEKLY_NOTIFICATIONS = 4110;
     private static final int REQUEST_USER_ALARM_NOTIFICATIONS = 4114;
     private static final int REQUEST_ALARM_RINGTONE = 4115;
@@ -403,6 +412,64 @@ public final class MainActivity extends AppCompatActivity {
             Toast.makeText(this, "Open Sylvara's notification settings to enable timer notifications.",
                     Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void openFullScreenAlarmSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Could not open full-screen alarm settings", exception);
+            Toast.makeText(this,
+                    "Allow full-screen notifications for Sylvara in app settings.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void dismissAlarm() {
+        getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                .apply();
+        TimerAlarmScheduler.cancelSnooze(this);
+        AlarmSoundService.stop(this);
+        render();
+    }
+
+    private void snoozeTimerAlarm() {
+        getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                .putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
+                .apply();
+        TimerAlarmScheduler.scheduleSnooze(this);
+        AlarmSoundService.stop(this);
+        Toast.makeText(this, "Focus alarm snoozed for 5 minutes.",
+                Toast.LENGTH_SHORT).show();
+        render();
+    }
+
+    private boolean isTimerAlarmRinging() {
+        return getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE)
+                .getBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false);
+    }
+
+    private void renderTimerAlarmControls() {
+        if (!isTimerAlarmRinging()) return;
+        LinearLayout alarmCard = addCardBody(content, Color.parseColor(AMBER));
+        alarmCard.addView(text("Your focus session is complete", 16, true));
+        LinearLayout actions = row();
+        MaterialButton dismiss = primaryButton();
+        dismiss.setText("Dismiss alarm");
+        dismiss.setOnClickListener(view -> dismissAlarm());
+        actions.addView(dismiss, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        MaterialButton snooze = outlinedButton();
+        stylePageOutlinedButton(snooze);
+        snooze.setText("Snooze 5 min");
+        LinearLayout.LayoutParams snoozeParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        snoozeParams.setMarginStart(dp(8));
+        actions.addView(snooze, snoozeParams);
+        snooze.setOnClickListener(view -> snoozeTimerAlarm());
+        alarmCard.addView(actions);
     }
 
     private final Runnable timerTick = new Runnable() {
@@ -623,6 +690,10 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     @Override protected void onPause() {
+        if (!editingNoteId.isEmpty()) {
+            cancelPendingNoteSave();
+            saveNoteEdits();
+        }
         autoSyncCheckedThisForeground = false;
         cloudSyncIntervalActive = false;
         handler.removeCallbacks(periodicCloudSync);
@@ -680,6 +751,10 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     @Override public void onBackPressed() {
+        if (!editingNoteId.isEmpty()) {
+            closeNoteEditor();
+            return;
+        }
         if (alarmEditorVisible) {
             alarmEditorVisible = false;
             editingAlarm = null;
@@ -781,6 +856,15 @@ public final class MainActivity extends AppCompatActivity {
                         : Uri.parse(alarmEditorSound);
                 alarmEditorSoundValue.setText(getRingtoneTitle(displayed));
             }
+        } else if (requestCode == REQUEST_TIMER_RINGTONE && resultCode == RESULT_OK) {
+            Uri sound = data == null ? null
+                    : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+            getSharedPreferences(TimerAlarmScheduler.PREFS, MODE_PRIVATE).edit()
+                    .putString(TimerAlarmScheduler.KEY_SOUND,
+                            sound == null ? "" : sound.toString())
+                    .apply();
+            Toast.makeText(this, "Focus timer sound saved", Toast.LENGTH_SHORT).show();
+            if (isFocusClockVisible()) render();
         } else if ((requestCode == REQUEST_MORNING_RINGTONE
                 || requestCode == REQUEST_EVENING_RINGTONE) && resultCode == RESULT_OK) {
             Uri sound = data == null ? null
@@ -793,18 +877,13 @@ public final class MainActivity extends AppCompatActivity {
             getSharedPreferences(DailyReminderScheduler.PREFS, MODE_PRIVATE).edit()
                     .putString(key, sound == null ? "" : sound.toString()).apply();
             Toast.makeText(this, "Reminder sound saved", Toast.LENGTH_SHORT).show();
-            if ("Today".equals(activeTab)) render();
+            if (isFocusClockVisible()) render();
         }
     }
 
     private void restoreTimerState() {
         android.content.SharedPreferences prefs = getSharedPreferences(
                 TimerAlarmScheduler.PREFS, MODE_PRIVATE);
-        if (prefs.getBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false)
-                || prefs.getLong(TimerAlarmScheduler.KEY_SNOOZE_END_MILLIS, 0L) > 0L) {
-            TimerAlarmScheduler.cancelSnooze(this);
-            prefs.edit().putBoolean(TimerAlarmScheduler.KEY_ALARM_RINGING, false).apply();
-        }
         timerRunning = prefs.getBoolean(TimerAlarmScheduler.KEY_RUNNING, false);
         timerPaused = prefs.getBoolean(TimerAlarmScheduler.KEY_PAUSED, false);
         timerStartMillis = prefs.getLong(TimerAlarmScheduler.KEY_START_MILLIS, 0L);
@@ -942,6 +1021,7 @@ public final class MainActivity extends AppCompatActivity {
                 case "Clock": renderClock(); break;
                 case "Study": renderStudy(); break;
                 case "Learn": renderTopics(); break;
+                case "Notes": renderNotes(); break;
                 case "Settings": renderSettings(); break;
                 default: renderToday();
             }
@@ -1092,6 +1172,7 @@ public final class MainActivity extends AppCompatActivity {
         pageHeader(greeting() + ",", today.format(
                 DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())));
         renderNextTopicNudge();
+        renderTimerAlarmControls();
 
         List<TrackerStore.Habit> habits = store.getHabits();
         List<TrackerStore.Habit> scheduledHabits = store.getHabitsScheduledOn(today);
@@ -1425,6 +1506,23 @@ public final class MainActivity extends AppCompatActivity {
             startActivityForResult(picker,
                     DailyReminderScheduler.MORNING.equals(kind)
                             ? REQUEST_MORNING_RINGTONE : REQUEST_EVENING_RINGTONE);
+        } catch (android.content.ActivityNotFoundException exception) {
+            Log.e(TAG, "No system ringtone picker is available", exception);
+            Toast.makeText(this, "This device doesn't provide a ringtone picker.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void chooseTimerSound(Uri currentSound) {
+        Intent picker = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
+                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentSound);
+        try {
+            startActivityForResult(picker, REQUEST_TIMER_RINGTONE);
         } catch (android.content.ActivityNotFoundException exception) {
             Log.e(TAG, "No system ringtone picker is available", exception);
             Toast.makeText(this, "This device doesn't provide a ringtone picker.",
@@ -3939,6 +4037,7 @@ public final class MainActivity extends AppCompatActivity {
             sections.addView(button, sectionParams);
         }
         content.addView(sections, cardParams());
+        renderTimerAlarmControls();
 
         switch (clockSection) {
             case "Timer":
@@ -3953,6 +4052,233 @@ public final class MainActivity extends AppCompatActivity {
                 renderClockAlarms();
                 break;
         }
+    }
+
+    private void renderNotes() {
+        if (!editingNoteId.isEmpty()) {
+            NoteStore.Note note = NoteStore.find(this, editingNoteId);
+            if (note == null && pendingNewNote != null
+                    && pendingNewNote.id.equals(editingNoteId)) {
+                note = pendingNewNote;
+            }
+            if (note == null) {
+                editingNoteId = "";
+            } else {
+                renderNoteEditor(note);
+                return;
+            }
+        }
+
+        pageHeader("All Notes", "");
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("Search");
+        search.setTextColor(Color.WHITE);
+        search.setHintTextColor(Color.WHITE);
+        search.setTextSize(14);
+        search.setPadding(dp(14), 0, dp(14), 0);
+        search.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1));
+        content.addView(search, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+
+        LinearLayout noteList = vertical();
+        LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        listParams.topMargin = dp(8);
+        content.addView(noteList, listParams);
+        renderNoteCards(noteList, "");
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start,
+                    int count, int after) {}
+            @Override public void onTextChanged(CharSequence value, int start,
+                    int before, int count) {
+                renderNoteCards(noteList, value.toString());
+            }
+            @Override public void afterTextChanged(Editable value) {}
+        });
+
+        LinearLayout addRow = row();
+        addRow.setGravity(Gravity.END);
+        MaterialButton add = primaryButton();
+        add.setIconResource(R.drawable.ic_action_add);
+        add.setText("New note");
+        add.setContentDescription("Create a note");
+        add.setOnClickListener(view -> {
+            pendingNewNote = NoteStore.create();
+            editingNoteId = pendingNewNote.id;
+            render();
+        });
+        addRow.addView(add);
+        LinearLayout.LayoutParams addParams = cardParams();
+        addParams.topMargin = dp(8);
+        content.addView(addRow, addParams);
+    }
+
+    private void renderNoteCards(LinearLayout noteList, String query) {
+        noteList.removeAllViews();
+        String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
+        List<NoteStore.Note> notes = NoteStore.getNotes(this);
+        int visibleCount = 0;
+        for (NoteStore.Note note : notes) {
+            if (!note.title.toLowerCase(Locale.ROOT).contains(normalizedQuery)
+                    && !note.body.toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
+                continue;
+            }
+            visibleCount++;
+            LinearLayout card = vertical();
+            card.setPadding(dp(14), dp(12), dp(14), dp(12));
+            card.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 14, 1));
+            card.addView(text(note.title.trim().isEmpty() ? "Untitled" : note.title,
+                    15, true));
+            String date = Instant.ofEpochMilli(note.updatedAt).atZone(ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofPattern("MMM d · h:mm a", Locale.getDefault()));
+            addCardHintTo(card, date);
+            String preview = note.body.trim().replace('\n', ' ');
+            if (!preview.isEmpty()) {
+                if (preview.length() > 100) preview = preview.substring(0, 100).trim() + "…";
+                addCardHintTo(card, preview);
+            }
+            card.setFocusable(true);
+            card.setClickable(true);
+            card.setOnClickListener(view -> {
+                editingNoteId = note.id;
+                render();
+            });
+            LinearLayout.LayoutParams noteParams = cardParams();
+            noteParams.bottomMargin = dp(8);
+            noteList.addView(card, noteParams);
+        }
+        if (visibleCount == 0) {
+            TextView empty = text(normalizedQuery.isEmpty()
+                    ? "No notes yet. Tap New note to write one."
+                    : "No notes match your search.", 14, false);
+            empty.setPadding(dp(12), dp(20), dp(12), dp(20));
+            empty.setGravity(Gravity.CENTER);
+            noteList.addView(empty);
+        }
+    }
+
+    private void renderNoteEditor(NoteStore.Note note) {
+        LinearLayout toolbar = row();
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        MaterialButton back = outlinedButton();
+        back.setText("‹");
+        back.setContentDescription("Back to all notes");
+        back.setOnClickListener(view -> closeNoteEditor());
+        toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        TextView toolbarTitle = text("Notes", 17, true);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        titleParams.setMarginStart(dp(10));
+        toolbar.addView(toolbarTitle, titleParams);
+        MaterialButton done = primaryButton();
+        done.setText("Done");
+        done.setOnClickListener(view -> closeNoteEditor());
+        toolbar.addView(done);
+        content.addView(toolbar, cardParams());
+
+        EditText title = new EditText(this);
+        noteTitleInput = title;
+        title.setSingleLine(true);
+        title.setTextSize(22);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        title.setTextColor(Color.WHITE);
+        title.setHintTextColor(Color.WHITE);
+        title.setHint("Title");
+        title.setPadding(dp(4), dp(12), dp(4), dp(6));
+        title.setBackgroundColor(Color.TRANSPARENT);
+        title.setText(note.title);
+        content.addView(title, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView date = text(Instant.ofEpochMilli(note.updatedAt).atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a",
+                        Locale.getDefault())), 12, false);
+        content.addView(date);
+
+        EditText body = new EditText(this);
+        noteBodyInput = body;
+        body.setGravity(Gravity.TOP | Gravity.START);
+        body.setTextSize(16);
+        body.setTextColor(Color.WHITE);
+        body.setHintTextColor(Color.WHITE);
+        body.setHint("Note something down");
+        body.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        body.setMinHeight(dp(240));
+        body.setPadding(dp(4), dp(18), dp(4), dp(12));
+        body.setBackgroundColor(Color.TRANSPARENT);
+        body.setText(note.body);
+        content.addView(body, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextWatcher autoSave = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start,
+                    int count, int after) {}
+            @Override public void onTextChanged(CharSequence value, int start,
+                    int before, int count) {
+                scheduleNoteSave();
+            }
+            @Override public void afterTextChanged(Editable value) {}
+        };
+        title.addTextChangedListener(autoSave);
+        body.addTextChangedListener(autoSave);
+
+        MaterialButton delete = outlinedButton();
+        stylePageOutlinedButton(delete);
+        delete.setText("Delete note");
+        delete.setOnClickListener(view -> new AlertDialog.Builder(this)
+                .setTitle("Delete this note?")
+                .setMessage("This note will be removed from this device.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    cancelPendingNoteSave();
+                    NoteStore.delete(this, note.id);
+                    pendingNewNote = null;
+                    noteTitleInput = null;
+                    noteBodyInput = null;
+                    editingNoteId = "";
+                    render();
+                }).show());
+        LinearLayout.LayoutParams deleteParams = cardParams();
+        deleteParams.topMargin = dp(8);
+        content.addView(delete, deleteParams);
+    }
+
+    private void scheduleNoteSave() {
+        cancelPendingNoteSave();
+        pendingNoteSave = this::saveNoteEdits;
+        handler.postDelayed(pendingNoteSave, 350L);
+    }
+
+    private void cancelPendingNoteSave() {
+        if (pendingNoteSave != null) {
+            handler.removeCallbacks(pendingNoteSave);
+            pendingNoteSave = null;
+        }
+    }
+
+    private void saveNoteEdits() {
+        pendingNoteSave = null;
+        if (editingNoteId.isEmpty() || noteTitleInput == null || noteBodyInput == null) return;
+        String title = noteTitleInput.getText().toString();
+        String body = noteBodyInput.getText().toString();
+        if (pendingNewNote != null && pendingNewNote.id.equals(editingNoteId)) {
+            if (title.trim().isEmpty() && body.trim().isEmpty()) return;
+            NoteStore.saveNew(this, pendingNewNote, title, body);
+            pendingNewNote = null;
+            return;
+        }
+        NoteStore.save(this, editingNoteId, title, body);
+    }
+
+    private void closeNoteEditor() {
+        cancelPendingNoteSave();
+        saveNoteEdits();
+        pendingNewNote = null;
+        noteTitleInput = null;
+        noteBodyInput = null;
+        editingNoteId = "";
+        render();
     }
 
     private void selectClockSection(String section) {
@@ -4259,6 +4585,8 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderSessions() {
+        SharedPreferences timerPrefs = getSharedPreferences(
+                TimerAlarmScheduler.PREFS, MODE_PRIVATE);
         LinearLayout timerCard = addCardBody(content, getColor(R.color.timer_accent));
         durationIntro = text(stopwatchMode ? "Stopwatch" : "Timer", 18, true);
         durationIntro.setPadding(0, 0, 0, dp(4));
@@ -4316,6 +4644,42 @@ public final class MainActivity extends AppCompatActivity {
             timerCard.addView(topicLabel);
             timerCard.addView(timerTopic);
         }
+        String timerSoundValue = timerPrefs.getString(TimerAlarmScheduler.KEY_SOUND, "");
+        Uri timerSound = timerSoundValue.isEmpty() ? null : Uri.parse(timerSoundValue);
+        Uri displayedTimerSound = timerSound == null
+                ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : timerSound;
+        LinearLayout soundRow = row();
+        soundRow.setGravity(Gravity.CENTER_VERTICAL);
+        soundRow.setPadding(dp(14), 0, dp(12), 0);
+        soundRow.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1));
+        TextView soundLabel = text("Alarm sound", 14, true);
+        soundRow.addView(soundLabel, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView soundValue = text(getRingtoneTitle(displayedTimerSound), 13, false);
+        soundValue.setSingleLine(true);
+        soundValue.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        soundRow.addView(soundValue);
+        ImageView soundChevron = new ImageView(this);
+        soundChevron.setImageResource(R.drawable.ic_action_chevron_right);
+        soundChevron.setColorFilter(Color.parseColor(PAGE_MUTED));
+        LinearLayout.LayoutParams soundChevronParams = new LinearLayout.LayoutParams(
+                dp(18), dp(18));
+        soundChevronParams.setMarginStart(dp(6));
+        soundRow.addView(soundChevron, soundChevronParams);
+        soundRow.setContentDescription("Choose timer alarm sound. "
+                + getRingtoneTitle(displayedTimerSound));
+        soundRow.setFocusable(true);
+        soundRow.setClickable(true);
+        android.graphics.drawable.Drawable soundRowShape =
+                roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1);
+        soundRow.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(
+                        Color.argb(42, 184, 227, 197)), soundRowShape, null));
+        soundRow.setOnClickListener(view -> chooseTimerSound(timerSound));
+        LinearLayout.LayoutParams soundRowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+        soundRowParams.bottomMargin = dp(12);
+        if (!stopwatchMode) timerCard.addView(soundRow, soundRowParams);
         if (!stopwatchMode && !timerCurriculumStep.isEmpty()) {
             addCardHintTo(timerCard, "Curriculum step · " + timerCurriculumStep);
         }
@@ -4369,12 +4733,21 @@ public final class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         faceParams.setMargins(0, dp(8), 0, 0);
         updateTimerPreview();
+        if (!timerRunning && isTimerAlarmRinging()) {
+            timerStatus.setText("Time's up · dismiss or snooze below");
+            timerCountdown.setText("00:00:00");
+            timerCountdown.setContentDescription("Timer complete");
+        }
+
+        boolean alarmRinging = isTimerAlarmRinging();
         timerActionButton = timerCircleButton(R.drawable.ic_action_play,
                 stopwatchMode ? "Start stopwatch" : "Start timer", true);
         timerActionButton.setOnClickListener(view -> {
-            if (independentStopwatchView) startSelectedStudyStopwatch();
+            if (alarmRinging) dismissAlarm();
+            else if (independentStopwatchView) startSelectedStudyStopwatch();
             else startTimer();
         });
+        if (alarmRinging) timerActionButton.setVisibility(View.GONE);
         timerCard.addView(timerFace, faceParams);
         if (independentStopwatchView && shownStopwatch != null
                 && !shownStopwatch.laps.isEmpty()) {
@@ -4400,7 +4773,7 @@ public final class MainActivity extends AppCompatActivity {
                     if (shownStopwatchPaused) {
                         MultiTimerStore.resume(
                                 this, shownStopwatch.id, System.currentTimeMillis());
-                    } else {
+                    } else if (!alarmRinging) {
                         MultiTimerStore.pause(
                                 this, shownStopwatch.id, System.currentTimeMillis());
                     }
@@ -4739,6 +5112,17 @@ public final class MainActivity extends AppCompatActivity {
                                 .setNegativeButton("Cancel", null)
                                 .setPositiveButton("Open settings", (d, which) ->
                                         openFocusTimerNotificationSettings())
+                                .show();
+                        return;
+                    }
+                    if (!stopwatch && !alarmNotificationsAvailable()) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("Turn on timer alarm notifications")
+                                .setMessage("Allow Sylvara's alarm notifications so the timer "
+                                        + "can play its selected sound when it ends.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Open settings", (d, which) ->
+                                        openAlarmNotificationSettings())
                                 .show();
                         return;
                     }
@@ -6593,6 +6977,17 @@ public final class MainActivity extends AppCompatActivity {
                     .show();
             return;
         }
+        if (!alarmNotificationsAvailable()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Turn on timer alarm notifications")
+                    .setMessage("Allow Sylvara's alarm notifications so the timer can play its "
+                            + "selected sound when it ends.")
+                    .setNegativeButton("Not now", null)
+                    .setPositiveButton("Open settings", (dialog, which) ->
+                            openAlarmNotificationSettings())
+                    .show();
+            return;
+        }
         if (!TimerAlarmScheduler.canScheduleExact(this)) {
             try {
                 Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
@@ -6649,6 +7044,37 @@ public final class MainActivity extends AppCompatActivity {
             }
         }
         skipBatteryOptimizationPrompt = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                && !skipFullScreenAlarmPrompt
+                && !getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE)
+                        .getBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, false)) {
+            android.app.NotificationManager notificationManager =
+                    getSystemService(android.app.NotificationManager.class);
+            if (notificationManager != null
+                    && !notificationManager.canUseFullScreenIntent()) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Allow timer alarms over the lock screen")
+                        .setMessage("The timer sound can still play, but Android may not wake "
+                                + "the screen or show its controls while locked. Allow full-screen "
+                                + "notifications for Sylvara, or start the timer without them.")
+                        .setNegativeButton("Start anyway", (dialog, which) -> {
+                            skipFullScreenAlarmPrompt = true;
+                            getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, true)
+                                    .apply();
+                            startTimer();
+                        })
+                        .setPositiveButton("Allow", (dialog, which) -> {
+                            getSharedPreferences(PREFS_APP_ONBOARDING, MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_TIMER_FULLSCREEN_PROMPT_HANDLED, true)
+                                    .apply();
+                            openFullScreenAlarmSettings();
+                        })
+                        .show();
+                return;
+            }
+        }
+        skipFullScreenAlarmPrompt = false;
         int selectedSeconds = selectedTimerDurationSeconds();
         if (selectedSeconds < 1 || selectedSeconds > 12 * 60 * 60) {
             Toast.makeText(this, "Set a timer from 1 second to 12 hours.",

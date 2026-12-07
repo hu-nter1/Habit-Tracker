@@ -20,6 +20,7 @@ public final class MultiTimerReceiver extends BroadcastReceiver {
                 FocusTimerNotificationService.sync(context);
                 return;
             }
+            TimerAlarmReceiver.startAlarmService(context, clock.title, "Your timer is complete.");
             MultiTimerStore.complete(context, id);
         } catch (RuntimeException exception) {
             Log.e(TAG, "Could not finish the independent timer", exception);

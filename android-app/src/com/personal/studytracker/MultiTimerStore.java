@@ -259,6 +259,8 @@ final class MultiTimerStore {
             for (Clock clock : read(context)) {
                 if (!clock.stopwatch && clock.isRunning()) {
                     if (clock.remainingMillis(now) == 0L) {
+                        TimerAlarmReceiver.startAlarmService(context,
+                                clock.title, "Your timer is complete.");
                         complete(context, clock.id);
                     } else {
                         schedule(context, clock);

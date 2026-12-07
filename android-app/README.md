@@ -133,6 +133,9 @@ contains an editable curriculum with a checklist and progress indicator for
 each topic. Editing topic details and steps is available from the dedicated
 Edit topics and steps mode in Learn. Expanded topic cards can open Study with
 the next unchecked step selected.
+The Notes tab opens an empty, device-local notes list with search and an editor.
+There are no starter notes, and a new note is saved only after you enter text.
+Edits save automatically, and individual notes can be deleted from the editor.
 
 ## Focus timer and device context
 
@@ -229,17 +232,18 @@ optionally add a session intention, jot distractions without pausing, and save
 a short reflection when a session ends. These notes are stored with the session
 in XML. Focus/break cycles are not part of the timer controls; each countdown
 runs as a single timer.
-When the countdown ends, the app silently logs the session to the existing
-`<sessions>` XML section, stops the timer, and updates or removes its progress notification.
-It does not play a sound or show a completion alert; timer sound and snooze
-controls are not provided. You can also save a separate reading log with
+When a countdown ends, Sylvara starts its alarm foreground service directly
+from the timer receiver, plays the selected timer alarm sound, and logs the
+session to the existing `<sessions>` XML section. Dismiss and five-minute
+snooze controls are available for the ringing timer. You can also save a
+separate reading log with
 date, topic, minutes, and optional notes or page count. Existing reading
 records remain stored and contribute to review totals without being counted as
 timed focus sessions.
 Alarms remain separate from countdown timers and can still be stopped or snoozed.
 Active timer state is stored separately in app-private preferences and restored
 after an app/device restart. Android may ask for notification and exact-alarm
-access so the timer progress notification and session logging can work while
+access so the timer progress notification and completion alarm can work while
 the app is closed. When an alarm is ringing, tapping its notification opens
 the dedicated alarm screen instead of the app tabs, whether the phone is
 locked or unlocked. Android may restrict automatically opening it over the lock
