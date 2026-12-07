@@ -20,6 +20,7 @@ public final class TimerBootReceiver extends BroadcastReceiver {
         }
         DailyReminderScheduler.scheduleAll(context);
         PlanReminderScheduler.scheduleAll(context);
+        NoteReminderScheduler.scheduleAll(context);
         WeeklyReviewScheduler.scheduleIfEnabled(context);
         MultiTimerStore.restoreAlarms(context);
         try {

@@ -25,6 +25,13 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.speech.RecognizerIntent;
+import android.text.Html;
+import android.text.Spannable;
+import android.text.style.StyleSpan;
+import android.text.style.StrikethroughSpan;
+import android.text.style.UnderlineSpan;
+import android.graphics.Typeface;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
@@ -52,6 +59,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.app.DatePickerDialog;
+import android.content.ActivityNotFoundException;
 
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.snackbar.Snackbar;
@@ -124,6 +132,9 @@ public final class MainActivity extends AppCompatActivity {
     private static final String KEY_TRANSSION_TIMER_NOTICE_HANDLED =
             "transsion_timer_notice_handled";
     private static final int REQUEST_GOOGLE_SIGN_IN = 4113;
+    private static final int REQUEST_NOTE_IMAGE = 6110;
+    private static final int REQUEST_NOTE_VOICE = 6111;
+    private static final int REQUEST_NOTE_NOTIFICATIONS = 6112;
     private static final int ACTION_BUTTON_HEIGHT_DP = 48;
     private static final String[] TABS = {
             "Today", "Habits", "Clock", "Study", "Learn", "Notes"
@@ -168,6 +179,19 @@ public final class MainActivity extends AppCompatActivity {
     private AlertDialog cloudAuthDialog;
     private String activeTab = "Today";
     private String editingNoteId = "";
+    private String notesMode = "Notes";
+    private String noteFolderFilter = "All Notes";
+    private String noteEditorFolder = NoteStore.DEFAULT_FOLDER;
+    private String noteImageUri = "";
+    private long noteReminderAt;
+    private String pendingNoteReminderId = "";
+    private long pendingNoteReminderAt;
+    private boolean completedTodosExpanded;
+    private boolean noteHistoryMutation;
+    private final ArrayList<String> noteUndo = new ArrayList<>();
+    private final ArrayList<String> noteRedo = new ArrayList<>();
+    private LinearLayout notesSubnav;
+    private LinearLayout notesEditorToolbar;
     private NoteStore.Note pendingNewNote;
     private EditText noteTitleInput;
     private EditText noteBodyInput;
@@ -353,6 +377,7 @@ public final class MainActivity extends AppCompatActivity {
     private static final int REQUEST_USER_ALARM_NOTIFICATIONS = 4114;
     private static final int REQUEST_ALARM_RINGTONE = 4115;
     static final String EXTRA_OPEN_REVIEW = "open_weekly_review";
+    static final String EXTRA_OPEN_NOTE_ID = "open_note_id";
     static final String EXTRA_OPEN_CLOCK = "open_clock";
     static final String EXTRA_CLOCK_SECTION = "clock_section";
     private final Runnable clockTick = new Runnable() {
@@ -562,6 +587,25 @@ public final class MainActivity extends AppCompatActivity {
         FocusTimerNotificationService.ensureNotificationChannel(this);
         PlanReminderReceiver.ensureNotificationChannel(this);
         content = findViewById(R.id.content);
+        notesSubnav = findViewById(R.id.notes_subnav);
+        notesEditorToolbar = findViewById(R.id.notes_editor_toolbar);
+        MaterialButton notesNavButton = miniButton("Notes");
+        MaterialButton todoNavButton = miniButton("To-do");
+        notesNavButton.setOnClickListener(view -> {
+            notesMode = "Notes";
+            if (!editingNoteId.isEmpty()) closeNoteEditor();
+            render();
+        });
+        todoNavButton.setOnClickListener(view -> {
+            if (!editingNoteId.isEmpty()) closeNoteEditor();
+            notesMode = "To-do";
+            render();
+        });
+        notesSubnav.addView(notesNavButton, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.MATCH_PARENT, 1));
+        notesSubnav.addView(todoNavButton, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.MATCH_PARENT, 1));
+        notesSubnav.setTag(new MaterialButton[]{notesNavButton, todoNavButton});
         appHeader = findViewById(R.id.app_header);
         headerTimerStatus = findViewById(R.id.header_timer_status);
         headerTimerStatus.setOnClickListener(view ->
@@ -607,6 +651,10 @@ public final class MainActivity extends AppCompatActivity {
                     .contains(requestedSection)) {
                 clockSection = requestedSection;
             }
+        } else if (getIntent().hasExtra(EXTRA_OPEN_NOTE_ID)) {
+            activeTab = "Notes";
+            notesMode = "Notes";
+            editingNoteId = getIntent().getStringExtra(EXTRA_OPEN_NOTE_ID);
         }
         clockTick.run();
         createNavigation();
@@ -665,6 +713,7 @@ public final class MainActivity extends AppCompatActivity {
         if (content != null) {
             DailyReminderScheduler.scheduleAll(this);
             PlanReminderScheduler.scheduleAll(this);
+            if (canPostNoteReminders()) NoteReminderScheduler.scheduleAll(this);
             restoreTimerState();
             if ("Study".equals(activeTab) || "Clock".equals(activeTab)
                     || "Today".equals(activeTab)
@@ -729,7 +778,16 @@ public final class MainActivity extends AppCompatActivity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent.getBooleanExtra(EXTRA_OPEN_CLOCK, false)) {
+        if (intent.hasExtra(EXTRA_OPEN_NOTE_ID)) {
+            activeTab = "Notes";
+            notesMode = "Notes";
+            editingNoteId = intent.getStringExtra(EXTRA_OPEN_NOTE_ID);
+            pendingNewNote = null;
+            resetScrollOnRender = true;
+            TabLayout.Tab notes = tabs.getTabAt(java.util.Arrays.asList(TABS).indexOf("Notes"));
+            if (notes != null) tabs.selectTab(notes);
+            render();
+        } else if (intent.getBooleanExtra(EXTRA_OPEN_CLOCK, false)) {
             activeTab = "Clock";
             String requestedSection = intent.getStringExtra(EXTRA_CLOCK_SECTION);
             if (java.util.Arrays.asList("Alarm", "Timer", "Stopwatch")
@@ -786,6 +844,21 @@ public final class MainActivity extends AppCompatActivity {
         } else if (requestCode == REQUEST_NOTIFICATIONS) {
             Toast.makeText(this, "Allow notifications to see and control your focus timer.",
                     Toast.LENGTH_LONG).show();
+        } else if (requestCode == REQUEST_NOTE_NOTIFICATIONS) {
+            if (grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                if (!pendingNoteReminderId.isEmpty() && pendingNoteReminderAt > 0L) {
+                    NoteReminderScheduler.schedule(this, pendingNoteReminderId,
+                            pendingNoteReminderAt);
+                }
+                Toast.makeText(this, "Note reminder scheduled.", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Allow notifications to receive note reminders.",
+                        Toast.LENGTH_LONG).show();
+            }
+            pendingNoteReminderId = "";
+            pendingNoteReminderAt = 0L;
+            render();
         } else if (requestCode == REQUEST_REMINDER_NOTIFICATIONS) {
             if (grantResults.length > 0
                     && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
@@ -842,7 +915,30 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_GOOGLE_SIGN_IN) {
+        if (requestCode == REQUEST_NOTE_IMAGE && resultCode == RESULT_OK && data != null
+                && data.getData() != null) {
+            Uri image = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(image,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException exception) {
+                Log.w(TAG, "Photo picker did not grant persistent access", exception);
+            }
+            noteImageUri = image.toString();
+            saveNoteEdits();
+            render();
+        } else if (requestCode == REQUEST_NOTE_VOICE && resultCode == RESULT_OK
+                && data != null) {
+            ArrayList<String> matches = data.getStringArrayListExtra(
+                    RecognizerIntent.EXTRA_RESULTS);
+            if (matches != null && !matches.isEmpty() && noteBodyInput != null) {
+                int start = noteBodyInput.getSelectionStart();
+                if (start < 0) start = noteBodyInput.length();
+                String prefix = start > 0 && !Character.isWhitespace(
+                        noteBodyInput.getText().charAt(start - 1)) ? " " : "";
+                noteBodyInput.getText().insert(start, prefix + matches.get(0));
+            }
+        } else if (requestCode == REQUEST_GOOGLE_SIGN_IN) {
             if (resultCode == RESULT_OK && data != null && cloudAuth != null) {
                 signInWithGoogleResult(data);
             }
@@ -1003,6 +1099,14 @@ public final class MainActivity extends AppCompatActivity {
         updateAccountBadge();
         appHeader.setVisibility(alarmEditorVisible ? View.GONE : View.VISIBLE);
         tabs.setVisibility(alarmEditorVisible ? View.GONE : View.VISIBLE);
+        boolean notesScreen = "Notes".equals(activeTab) && !alarmEditorVisible;
+        notesSubnav.setVisibility(notesScreen && editingNoteId.isEmpty()
+                ? View.VISIBLE : View.GONE);
+        notesEditorToolbar.setVisibility(notesScreen && !editingNoteId.isEmpty()
+                ? View.VISIBLE : View.GONE);
+        MaterialButton[] notesButtons = (MaterialButton[]) notesSubnav.getTag();
+        styleModeButton(notesButtons[0], "Notes".equals(notesMode));
+        styleModeButton(notesButtons[1], "To-do".equals(notesMode));
         if ("Settings".equals(activeTab)
                 && tabs.getSelectedTabPosition() != TabLayout.Tab.INVALID_POSITION) {
             tabs.selectTab(null);
@@ -1026,6 +1130,11 @@ public final class MainActivity extends AppCompatActivity {
                 default: renderToday();
             }
         }
+        notesScreen = "Notes".equals(activeTab) && !alarmEditorVisible;
+        notesSubnav.setVisibility(notesScreen && editingNoteId.isEmpty()
+                ? View.VISIBLE : View.GONE);
+        notesEditorToolbar.setVisibility(notesScreen && !editingNoteId.isEmpty()
+                ? View.VISIBLE : View.GONE);
         animateGardenCycleRewardIfNeeded();
         if (resetScroll) {
             scroll.post(() -> scroll.scrollTo(0, 0));
@@ -4069,7 +4178,24 @@ public final class MainActivity extends AppCompatActivity {
             }
         }
 
-        pageHeader("All Notes", "");
+        if ("To-do".equals(notesMode)) {
+            renderTodoPage();
+            return;
+        }
+
+        LinearLayout titleRow = row();
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView heading = text(noteFolderFilter, 22, true);
+        heading.setContentDescription("Choose notes folder");
+        heading.setOnClickListener(this::showNotesFolderMenu);
+        titleRow.addView(heading, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        MaterialButton folderMenu = miniButton("▾");
+        folderMenu.setContentDescription("Choose notes folder");
+        folderMenu.setOnClickListener(this::showNotesFolderMenu);
+        titleRow.addView(folderMenu);
+        content.addView(titleRow, cardParams());
+
         EditText search = new EditText(this);
         search.setSingleLine(true);
         search.setHint("Search");
@@ -4100,11 +4226,18 @@ public final class MainActivity extends AppCompatActivity {
         LinearLayout addRow = row();
         addRow.setGravity(Gravity.END);
         MaterialButton add = primaryButton();
-        add.setIconResource(R.drawable.ic_action_add);
-        add.setText("New note");
+        add.setIcon(null);
+        add.setText("＋");
+        add.setTextSize(20);
         add.setContentDescription("Create a note");
         add.setOnClickListener(view -> {
             pendingNewNote = NoteStore.create();
+            noteEditorFolder = noteFolderFilter.equals("All Notes")
+                    ? NoteStore.DEFAULT_FOLDER : noteFolderFilter;
+            noteImageUri = "";
+            noteReminderAt = 0L;
+            noteUndo.clear();
+            noteRedo.clear();
             editingNoteId = pendingNewNote.id;
             render();
         });
@@ -4114,34 +4247,106 @@ public final class MainActivity extends AppCompatActivity {
         content.addView(addRow, addParams);
     }
 
+    private void showNotesFolderMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("All Notes").setOnMenuItemClickListener(item -> {
+            noteFolderFilter = "All Notes";
+            render();
+            return true;
+        });
+        for (String folder : NoteStore.getFolders(this)) {
+            menu.getMenu().add(folder).setOnMenuItemClickListener(item -> {
+                noteFolderFilter = folder;
+                render();
+                return true;
+            });
+        }
+        menu.getMenu().add("＋ New folder").setOnMenuItemClickListener(item -> {
+            showCreateNoteFolderDialog();
+            return true;
+        });
+        menu.show();
+    }
+
+    private void showCreateNoteFolderDialog() {
+        EditText name = input("Folder name", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        new AlertDialog.Builder(this).setTitle("New folder").setView(name)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Create", (dialog, which) -> {
+                    String folder = name.getText().toString().trim();
+                    if (folder.isEmpty()) {
+                        Toast.makeText(this, "Enter a folder name.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    try {
+                        NoteStore.createFolder(this, folder);
+                        if (!editingNoteId.isEmpty()) {
+                            saveNoteEdits();
+                            noteEditorFolder = folder;
+                            saveNoteEdits();
+                        } else {
+                            noteFolderFilter = folder;
+                        }
+                        render();
+                    } catch (IllegalArgumentException | IllegalStateException exception) {
+                        Log.e(TAG, "Could not create note folder", exception);
+                        showError(exception);
+                    }
+                }).show();
+    }
+
     private void renderNoteCards(LinearLayout noteList, String query) {
         noteList.removeAllViews();
         String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
-        List<NoteStore.Note> notes = NoteStore.getNotes(this);
+        List<NoteStore.Note> notes = NoteStore.getNotes(this, noteFolderFilter);
         int visibleCount = 0;
         for (NoteStore.Note note : notes) {
+            String plainBody = Html.fromHtml(note.body, Html.FROM_HTML_MODE_LEGACY).toString();
             if (!note.title.toLowerCase(Locale.ROOT).contains(normalizedQuery)
-                    && !note.body.toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
+                    && !plainBody.toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
                 continue;
             }
             visibleCount++;
-            LinearLayout card = vertical();
+            LinearLayout card = row();
+            card.setGravity(Gravity.CENTER_VERTICAL);
             card.setPadding(dp(14), dp(12), dp(14), dp(12));
             card.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 14, 1));
-            card.addView(text(note.title.trim().isEmpty() ? "Untitled" : note.title,
+            LinearLayout details = vertical();
+            details.addView(text(note.title.trim().isEmpty() ? "Untitled" : note.title,
                     15, true));
             String date = Instant.ofEpochMilli(note.updatedAt).atZone(ZoneId.systemDefault())
-                    .format(DateTimeFormatter.ofPattern("MMM d · h:mm a", Locale.getDefault()));
-            addCardHintTo(card, date);
-            String preview = note.body.trim().replace('\n', ' ');
+                    .format(DateTimeFormatter.ofPattern("MM/dd  ◷ h:mm a", Locale.getDefault()));
+            addCardHintTo(details, date);
+            String preview = plainBody.trim().replace('\n', ' ');
             if (!preview.isEmpty()) {
                 if (preview.length() > 100) preview = preview.substring(0, 100).trim() + "…";
-                addCardHintTo(card, preview);
+                details.addView(text(preview, 12, false));
+            }
+            addCardHintTo(details, "▱ " + note.folder);
+            card.addView(details, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            if (!note.imageUri.isEmpty()) {
+                ImageView thumbnail = new ImageView(this);
+                thumbnail.setContentDescription("Attached note image");
+                thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                try {
+                    thumbnail.setImageURI(Uri.parse(note.imageUri));
+                    card.addView(thumbnail, new LinearLayout.LayoutParams(dp(54), dp(54)));
+                } catch (RuntimeException exception) {
+                    Log.w(TAG, "Could not load note image preview", exception);
+                }
             }
             card.setFocusable(true);
             card.setClickable(true);
             card.setOnClickListener(view -> {
                 editingNoteId = note.id;
+                pendingNewNote = null;
+                noteEditorFolder = note.folder;
+                noteImageUri = note.imageUri;
+                noteReminderAt = note.reminderAt;
+                noteUndo.clear();
+                noteRedo.clear();
                 render();
             });
             LinearLayout.LayoutParams noteParams = cardParams();
@@ -4158,7 +4363,167 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void renderTodoPage() {
+        pageHeader("To-do", "");
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("Search");
+        search.setTextColor(Color.WHITE);
+        search.setHintTextColor(Color.WHITE);
+        search.setTextSize(14);
+        search.setPadding(dp(14), 0, dp(14), 0);
+        search.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1));
+        content.addView(search, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+
+        LinearLayout taskList = vertical();
+        LinearLayout.LayoutParams listParams = cardParams();
+        listParams.topMargin = dp(8);
+        content.addView(taskList, listParams);
+        renderTodoItems(taskList, "");
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start,
+                    int count, int after) {}
+            @Override public void onTextChanged(CharSequence value, int start,
+                    int before, int count) {
+                renderTodoItems(taskList, value.toString());
+            }
+            @Override public void afterTextChanged(Editable value) {}
+        });
+
+        LinearLayout addRow = row();
+        addRow.setGravity(Gravity.END);
+        MaterialButton add = primaryButton();
+        add.setIcon(null);
+        add.setText("＋");
+        add.setTextSize(20);
+        add.setContentDescription("Add a to-do item");
+        add.setOnClickListener(view -> showTodoEditor(null));
+        addRow.addView(add);
+        LinearLayout.LayoutParams addParams = cardParams();
+        addParams.topMargin = dp(8);
+        content.addView(addRow, addParams);
+    }
+
+    private void renderTodoItems(LinearLayout parent, String query) {
+        parent.removeAllViews();
+        String normalized = query.trim().toLowerCase(Locale.ROOT);
+        List<TodoStore.Task> pending = new ArrayList<>();
+        List<TodoStore.Task> completed = new ArrayList<>();
+        for (TodoStore.Task task : TodoStore.getTasks(this)) {
+            if (!task.title.toLowerCase(Locale.ROOT).contains(normalized)) continue;
+            (task.isComplete() ? completed : pending).add(task);
+        }
+        for (TodoStore.Task task : pending) addTodoCard(parent, task);
+
+        if (!completed.isEmpty()) {
+            LinearLayout completedHeader = row();
+            completedHeader.setGravity(Gravity.CENTER_VERTICAL);
+            TextView label = text("Completed", 13, false);
+            completedHeader.addView(label, new LinearLayout.LayoutParams(0,
+                    dp(42), 1));
+            MaterialButton toggle = miniButton(completedTodosExpanded ? "⌃" : "⌄");
+            toggle.setContentDescription(completedTodosExpanded
+                    ? "Hide completed to-do items" : "Show completed to-do items");
+            toggle.setOnClickListener(view -> {
+                completedTodosExpanded = !completedTodosExpanded;
+                renderTodoItems(parent, query);
+            });
+            completedHeader.addView(toggle);
+            parent.addView(completedHeader);
+            if (completedTodosExpanded || !normalized.isEmpty()) {
+                for (TodoStore.Task task : completed) addTodoCard(parent, task);
+            }
+        }
+        if (pending.isEmpty() && completed.isEmpty()) {
+            TextView empty = text(normalized.isEmpty()
+                    ? "No tasks yet. Tap + to add one." : "No tasks match your search.",
+                    14, false);
+            empty.setPadding(dp(12), dp(20), dp(12), dp(20));
+            empty.setGravity(Gravity.CENTER);
+            parent.addView(empty);
+        }
+    }
+
+    private void addTodoCard(LinearLayout parent, TodoStore.Task task) {
+        LinearLayout card = row();
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(10), dp(8), dp(12), dp(8));
+        card.setBackground(roundedBackground(BUTTON_SURFACE, BUTTON_OUTLINE, 12, 1));
+        CheckBox check = new CheckBox(this);
+        check.setButtonTintList(buttonStateColors(GREEN, "#7A9588"));
+        check.setChecked(task.isComplete());
+        check.setOnClickListener(view -> {
+            TodoStore.setCompleted(this, task.id, check.isChecked());
+            render();
+        });
+        card.addView(check);
+        LinearLayout details = vertical();
+        TextView title = text(task.title, 14, false);
+        if (task.isComplete()) {
+            title.setPaintFlags(title.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+        }
+        details.addView(title);
+        if (task.isComplete()) {
+            String date = Instant.ofEpochMilli(task.completedAt).atZone(ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofPattern("MM/dd h:mm a", Locale.getDefault()));
+            addCardHintTo(details, date);
+        }
+        card.addView(details, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        card.setOnClickListener(view -> showTodoEditor(task));
+        card.setOnLongClickListener(view -> {
+            new AlertDialog.Builder(this).setTitle("Delete task?")
+                    .setMessage(task.title)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete", (dialog, which) -> {
+                        TodoStore.delete(this, task.id);
+                        render();
+                    }).show();
+            return true;
+        });
+        LinearLayout.LayoutParams params = cardParams();
+        params.bottomMargin = dp(8);
+        parent.addView(card, params);
+    }
+
+    private void showTodoEditor(TodoStore.Task task) {
+        EditText title = input("Add a task", InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        if (task != null) title.setText(task.title);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(task == null ? "New task" : "Edit task")
+                .setView(title)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(task == null ? "Add" : "Save", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    String value = title.getText().toString().trim();
+                    if (value.isEmpty()) {
+                        title.setError("Enter a task.");
+                        return;
+                    }
+                    try {
+                        if (task == null) TodoStore.create(this, value);
+                        else TodoStore.rename(this, task.id, value);
+                        dialog.dismiss();
+                        render();
+                    } catch (IllegalArgumentException | IllegalStateException exception) {
+                        Log.e(TAG, "Could not save to-do item", exception);
+                        showError(exception);
+                    }
+                }));
+        dialog.show();
+    }
+
     private void renderNoteEditor(NoteStore.Note note) {
+        boolean isDraft = pendingNewNote != null && pendingNewNote.id.equals(note.id);
+        if (!isDraft) {
+            noteEditorFolder = note.folder;
+            noteImageUri = note.imageUri;
+            noteReminderAt = note.reminderAt;
+        }
         LinearLayout toolbar = row();
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         MaterialButton back = outlinedButton();
@@ -4171,6 +4536,14 @@ public final class MainActivity extends AppCompatActivity {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         titleParams.setMarginStart(dp(10));
         toolbar.addView(toolbarTitle, titleParams);
+        MaterialButton undo = miniButton("↶");
+        undo.setContentDescription("Undo note edit");
+        undo.setOnClickListener(view -> undoNoteEdit());
+        toolbar.addView(undo);
+        MaterialButton redo = miniButton("↷");
+        redo.setContentDescription("Redo note edit");
+        redo.setOnClickListener(view -> redoNoteEdit());
+        toolbar.addView(redo);
         MaterialButton done = primaryButton();
         done.setText("Done");
         done.setOnClickListener(view -> closeNoteEditor());
@@ -4195,6 +4568,34 @@ public final class MainActivity extends AppCompatActivity {
                         Locale.getDefault())), 12, false);
         content.addView(date);
 
+        LinearLayout metadata = row();
+        metadata.setGravity(Gravity.CENTER_VERTICAL);
+        MaterialButton folder = miniButton("▱  " + noteEditorFolder + "  ▾");
+        folder.setAllCaps(false);
+        folder.setContentDescription("Choose note folder");
+        folder.setOnClickListener(view -> showNoteEditorFolderMenu(folder));
+        metadata.addView(folder);
+        if (noteReminderAt > 0L) {
+            String remindAt = Instant.ofEpochMilli(noteReminderAt).atZone(ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofPattern("MMM d · h:mm a", Locale.getDefault()));
+            addCardHintTo(metadata, "◷ " + remindAt);
+        }
+        content.addView(metadata, cardParams());
+
+        if (!noteImageUri.isEmpty()) {
+            ImageView image = new ImageView(this);
+            image.setContentDescription("Attached note image");
+            image.setAdjustViewBounds(true);
+            image.setMaxHeight(dp(200));
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            try {
+                image.setImageURI(Uri.parse(noteImageUri));
+                content.addView(image, cardParams());
+            } catch (RuntimeException exception) {
+                Log.w(TAG, "Could not load attached note image", exception);
+            }
+        }
+
         EditText body = new EditText(this);
         noteBodyInput = body;
         body.setGravity(Gravity.TOP | Gravity.START);
@@ -4207,13 +4608,21 @@ public final class MainActivity extends AppCompatActivity {
         body.setMinHeight(dp(240));
         body.setPadding(dp(4), dp(18), dp(4), dp(12));
         body.setBackgroundColor(Color.TRANSPARENT);
-        body.setText(note.body);
+        body.setText(Html.fromHtml(note.body, Html.FROM_HTML_MODE_LEGACY));
         content.addView(body, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextWatcher autoSave = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value, int start,
-                    int count, int after) {}
+                    int count, int after) {
+                if (noteHistoryMutation) return;
+                if (noteUndo.isEmpty() || !noteUndo.get(noteUndo.size() - 1).equals(
+                        value.toString())) {
+                    if (noteUndo.size() >= 60) noteUndo.remove(0);
+                    noteUndo.add(value.toString());
+                }
+                noteRedo.clear();
+            }
             @Override public void onTextChanged(CharSequence value, int start,
                     int before, int count) {
                 scheduleNoteSave();
@@ -4222,6 +4631,8 @@ public final class MainActivity extends AppCompatActivity {
         };
         title.addTextChangedListener(autoSave);
         body.addTextChangedListener(autoSave);
+
+        renderNoteEditorActions();
 
         MaterialButton delete = outlinedButton();
         stylePageOutlinedButton(delete);
@@ -4232,11 +4643,14 @@ public final class MainActivity extends AppCompatActivity {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete", (dialog, which) -> {
                     cancelPendingNoteSave();
+                    NoteReminderScheduler.cancel(this, note.id);
                     NoteStore.delete(this, note.id);
                     pendingNewNote = null;
                     noteTitleInput = null;
                     noteBodyInput = null;
                     editingNoteId = "";
+                    noteUndo.clear();
+                    noteRedo.clear();
                     render();
                 }).show());
         LinearLayout.LayoutParams deleteParams = cardParams();
@@ -4244,10 +4658,240 @@ public final class MainActivity extends AppCompatActivity {
         content.addView(delete, deleteParams);
     }
 
+    private void renderNoteEditorActions() {
+        notesEditorToolbar.removeAllViews();
+        addNoteAction("Image", "Attach an image", this::pickNoteImage);
+        addNoteAction("Voice", "Add text by voice", this::dictateNoteText);
+        addNoteAction("Aa", "Format selected text", this::showNoteFormattingMenu);
+        addNoteAction("☑", "Insert checklist item", this::insertNoteChecklistItem);
+        addNoteAction("◷", noteReminderAt > 0L ? "Change note reminder" : "Set note reminder",
+                this::showNoteReminderMenu);
+    }
+
+    private void addNoteAction(String label, String description, Runnable action) {
+        MaterialButton button = miniButton(label);
+        button.setMinWidth(0);
+        button.setAllCaps(false);
+        button.setTextSize(11);
+        button.setContentDescription(description);
+        button.setOnClickListener(view -> action.run());
+        notesEditorToolbar.addView(button, new LinearLayout.LayoutParams(0,
+                dp(48), 1));
+    }
+
+    private void pickNoteImage() {
+        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .setType("image/*")
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(pick, REQUEST_NOTE_IMAGE);
+        } catch (ActivityNotFoundException exception) {
+            Log.e(TAG, "No image picker is available", exception);
+            Toast.makeText(this, "No image picker is available on this device.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void dictateNoteText() {
+        Intent speech = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your note");
+        try {
+            startActivityForResult(speech, REQUEST_NOTE_VOICE);
+        } catch (ActivityNotFoundException exception) {
+            Log.e(TAG, "No speech recognition service is available", exception);
+            Toast.makeText(this, "Voice input is not available on this device.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showNoteFormattingMenu() {
+        PopupMenu menu = new PopupMenu(this, notesEditorToolbar.getChildAt(2));
+        menu.getMenu().add("Bold").setOnMenuItemClickListener(item -> {
+            applyNoteFormatting(Typeface.BOLD, 0);
+            return true;
+        });
+        menu.getMenu().add("Italic").setOnMenuItemClickListener(item -> {
+            applyNoteFormatting(Typeface.ITALIC, 0);
+            return true;
+        });
+        menu.getMenu().add("Underline").setOnMenuItemClickListener(item -> {
+            applyNoteFormatting(0, 1);
+            return true;
+        });
+        menu.getMenu().add("Strikethrough").setOnMenuItemClickListener(item -> {
+            applyNoteFormatting(0, 2);
+            return true;
+        });
+        menu.show();
+    }
+
+    private void applyNoteFormatting(int style, int decoration) {
+        if (noteBodyInput == null) return;
+        Editable editable = noteBodyInput.getText();
+        int start = noteBodyInput.getSelectionStart();
+        int end = noteBodyInput.getSelectionEnd();
+        if (start < 0 || end < 0) return;
+        if (start == end) {
+            start = editable.toString().lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+            int newline = editable.toString().indexOf('\n', start);
+            end = newline < 0 ? editable.length() : newline;
+        }
+        if (start == end) {
+            Toast.makeText(this, "Select text or type a line to format it.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Class<?> spanType = decoration == 1 ? UnderlineSpan.class
+                : decoration == 2 ? StrikethroughSpan.class : StyleSpan.class;
+        boolean alreadyApplied = false;
+        Object[] existing = editable.getSpans(start, end, spanType);
+        for (Object span : existing) {
+            if (span instanceof StyleSpan && ((StyleSpan) span).getStyle() != style) continue;
+            editable.removeSpan(span);
+            alreadyApplied = true;
+        }
+        if (!alreadyApplied) {
+            Object span = decoration == 1 ? new UnderlineSpan()
+                    : decoration == 2 ? new StrikethroughSpan() : new StyleSpan(style);
+            editable.setSpan(span, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        noteBodyInput.setSelection(Math.min(end, editable.length()));
+        scheduleNoteSave();
+    }
+
+    private void insertNoteChecklistItem() {
+        if (noteBodyInput == null) return;
+        Editable editable = noteBodyInput.getText();
+        int start = Math.max(0, noteBodyInput.getSelectionStart());
+        int end = Math.max(start, noteBodyInput.getSelectionEnd());
+        String selected = editable.subSequence(start, end).toString();
+        StringBuilder checklist = new StringBuilder();
+        if (selected.isEmpty()) {
+            checklist.append("☐ ");
+        } else {
+            String[] lines = selected.split("\n", -1);
+            for (int i = 0; i < lines.length; i++) {
+                if (i > 0) checklist.append('\n');
+                checklist.append("☐ ").append(lines[i]);
+            }
+        }
+        editable.replace(start, end, checklist);
+        noteBodyInput.setSelection(start + checklist.length());
+    }
+
+    private void showNoteEditorFolderMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        for (String folderName : NoteStore.getFolders(this)) {
+            menu.getMenu().add(folderName).setOnMenuItemClickListener(item -> {
+                saveNoteEdits();
+                noteEditorFolder = folderName;
+                saveNoteEdits();
+                render();
+                return true;
+            });
+        }
+        menu.getMenu().add("＋ New folder").setOnMenuItemClickListener(item -> {
+            showCreateNoteFolderDialog();
+            return true;
+        });
+        menu.show();
+    }
+
+    private void showNoteReminderMenu() {
+        if (noteReminderAt > 0L) {
+            new AlertDialog.Builder(this).setTitle("Note reminder")
+                    .setItems(new String[]{"Change reminder", "Remove reminder"},
+                            (dialog, which) -> {
+                                if (which == 0) showNoteReminderPicker();
+                                else {
+                                    NoteReminderScheduler.cancel(this, editingNoteId);
+                                    noteReminderAt = 0L;
+                                    saveNoteEdits();
+                                    render();
+                                }
+                            }).show();
+            return;
+        }
+        showNoteReminderPicker();
+    }
+
+    private void showNoteReminderPicker() {
+        Calendar now = Calendar.getInstance();
+        new DatePickerDialog(this, (datePicker, year, month, day) ->
+                new TimePickerDialog(this, (timePicker, hour, minute) -> {
+                    Calendar reminder = Calendar.getInstance();
+                    reminder.set(year, month, day, hour, minute, 0);
+                    reminder.set(Calendar.MILLISECOND, 0);
+                    long when = reminder.getTimeInMillis();
+                    if (when <= System.currentTimeMillis()) {
+                        Toast.makeText(this, "Choose a future reminder time.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    noteReminderAt = when;
+                    saveNoteEdits();
+                    if (!canPostNoteReminders()) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                                && ContextCompat.checkSelfPermission(this,
+                                Manifest.permission.POST_NOTIFICATIONS)
+                                != PackageManager.PERMISSION_GRANTED) {
+                            pendingNoteReminderId = editingNoteId;
+                            pendingNoteReminderAt = when;
+                            requestPermissions(new String[]{
+                                    Manifest.permission.POST_NOTIFICATIONS},
+                                    REQUEST_NOTE_NOTIFICATIONS);
+                        } else {
+                            Toast.makeText(this,
+                                    "Enable Sylvara notifications to receive note reminders.",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                        return;
+                    }
+                    NoteReminderScheduler.schedule(this, editingNoteId, when);
+                    render();
+                }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE),
+                        DateFormat.is24HourFormat(this)).show(),
+                now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH))
+                .show();
+    }
+
+    private void undoNoteEdit() {
+        if (noteBodyInput == null || noteUndo.isEmpty()) return;
+        noteRedo.add(noteBodyInput.getText().toString());
+        String previous = noteUndo.remove(noteUndo.size() - 1);
+        noteHistoryMutation = true;
+        noteBodyInput.setText(previous);
+        noteHistoryMutation = false;
+        noteBodyInput.setSelection(noteBodyInput.length());
+    }
+
+    private void redoNoteEdit() {
+        if (noteBodyInput == null || noteRedo.isEmpty()) return;
+        noteUndo.add(noteBodyInput.getText().toString());
+        String next = noteRedo.remove(noteRedo.size() - 1);
+        noteHistoryMutation = true;
+        noteBodyInput.setText(next);
+        noteHistoryMutation = false;
+        noteBodyInput.setSelection(noteBodyInput.length());
+    }
+
     private void scheduleNoteSave() {
         cancelPendingNoteSave();
         pendingNoteSave = this::saveNoteEdits;
         handler.postDelayed(pendingNoteSave, 350L);
+    }
+
+    private boolean canPostNoteReminders() {
+        android.app.NotificationManager notifications =
+                getSystemService(android.app.NotificationManager.class);
+        if (notifications == null || !notifications.areNotificationsEnabled()) return false;
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     private void cancelPendingNoteSave() {
@@ -4261,14 +4905,27 @@ public final class MainActivity extends AppCompatActivity {
         pendingNoteSave = null;
         if (editingNoteId.isEmpty() || noteTitleInput == null || noteBodyInput == null) return;
         String title = noteTitleInput.getText().toString();
-        String body = noteBodyInput.getText().toString();
+        String body = Html.toHtml(noteBodyInput.getText(),
+                Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE);
+        String plainBody = Html.fromHtml(body, Html.FROM_HTML_MODE_LEGACY).toString().trim();
         if (pendingNewNote != null && pendingNewNote.id.equals(editingNoteId)) {
-            if (title.trim().isEmpty() && body.trim().isEmpty()) return;
-            NoteStore.saveNew(this, pendingNewNote, title, body);
+            if (title.trim().isEmpty() && plainBody.isEmpty()
+                    && noteImageUri.isEmpty() && noteReminderAt == 0L) return;
+            NoteStore.saveNew(this, pendingNewNote, title, body, noteEditorFolder,
+                    noteImageUri, noteReminderAt);
             pendingNewNote = null;
+            if (noteReminderAt > 0L && canPostNoteReminders()) {
+                NoteReminderScheduler.schedule(this, editingNoteId, noteReminderAt);
+            }
             return;
         }
-        NoteStore.save(this, editingNoteId, title, body);
+        NoteStore.save(this, editingNoteId, title, body, noteEditorFolder,
+                noteImageUri, noteReminderAt);
+        if (noteReminderAt > 0L && canPostNoteReminders()) {
+            NoteReminderScheduler.schedule(this, editingNoteId, noteReminderAt);
+        } else if (noteReminderAt == 0L) {
+            NoteReminderScheduler.cancel(this, editingNoteId);
+        }
     }
 
     private void closeNoteEditor() {
@@ -4278,6 +4935,8 @@ public final class MainActivity extends AppCompatActivity {
         noteTitleInput = null;
         noteBodyInput = null;
         editingNoteId = "";
+        noteUndo.clear();
+        noteRedo.clear();
         render();
     }
 

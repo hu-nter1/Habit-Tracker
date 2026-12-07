@@ -133,9 +133,14 @@ contains an editable curriculum with a checklist and progress indicator for
 each topic. Editing topic details and steps is available from the dedicated
 Edit topics and steps mode in Learn. Expanded topic cards can open Study with
 the next unchecked step selected.
-The Notes tab opens an empty, device-local notes list with search and an editor.
-There are no starter notes, and a new note is saved only after you enter text.
-Edits save automatically, and individual notes can be deleted from the editor.
+The Notes tab includes a searchable, device-local notes list, folders, and a
+rich-text editor with undo/redo, image attachments, voice dictation, text
+formatting, checklist lines, and scheduled reminders. Notes are empty by
+default; a blank draft is discarded. Note reminders require notification access
+and are restored after a device restart. A separate **To-do** section supports
+searching, adding, editing, completing, and deleting tasks, with completed
+items grouped separately. Notes and To-do items are stored on this device and
+are not included in tracker XML or cloud sync.
 
 ## Focus timer and device context
 

@@ -72,6 +72,9 @@
         <receiver
             android:name=".WeeklyReviewReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".NoteReminderReceiver"
+            android:exported="false" />
         <service
             android:name=".AlarmSoundService"
             android:exported="false"
