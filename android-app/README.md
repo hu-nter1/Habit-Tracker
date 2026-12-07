@@ -135,12 +135,13 @@ Edit topics and steps mode in Learn. Expanded topic cards can open Study with
 the next unchecked step selected.
 The Notes tab includes a searchable, device-local notes list, folders, and a
 rich-text editor with undo/redo, image attachments, voice dictation, text
-formatting, exclusive radio-button checklist lines, and scheduled reminders.
+formatting, independently checkable radio-button checklist lines, and scheduled
+reminders.
 Notes are empty by default; drafts with no text, attachment, or reminder are
 discarded. Note reminders require notification access and are restored after
 a device restart. A separate **To-do** section supports searching, adding,
-editing, deleting, and exclusive radio-button completion, with the selected
-completed item grouped separately. Notes and To-do items are stored on this
+editing, deleting, and independently checkable radio-button completion, with
+completed items grouped separately. Notes and To-do items are stored on this
 device and are not included in tracker XML or cloud sync.
 
 ## Focus timer and device context

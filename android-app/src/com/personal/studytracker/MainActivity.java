@@ -4613,11 +4613,11 @@ public final class MainActivity extends AppCompatActivity {
         body.setMinHeight(dp(240));
         body.setPadding(dp(4), dp(18), dp(4), dp(12));
         body.setBackgroundColor(Color.TRANSPARENT);
-        body.setContentDescription("Note body. Tap a radio marker to select one checklist item.");
+        body.setContentDescription(
+                "Note body. Tap each radio marker to check or uncheck items independently.");
         body.setText(Html.fromHtml(note.body.replace("☐", String.valueOf(
                         NOTE_CHECKLIST_UNCHECKED)).replace("☑", String.valueOf(
                         NOTE_CHECKLIST_CHECKED)), Html.FROM_HTML_MODE_LEGACY));
-        normalizeNoteChecklistSelection(body.getText());
         body.setOnTouchListener(this::handleNoteChecklistTouch);
         content.addView(body, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -4813,34 +4813,9 @@ public final class MainActivity extends AppCompatActivity {
         char selectedMarker = editable.charAt(lineStart) == NOTE_CHECKLIST_CHECKED
                 ? NOTE_CHECKLIST_UNCHECKED : NOTE_CHECKLIST_CHECKED;
         int position = noteBodyInput.getSelectionStart();
-        String text = editable.toString();
-        for (int cursor = 0; cursor < editable.length();) {
-            int currentLineStart = cursor;
-            if (isNoteChecklistMarker(text.charAt(currentLineStart))) {
-                editable.replace(currentLineStart, currentLineStart + 1,
-                        String.valueOf(currentLineStart == lineStart
-                                ? selectedMarker : NOTE_CHECKLIST_UNCHECKED));
-            }
-            int newline = text.indexOf('\n', cursor);
-            cursor = newline < 0 ? editable.length() : newline + 1;
-        }
+        editable.replace(lineStart, lineStart + 1, String.valueOf(selectedMarker));
         noteBodyInput.setSelection(Math.max(0, Math.min(position, editable.length())));
         return true;
-    }
-
-    private void normalizeNoteChecklistSelection(Editable editable) {
-        boolean foundSelected = false;
-        String text = editable.toString();
-        for (int cursor = 0; cursor < editable.length();) {
-            int lineStart = cursor;
-            if (text.charAt(lineStart) == NOTE_CHECKLIST_CHECKED) {
-                if (foundSelected) editable.replace(lineStart, lineStart + 1,
-                        String.valueOf(NOTE_CHECKLIST_UNCHECKED));
-                else foundSelected = true;
-            }
-            int newline = text.indexOf('\n', cursor);
-            cursor = newline < 0 ? editable.length() : newline + 1;
-        }
     }
 
     private boolean isNoteChecklistMarker(char value) {

@@ -40,7 +40,6 @@ final class TodoStore {
     static List<Task> getTasks(Context context) {
         synchronized (LOCK) {
             List<Task> tasks = read(context);
-            if (normalizeCompletionSelection(tasks)) write(context, tasks);
             tasks.sort(Comparator.comparingLong(
                     (Task task) -> task.createdAt).reversed());
             return tasks;
@@ -79,41 +78,16 @@ final class TodoStore {
     static void setCompleted(Context context, String id, boolean completed) {
         synchronized (LOCK) {
             List<Task> tasks = read(context);
-            boolean found = false;
-            long completedAt = completed ? System.currentTimeMillis() : 0L;
             for (int i = 0; i < tasks.size(); i++) {
                 Task task = tasks.get(i);
-                if (task.id.equals(id)) {
-                    tasks.set(i, new Task(task.id, task.title, task.createdAt, completedAt));
-                    found = true;
-                } else if (completed && task.isComplete()) {
-                    tasks.set(i, new Task(task.id, task.title, task.createdAt, 0L));
-                }
+                if (!task.id.equals(id)) continue;
+                tasks.set(i, new Task(task.id, task.title, task.createdAt,
+                        completed ? System.currentTimeMillis() : 0L));
+                write(context, tasks);
+                return;
             }
-            if (!found) throw new IllegalArgumentException("Unknown task: " + id);
-            if (!completed) normalizeCompletionSelection(tasks);
-            write(context, tasks);
+            throw new IllegalArgumentException("Unknown task: " + id);
         }
-    }
-
-    private static boolean normalizeCompletionSelection(List<Task> tasks) {
-        Task latestCompletion = null;
-        int completedCount = 0;
-        for (Task task : tasks) {
-            if (!task.isComplete()) continue;
-            completedCount++;
-            if (latestCompletion == null || task.completedAt > latestCompletion.completedAt) {
-                latestCompletion = task;
-            }
-        }
-        if (completedCount <= 1) return false;
-        for (int i = 0; i < tasks.size(); i++) {
-            Task task = tasks.get(i);
-            if (task.isComplete() && task != latestCompletion) {
-                tasks.set(i, new Task(task.id, task.title, task.createdAt, 0L));
-            }
-        }
-        return true;
     }
 
     static void delete(Context context, String id) {
